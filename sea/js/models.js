@@ -92,7 +92,7 @@
     repaint('sand', paint.sand[0]); repaint('wet', paint.sand[1]); repaint('roof', paint.roof[0]); repaint('roofD', paint.roof[1]); repaint('red', paint.stripe); repaint('sail', paint.sail[0]); repaint('sailS', paint.sail[1]); repaint('buoy', paint.buoy); ['leaf', 'leafD', 'leafL'].forEach((n, i) => repaint(n, paint.leaf[i]));
     w.water = pick([[1, 1, 1], [0.8, 1.12, 0.98], [0.9, 0.94, 1.16], [1.05, 1.02, 0.9]]); w.dusk = pick([[1, 1, 1], [1.06, 0.93, 1.12], [1.05, 1.06, 0.86], [0.92, 0.96, 1.2], [1.08, 0.9, 0.95]]);
     w.far = Array.from({ length: 1 + Math.floor(r() * 4) }, (_, i, ) => ({ kind: pick(['hills', 'hills', 'pillars', 'mesa', 'cone']), seed: 1 + Math.floor(r() * 500), X: Math.round(range(54, 136)), at: r(), z: range(-740, -1000), s: range(0.85, 1.25) }));
-    w.sails = pick([1, 1, 2, 3]); w.fishing = r() < 0.75; w.balloons = r() < 0.3 ? 2 + Math.floor(r() * 3) : 0; w.lanterns = r() < 0.4; w.aurora = r() < 0.28 ? range(0.6, 1) : 0; w.shift = range(0, 400); w.name = LANDMARKS[w.landmark];
+    w.sails = pick([1, 1, 2, 3]); w.fishing = r() < 0.75; w.balloons = r() < 0.3 ? 2 + Math.floor(r() * 3) : 0; w.lanterns = r() < 0.4; w.aurora = r() < 0.28 ? range(0.6, 1) : 0; w.shift = range(0, 400); w.label = `${LANDMARKS[w.landmark]}과 돛단배가 보이는 잔잔한 바다`;
     return w;
   }
 
@@ -280,6 +280,7 @@
   }
 
   window.SeaModels = {
+    parts: { Grid, mesh, cloud, farIsland, C, rng, hash, fbm },
     build(seed) {
       const w = plan(seed), isl = island(w), at = [IX / 2, BASE, IZ / 2], rel = ([x, y, z]) => [(x - at[0]) * V, (y - at[1]) * V, (z - at[2]) * V], opt = { back: false };
       const grove = (kinds, n) => mesh(trees(isl, kinds, seed + n), V, at, opt);

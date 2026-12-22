@@ -2,7 +2,7 @@
   'use strict';
   const { Sea, SeaSky: Sky } = window;
   if (!Sea) return;
-  const $ = (id) => document.getElementById(id), body = document.body;
+  const $ = (id) => document.getElementById(id), body = document.body, noun = body.dataset.noun;
   const read = (k) => { try { return localStorage.getItem(`gnuinu:sea:${k}`); } catch { return null; } };
   const write = (k, v) => { try { v === null ? localStorage.removeItem(`gnuinu:sea:${k}`) : localStorage.setItem(`gnuinu:sea:${k}`, v); } catch {} };
   const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
@@ -36,7 +36,7 @@
   function show() {
     const time = pick('time'), sky = pick('sky'), name = { dawn: '해돋이', day: '한낮', dusk: '노을', night: '밤' }[time];
     $('clock').textContent = new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-    const weather = sky !== 'now' ? `${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} 바다` : live ? `${live.name}, ${Math.round(live.temp)}도` : failed ? '날씨를 받지 못해 맑은 바다를 보여 드립니다' : '날씨를 확인하는 중입니다';
+    const weather = sky !== 'now' ? `${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} ${noun}` : live ? `${live.name}, ${Math.round(live.temp)}도` : failed ? `날씨를 받지 못해 맑은 ${noun}를 보여 드립니다` : '날씨를 확인하는 중입니다';
     $('state').textContent = name ? `${name}, ${weather}` : weather;
     const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = Date.now();
     const sun = !up.exact || !down.exact ? '' : n < up.ms ? `해돋이 ${hm(up.ms)}` : n < down.ms ? `해넘이 ${hm(down.ms)}` : `오늘 해는 ${hm(down.ms)}에 졌습니다`;
@@ -78,7 +78,7 @@
   const fromHash = () => { const m = /^#([0-9a-z]{1,6})$/.exec(location.hash); return m ? parseInt(m[1], 36) : 0; };
   const roll = () => 1 + Math.floor(Math.random() * 2176782335 * 0.99), view = $('view'), again = $('again'), share = $('share');
   let seed = 0, born = Date.now(), busy = false;
-  const named = (w) => { view.setAttribute('aria-label', `${w.name}과 돛단배가 보이는 잔잔한 바다`); share.textContent = '이 풍경 주소 복사'; };
+  const named = (w) => { view.setAttribute('aria-label', w.label); share.textContent = '이 풍경 주소 복사'; };
   async function change(s) { if (busy) return; busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; }
   again.addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname); change(roll()); });
   addEventListener('hashchange', () => { if (fromHash()) change(fromHash()); });

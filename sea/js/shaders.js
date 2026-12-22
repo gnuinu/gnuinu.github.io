@@ -169,5 +169,6 @@ vec3 tone(vec3 c){float m=max(c.r,max(c.g,c.b));float k=m<.7?m:.7+.3*(1.-exp(-(m
 void main(){vec3 c=texture(uA,v).rgb;c+=(texture(uB,v).rgb*.5+texture(uC2,v).rgb*.6)*uBloom;vec2 q=(v-.5)*vec2(min(uAsp,1.8)/1.8,1.);c*=1.-dot(q,q)*.42;c=tone(max(c,0.))*uIn;c=pow(c,vec3(1./2.2));
   float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));o=vec4(c+(n-.5)/255.,1.);}`;
 
+  Object.assign(S, { HEAD, SKY });
   window.SeaShaders = S;
 })();

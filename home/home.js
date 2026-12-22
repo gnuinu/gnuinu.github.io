@@ -57,7 +57,7 @@
   engine.addEventListener('change', () => { write('gnuinu:engine', engine.value); aim(); });
   aim();
   const flat = (s) => s.toLowerCase().replace(/\s/g, '');
-  const apps = [...document.querySelectorAll('.apps li a, .sea')];
+  const apps = [...document.querySelectorAll('.apps li a, .scenes a')];
   q.addEventListener('input', () => {
     const t = flat(q.value);
     const found = t ? apps.filter((a) => a.dataset.words.split(' ').some((w) => flat(w).startsWith(t)) || flat(a.dataset.words).includes(t)) : [];

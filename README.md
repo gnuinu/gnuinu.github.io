@@ -13,5 +13,7 @@
 
 `sea/`는 전체 화면으로 띄워 두는 복셀 바다입니다. 해와 달은 `sky.js`가 방문자의 시간대(또는 허용한 위치)로 계산하고, 날씨는 0.1도로 줄인 좌표로 [Open-Meteo](https://open-meteo.com/)에서 15분마다 받습니다. 이 서비스는 비상업 용도만 무료이고 출처 표시가 필요하므로, 이 페이지에는 광고나 추천 링크를 넣지 않습니다. 풍경은 `models.js`의 `plan(seed)`가 씨앗값으로 정해서 열 때마다 달라지고, 주소 끝의 `#값`이 같으면 같은 풍경이 나옵니다. 모형은 `models.js`, 빛과 물결은 `shaders.js`, 움직임은 `main.js`, 버튼은 `panel.js`입니다.
 
+`city/`는 같은 방식의 미래 도시입니다. `build.js`가 씨앗값으로 상자 약 10만 개를 배치하고 `city.js`가 그립니다. 하늘, 해와 달, 시간 흐름은 `sea/js/engine.js`를, 버튼은 `sea/js/panel.js`를 함께 씁니다. 장면을 더할 때는 `SeaEngine.run`에 `open(seed)`와 `render(dt, state)`를 넘기면 됩니다.
+
 앱을 더하려면 `index.html`의 `section`, 이동 점, 전체 앱 목록, `home/index.html`의 앱 목록에 한 줄씩 넣고 `scenes.js`에 같은 id의 장면을 만듭니다.
 `CNAME` 파일이 도메인을 연결하므로 지우지 않습니다. 다른 저장소의 GitHub Pages도 `www.gnuinu.com/저장소이름/`으로 열립니다.

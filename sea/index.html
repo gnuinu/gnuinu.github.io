@@ -25,10 +25,11 @@
 <script src="js/sky.js" defer></script>
 <script src="js/models.js" defer></script>
 <script src="js/shaders.js" defer></script>
+<script src="js/engine.js" defer></script>
 <script src="js/main.js" defer></script>
 <script src="js/panel.js" defer></script>
 </head>
-<body>
+<body data-noun="바다">
 <canvas id="view" role="img" aria-label="등대가 있는 작은 섬과 돛단배가 보이는 잔잔한 바다"></canvas>
 
 <a class="home ui" href="../home/" aria-label="gnuinu 홈으로" title="gnuinu 홈으로"><img src="../favicon.svg" alt="" width="26" height="26"></a>
@@ -42,6 +43,7 @@
 
 <div class="menu ui">
   <section id="panel" aria-label="둘러보기" hidden>
+    <nav aria-label="장면"><a href="./" aria-current="page">바다</a><a href="../city/">미래 도시</a></nav>
     <fieldset id="times"><legend>시간</legend>
       <label><input type="radio" name="time" value="now" checked><span>지금</span></label>
       <label><input type="radio" name="time" value="dawn"><span>해돋이</span></label>
