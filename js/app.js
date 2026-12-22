@@ -109,12 +109,15 @@
 
   function resize() {
     const flip = portrait();
-    W = canvas.clientWidth; H = canvas.clientHeight;
+    W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight);
     const ratio = Math.min(devicePixelRatio || 1, 2) * quality;
-    canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
+    const w = Math.max(1, Math.round(W * ratio)), h = Math.max(1, Math.round(H * ratio));
+    if (canvas.width === w && canvas.height === h) return;
+    canvas.width = w; canvas.height = h;
     if (!scene) return;
     if (flip !== portrait() && (scene === SCENES.home)) settle(scene, 0.4, 0.4);
     place(true);
+    draw(); // 크기를 바꾸면 그림이 지워지므로 바로 다시 그립니다.
     sim.wake();
   }
 
@@ -261,6 +264,8 @@
 
   addEventListener('scroll', watchScroll, { passive: true });
   addEventListener('resize', resize);
+  // 앱 안에서 열린 브라우저는 resize 신호 없이 화면 크기가 바뀌기도 해서, 그림판 크기를 직접 지켜봅니다.
+  new ResizeObserver(resize).observe(canvas);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sim.wake(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); root.classList.remove('live'); });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
