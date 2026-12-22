@@ -53,7 +53,11 @@
   function place(now) {
     const wide = (10 * W) / H, [bw, bh] = scene.box;
     let x, y, w, h;
-    if (portrait()) { x = 0; y = 2.05; w = wide * 0.88; h = 4.7; }
+    if (portrait()) {
+      // 위 단추와 아래 글 사이에 남는 자리를 재서 그 안에 꼭 맞춥니다.
+      const u = 10 / H, top = 64, end = sections.find((s) => SCENES[s.id] === scene).querySelector('.text').offsetTop - 14;
+      x = 0; y = 5 - ((top + end) / 2) * u; w = wide * 0.88; h = Math.max(1, Math.min(5.2, (end - top) * u));
+    }
     else if (scene.wide) { x = 0; y = 1.25; w = wide * 0.8; h = 5.4; }
     else { x = wide * 0.215; y = -0.1; w = wide * 0.43; h = 8.4; }
     goal.x = x; goal.y = y; goal.scale = Math.min(w / bw, h / bh);
@@ -262,6 +266,8 @@
     }
   }
 
+  // 다음 단추는 방문 기록을 남기지 않고 넘어갑니다. 뒤로 가기가 장면마다 걸리지 않습니다.
+  document.querySelectorAll('.next').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.querySelector(a.hash).scrollIntoView(); }));
   addEventListener('scroll', watchScroll, { passive: true });
   addEventListener('resize', resize);
   // 앱 안에서 열린 브라우저는 resize 신호 없이 화면 크기가 바뀌기도 해서, 그림판 크기를 직접 지켜봅니다.

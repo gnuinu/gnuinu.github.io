@@ -61,6 +61,14 @@ input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:colo
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:50%;background:var(--ink);border:0}
 input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:var(--ink);border:0}
 
+.next{
+  position:absolute;right:var(--edge);bottom:max(24px,env(safe-area-inset-bottom));width:52px;height:52px;
+  display:none;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--ink) 14%,transparent);
+}
+.next::before{content:"";width:12px;height:12px;margin-top:-6px;border:solid var(--ink);border-width:0 3px 3px 0;rotate:45deg}
+.next:active{background:var(--ink)}
+.next:active::before{border-color:var(--bg)}
+
 .dots{position:fixed;z-index:2;right:22px;top:50%;translate:0 -50%;display:none}
 .live .dots{display:grid}
 .dots a{width:28px;height:28px;display:grid;place-items:center}
@@ -90,7 +98,9 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
   body{font-size:1.0625rem;line-height:1.55}
   .text,#home .text{width:100%;max-width:38rem;margin-inline:auto;gap:14px;grid-template-columns:none}
   #home h1{grid-row:auto}
-  section,#home{align-items:flex-end;padding:54svh var(--edge) max(24px,env(safe-area-inset-bottom))}
+  section,#home{align-items:flex-end;padding:calc(60px + 20svh) var(--edge) max(24px,env(safe-area-inset-bottom))}
+  .next{display:grid}
+  .open{min-height:52px;display:flex;align-items:center;margin-right:68px}
   h1,h2,#home h1{font-size:clamp(2.25rem,10vw,4rem)}
   #made h2{font-size:clamp(1.875rem,8vw,3rem)}
   .try{gap:8px}
@@ -98,5 +108,18 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
   .note{font-size:1rem}
   .dots{display:none!important}
   header{padding-block:10px}
+  #hanjan .try{grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
+  #hanjan .try label,#hanjan .try input{grid-column:1/-1}
+}
+@media(max-aspect-ratio:95/100) and (max-height:600px){
+  .text,#home .text{gap:8px}
+  .try{gap:4px}
+  h1,h2,#home h1{font-size:2.125rem}
+  #made h2{font-size:1.75rem}
+}
+/* 손가락으로 볼 때: 한 번 밀면 한 장면씩, 늘 장면의 첫머리에서 멈춥니다. */
+@media(pointer:coarse) and (max-aspect-ratio:95/100),(pointer:coarse) and (min-height:600px){
+  html{scroll-snap-type:y mandatory}
+  section{scroll-snap-stop:always}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
