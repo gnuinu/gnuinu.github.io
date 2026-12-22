@@ -57,13 +57,13 @@
   engine.addEventListener('change', () => { write('gnuinu:engine', engine.value); aim(); });
   aim();
   const flat = (s) => s.toLowerCase().replace(/\s/g, '');
-  const apps = [...document.querySelectorAll('.apps li a')];
+  const apps = [...document.querySelectorAll('.apps li a, .sea')];
   q.addEventListener('input', () => {
     const t = flat(q.value);
     const found = t ? apps.filter((a) => a.dataset.words.split(' ').some((w) => flat(w).startsWith(t)) || flat(a.dataset.words).includes(t)) : [];
     hits.replaceChildren(...found.slice(0, 4).map((a) => {
       const li = el('li', ''), link = el('a', '', { href: a.href });
-      link.append(el('img', '', { src: a.querySelector('img').src, width: 36, height: 36, alt: '' }), el('b', a.querySelector('b').textContent), el('span', a.querySelector('span').textContent));
+      link.append(el('img', '', { src: a.querySelector('img').src, width: 36, height: 36, alt: '' }), el('b', a.querySelector('b').textContent), el('span', a.dataset.note || a.querySelector('span').textContent));
       li.append(link);
       return li;
     }));
