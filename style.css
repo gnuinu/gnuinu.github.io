@@ -49,6 +49,7 @@ h1,h2{font-size:clamp(2.75rem,5vw,5rem);line-height:1.08;font-weight:800;letter-
 
 .try{display:none;width:100%;gap:14px;justify-items:start}
 .live .try{display:grid}
+html:not(.live) .only{display:none}
 .try label{display:flex;justify-content:space-between;width:100%;font-weight:700}
 .out{font-size:1.5rem;font-weight:800;line-height:1.35;letter-spacing:-.02em;min-height:1.35em}
 .note{font-size:1.0625rem;line-height:1.6}
@@ -116,6 +117,10 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
   .try{gap:4px}
   h1,h2,#home h1{font-size:2.125rem}
   #made h2{font-size:1.75rem}
+  .out{font-size:1.125rem}
+  #beg .button,#made .button{padding:0 18px}
+  #beg .go,#made .go{gap:4px 8px}
+  #beg .note{font-size:.9375rem;line-height:1.5}
 }
 /* 손가락으로 볼 때: 한 번 밀면 한 장면씩, 늘 장면의 첫머리에서 멈춥니다. */
 @media(pointer:coarse) and (max-aspect-ratio:95/100),(pointer:coarse) and (min-height:600px){

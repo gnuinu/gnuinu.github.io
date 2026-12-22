@@ -26,6 +26,7 @@
   const sim = {
     get scene() { return scene; },
     get calm() { return calm.matches; },
+    count: N,
     wake() { awake = performance.now() + 2600; if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
     // 목표를 옮깁니다. 자리를 잡은 뒤에는 알갱이도 함께 옮겨 모양이 흐트러지지 않습니다.
     aim(j, x, y, z) {
@@ -298,6 +299,6 @@
   dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); });
   // 내 컴퓨터에서 미리 볼 때는 이미 공개된 서비스 주소로 엽니다.
   if (['', 'localhost', '127.0.0.1'].includes(location.hostname)) {
-    document.querySelectorAll('a[href^="/"]').forEach((a) => { a.href = 'https://gnuinu.github.io' + a.getAttribute('href'); });
+    document.querySelectorAll('a[href^="/"]').forEach((a) => { a.href = 'https://www.gnuinu.com' + a.getAttribute('href'); });
   }
 })();

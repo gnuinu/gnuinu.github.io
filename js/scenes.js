@@ -432,3 +432,86 @@ SCENES.made = {
     return spots;
   },
 };
+
+// 빈 깡통. 동전을 던지면 땡그랑 떨어져 쌓입니다.
+SCENES.beg = {
+  bg: '#ff7452', ink: '#2b0d07', box: [5.6, 6], tilt: 0.5, push: 0.45, par: 0.35,
+  COINS: 12, FLOOR: 0.15, coins: [], total: 0,
+  LINES: [
+    '땡그랑. 감사합니다. 마음만 받았습니다.',
+    '땡그랑. 이 동전으로는 토큰을 못 삽니다.',
+    '땡그랑. 진짜 버튼은 따로 있습니다.',
+    '땡그랑. 이쯤 되면 제가 더 죄송합니다.',
+    '땡그랑. 벌써 앱 하나 만든 기분입니다.',
+    '땡그랑. 기분만 그렇습니다.',
+  ],
+  build(limit) {
+    this.coins = [];
+    const s = new Spots(), gold = linear('#ffc93c'), edge = linear('#e39a12');
+    // 동전 한 닢의 알갱이 자리
+    this.disc = [[0, 0]];
+    for (let ring = 1; ring < 5; ring++) for (let k = 0; k < ring * 6; k++) {
+      const a = (k / (ring * 6)) * TAU;
+      this.disc.push([Math.cos(a) * ring * 0.15, Math.sin(a) * ring * 0.15]);
+    }
+    for (let c = 0; c < this.COINS; c++) this.disc.forEach((p, k) => s.add(0, 5, 0, 0, k > 36 ? edge : gold));
+    // 상표에 쓸 글씨를 그려 두고, 알갱이마다 그 자리의 색을 읽습니다.
+    const W = 480, H = 200;
+    pad.width = W; pad.height = H;
+    pen.font = '800 150px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+    pen.textAlign = 'center'; pen.textBaseline = 'middle';
+    pen.fillText('한푼만', W / 2, H / 2 + 6, W - 20);
+    const ink = pen.getImageData(0, 0, W, H).data;
+    const paper = linear('#fff3dc'), letter = linear('#c22d16');
+    const tin = [linear('#c9d0d8'), linear('#dfe4ea'), linear('#b3bcc7')], dark = [linear('#7f8894'), linear('#8d96a2')];
+    const wall = (y, a) => {
+      if (y > 1.02 || y < -1.32) return pick(tin);
+      let t = a - Math.PI / 2; if (t > Math.PI) t -= TAU;
+      const u = Math.round(W / 2 - t * 2 * 118), v = Math.round(H / 2 - (y + 0.15) * 100);
+      return u >= 0 && u < W && v >= 0 && v < H && ink[(v * W + u) * 4 + 3] > 110 ? letter : paper;
+    };
+    const can = fit(limit - s.count, 0.06, (d) => {
+      const c = new Spots();
+      revolve(c, [[0, -2], [1.95, -2], [2.08, -1.9], [2, -1.75], [2.07, -1.6], [2, -1.42], [2, 1.12], [2.07, 1.3], [2, 1.46], [2.12, 1.62], [2.02, 1.72], [1.9, 1.6]], d, wall);
+      revolve(c, [[1.86, 1.55], [1.86, this.FLOOR], [0, this.FLOOR]], d, () => pick(dark));
+      return c;
+    });
+    can.list.forEach((p) => s.list.push(p));
+    return s;
+  },
+  drop(sim) {
+    if (this.coins.length === this.COINS) { sim.rebuild(this); say('beg-out', '깡통을 비웠습니다. 다시 시작입니다.'); return; }
+    const n = this.coins.length, a = n * 2.4, q = n % 3 ? 0.95 : 0.25;
+    const y = this.FLOOR + 0.14 + n * 0.115;
+    this.coins.push({
+      x: Math.cos(a) * q, z: Math.sin(a) * q, y, t: 0, rest: (Math.random() - 0.5) * 0.3, way: Math.random() * TAU,
+      land: sim.calm ? 0 : Math.sqrt((5 - y) / 13), told: false,
+    });
+    this.disc.forEach((p, k) => sim.size(n * this.disc.length + k, 0.1));
+    sim.wake();
+  },
+  tick(dt, sim) {
+    this.coins.forEach((c, n) => {
+      if (c.done) return;
+      c.t += dt;
+      const past = c.t - c.land;
+      const y = past < 0 ? 5 - 13 * c.t * c.t : c.y + Math.abs(Math.sin(past * 11)) * 0.3 * Math.exp(-past * 7);
+      const spin = c.rest + (past < 0 ? past * 13 : Math.sin(past * 24) * 0.25 * Math.exp(-past * 6));
+      const cs = Math.cos(spin), sn = Math.sin(spin), cw = Math.cos(c.way), sw = Math.sin(c.way);
+      this.disc.forEach(([u, v], k) => {
+        const h = v * sn, w = v * cs;
+        sim.put(n * this.disc.length + k, c.x + u * cw - w * sw, y + h, c.z + u * sw + w * cw);
+      });
+      if (past >= 0 && !c.told) {
+        c.told = true;
+        this.total++;
+        say('beg-out', n + 1 === this.COINS ? '깡통이 찼습니다. 제 크레딧은 그대로입니다.' : this.LINES[(this.total - 1) % this.LINES.length]);
+        if (!sim.calm) for (let j = this.COINS * this.disc.length; j < sim.count; j++) sim.kick(j, 0, -1.6, 0);
+      }
+      if (past > 1 || (sim.calm && c.told)) c.done = true;
+      sim.wake();
+    });
+  },
+  click(ray, sim) { this.drop(sim); },
+  start(sim) { document.getElementById('beg-go').addEventListener('click', () => this.drop(sim)); },
+};
