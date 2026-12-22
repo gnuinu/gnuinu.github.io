@@ -74,6 +74,18 @@
   keep.addEventListener('change', () => { write('keep', keep.checked ? '1' : null); body.classList.toggle('keep', keep.checked); });
   [['time', 'times'], ['sky', 'skies']].forEach(([k]) => { const el = read(k) && document.querySelector(`input[name=${k}][value="${CSS.escape(read(k))}"]`); if (el) el.checked = true; });
 
+  /* 풍경: 열 때마다 새로 정하고, 주소 끝의 값이 있으면 그 풍경을 엽니다 */
+  const fromHash = () => { const m = /^#([0-9a-z]{1,6})$/.exec(location.hash); return m ? parseInt(m[1], 36) : 0; };
+  const roll = () => 1 + Math.floor(Math.random() * 2176782335 * 0.99), view = $('view'), again = $('again'), share = $('share');
+  let seed = 0, born = Date.now(), busy = false;
+  const named = (w) => { view.setAttribute('aria-label', `${w.name}과 돛단배가 보이는 잔잔한 바다`); share.textContent = '이 풍경 주소 복사'; };
+  async function change(s) { if (busy) return; busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; }
+  again.addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname); change(roll()); });
+  addEventListener('hashchange', () => { if (fromHash()) change(fromHash()); });
+  share.addEventListener('click', async () => { const url = `${location.origin}${location.pathname}#${seed.toString(36)}`; try { await navigator.clipboard.writeText(url); share.textContent = '주소를 복사했습니다'; } catch { location.hash = seed.toString(36); share.textContent = '주소창의 주소를 복사해 주세요'; } });
+  const hourly = $('hourly'); hourly.checked = read('hourly') === '1'; hourly.addEventListener('change', () => { write('hourly', hourly.checked ? '1' : null); born = Date.now(); });
+  setInterval(() => { if (hourly.checked && !document.hidden && Date.now() - born > 36e5) change(roll()); }, 20000);
+
   /* 가만히 두면 바다만 남습니다 */
   let timer, px = -1, py = -1;
   function wake() { body.classList.remove('idle'); clearTimeout(timer); timer = setTimeout(() => { if (panel.hidden && !document.querySelector('.ui:focus-visible, .ui :focus-visible')) body.classList.add('idle'); else wake(); }, 4500); }
@@ -86,5 +98,5 @@
   function refresh() { checked = Date.now(); loadWeather(); }
   setInterval(() => { show(); if (midnight() !== dayKey) { dayKey = midnight(); if (pick('time') !== 'now') applyTime(3); } if (!document.hidden && Date.now() - checked > (failed ? 12e4 : 9e5)) refresh(); }, 10000);
 
-  applyTime(0); applySky(true); loadWeather(true); wake();
+  seed = fromHash() || roll(); named(Sea.start(seed)); applyTime(0); applySky(true); loadWeather(true); wake();
 })();

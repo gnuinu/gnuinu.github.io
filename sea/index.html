@@ -57,13 +57,18 @@
       <label><input type="radio" name="sky" value="snow"><span>눈</span></label>
       <label><input type="radio" name="sky" value="fog"><span>안개</span></label>
     </fieldset>
-    <label class="keep"><input type="checkbox" id="keep"> 시계와 날씨 늘 보기</label>
+    <div class="keeps">
+      <label class="keep"><input type="checkbox" id="keep"> 시계와 날씨 늘 보기</label>
+      <label class="keep"><input type="checkbox" id="hourly"> 한 시간마다 새 풍경</label>
+    </div>
+    <button type="button" id="share">이 풍경 주소 복사</button>
     <button type="button" id="locate">내 위치에 맞추기</button>
     <p id="note">해와 달은 이 기기에서 계산합니다. 날씨는 약 10km 단위로 줄인 위치로 <a href="https://open-meteo.com/">Open-Meteo</a>에서 받습니다(<a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>).</p>
     <p>이 바다는 Claude Opus 5.6이 만들었습니다.</p>
   </section>
   <div class="bar">
     <button type="button" id="more" aria-expanded="false" aria-controls="panel">둘러보기</button>
+    <button type="button" id="again">새 풍경</button>
     <button type="button" id="full" hidden>전체 화면</button>
   </div>
 </div>

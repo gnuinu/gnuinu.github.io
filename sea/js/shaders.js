@@ -3,7 +3,7 @@
   'use strict';
   const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
   const SKY = `
-uniform vec3 uZen,uMid,uHor,uGlow,uSun,uSunC,uMoon,uMoonC,uFogC;uniform float uCover,uHaze,uNight,uT;
+uniform vec3 uZen,uMid,uHor,uGlow,uSun,uSunC,uMoon,uMoonC,uFogC;uniform float uCover,uHaze,uNight,uT,uAur;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 vec3 skyBase(vec3 d){
@@ -12,6 +12,7 @@ vec3 skyBase(vec3 d){
   float s=max(dot(d,uSun),0.),open=1.-uCover*.8;
   c+=uGlow*(pow(s,5.)*.2+pow(s,28.)*.26+pow(s,220.)*.3)*open;
   float m=max(dot(d,uMoon),0.);c+=uMoonC*(pow(m,40.)*.045+pow(m,500.)*.16)*open;
+  if(uAur>.01&&d.y>.0&&d.z<0.){float x=atan(d.x,-d.z)*3.,q=0.;for(int i=0;i<3;i++){float f=float(i),w=x+.5*sin(x*1.3+uT*.05+f*2.)+.25*sin(x*3.1-uT*.07+f);float b=.13+.07*f+.05*sin(w*1.7+f*4.);float k=smoothstep(b-.02,b+.015,d.y)*exp(-(d.y-b)*(9.-f));q+=max(k,0.)*(.55+.45*vn(vec2(w*7.+uT*.12,f*9.)));}c+=mix(vec3(.12,.75,.45),vec3(.42,.25,.8),smoothstep(.12,.5,d.y))*q*uAur*.17;}
   return c;
 }
 vec3 haze(vec3 c,vec3 d,float dist){float f=1.-exp(-dist*uHaze);vec3 k=skyBase(normalize(vec3(d.x,.012,d.z)));return mix(c,mix(k,uFogC,.35),f);}
@@ -33,6 +34,8 @@ void main(){
   if(uStars>.01&&d.y>0.){vec2 a=vec2(atan(d.x,-d.z),asin(d.y)),g=a/.0021,i=floor(g);float r=h1(i);
     if(r>.9966){float b=pow(fract(r*7919.),2.5)*1.1+.14,tw=.75+.25*sin(uT*(.4+b)+r*900.);c+=mix(vec3(.75,.85,1.),vec3(1.,.9,.75),fract(r*331.))*b*tw*uStars*smoothstep(.0,.16,d.y);}
     float mw=smoothstep(.55,.9,vn(a*3.2+vec2(a.y*2.6,0))*.7+vn(a*11.)*.3)*smoothstep(.9,.1,abs(a.x*.8-a.y+.05)*1.6);c+=vec3(.05,.06,.1)*mw*uStars*.5;}
+  // 별똥별: 가끔 하나씩
+  if(uStars>.3){float e=floor(uT/23.),t=fract(uT/23.)*23.;if(t<1.1){vec2 a=vec2(atan(d.x,-d.z),d.y),s=vec2((h1(vec2(e,1.))-.5)*1.1,.3+.12*h1(vec2(e,5.))),dir=normalize(vec2(h1(vec2(e,9.))>.5?1.:-1.,-.42));vec2 q=a-s-dir*t*.34;float l=-dot(q,dir),w=abs(q.x*dir.y-q.y*dir.x);if(l>0.&&l<.13)c+=vec3(.9,.95,1.)*(1.-l/.13)*smoothstep(.0021,.0006,w)*sin(t/1.1*3.14)*uStars*1.1;}}
   // 해: 작은 칸으로 이루어진 원
   float clear=1.-smoothstep(.55,.95,uCover);
   vec3 sx=normalize(cross(vec3(0,1,0),uSun)),sy=cross(uSun,sx);vec2 q=vec2(dot(d,sx),dot(d,sy));

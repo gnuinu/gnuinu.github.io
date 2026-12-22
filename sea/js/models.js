@@ -23,6 +23,8 @@
   color('hull', '#f4efe6'); color('hullB', '#33587c'); color('sail', '#fffaf0'); color('sailS', '#e8745f'); color('deck', '#b98a5b'); color('lantern', '#ffd27a', 230);
   color('buoy', '#e0563f'); color('beacon', '#ff6a50', 255);
   color('whale', '#43586f'); color('whaleL', '#c9d3da'); color('foam', '#ffffff'); color('gull', '#fbfbf8'); color('gullT', '#5b6472'); color('beak', '#f0a53a');
+  color('pillar', '#a8483a'); color('tile', '#4b5563'); color('tileD', '#3b4450'); color('dan', '#3f8f7f'); color('danR', '#d9785c'); color('marble', '#ddd6c8');
+  color('b1', '#e2604a', 46); color('b2', '#f3d9a0', 46); color('b3', '#3e7f9c', 46); color('basket', '#8f6a48');
   color('cloud', '#ffffff'); color('far', '#6f8a6a'); color('farR', '#7d8288');
 
   class Grid {
@@ -80,77 +82,125 @@
     return { pos: pos.slice(0, n * 4), col: col.slice(0, n * 4), idx: new Uint32Array(idx), size, at };
   }
 
-  /* 등대섬. 한 칸이 0.25m, 섬은 가로 약 42m. */
+  /* 씨앗값 하나로 정해지는 세계. 같은 값이면 언제나 같은 풍경입니다. */
+  const repaint = (name, h) => { const p = palette[C[name]], c = hex(h); p[0] = c[0]; p[1] = c[1]; p[2] = c[2]; };
+  const LANDMARKS = { lighthouse: '등대가 있는 섬', windmill: '풍차가 도는 섬', pavilion: '팔각정이 있는 섬', tree: '큰 나무가 선 섬', ruins: '돌기둥이 남은 섬' };
+  function plan(seed) {
+    const r = rng(seed), pick = (a) => a[Math.floor(r() * a.length)], range = (a, b) => a + (b - a) * r();
+    const w = { seed, landmark: pick(['lighthouse', 'lighthouse', 'windmill', 'pavilion', 'tree', 'ruins']), mirror: r() < 0.5 ? -1 : 1, dx: range(-6, 5), dz: range(-12, 6), nx: Math.floor(r() * 900), nz: Math.floor(r() * 900), rx: range(64, 82), rz: range(41, 51), rough: range(0.4, 0.85), hill: range(7, 21), tx: Math.round(range(54, 72)), tz: Math.round(range(44, 54)), houses: pick([0, 1, 1, 2, 3]), trees: Math.round(range(6, 17)), mood: pick(['green', 'green', 'blossom', 'autumn', 'gold']), mix: r() };
+    const paint = { sand: pick([['#e3cfa2', '#b49c74'], ['#efe6d2', '#c2b598'], ['#e8c3ae', '#bb9280'], ['#8d8683', '#625d5e']]), roof: pick([['#b4513f', '#96412f'], ['#3f6d8c', '#335a76'], ['#5b7a55', '#486445'], ['#d09a45', '#b07f34'], ['#6a5a78', '#564864']]), stripe: pick(['#c8483c', '#c8483c', '#2f6690', '#2f3a48', '#d8943a', '#3f8a78']), sail: pick([['#fffaf0', '#e8745f'], ['#fffaf0', '#3f7fa8'], ['#e9785c', '#fffaf0'], ['#f0c25a', '#c65f45'], ['#8fc4bd', '#fffaf0']]), buoy: pick(['#e0563f', '#e0563f', '#e3b23a', '#3f9a72']), leaf: { green: ['#5f8f4c', '#4a7a42', '#7ba659'], blossom: ['#f0b3c4', '#e292aa', '#fbd6dd'], autumn: ['#d9733a', '#b9502f', '#eba04a'], gold: ['#e3b13f', '#c98f2e', '#f2d06a'] }[w.mood] };
+    repaint('sand', paint.sand[0]); repaint('wet', paint.sand[1]); repaint('roof', paint.roof[0]); repaint('roofD', paint.roof[1]); repaint('red', paint.stripe); repaint('sail', paint.sail[0]); repaint('sailS', paint.sail[1]); repaint('buoy', paint.buoy); ['leaf', 'leafD', 'leafL'].forEach((n, i) => repaint(n, paint.leaf[i]));
+    w.water = pick([[1, 1, 1], [0.8, 1.12, 0.98], [0.9, 0.94, 1.16], [1.05, 1.02, 0.9]]); w.dusk = pick([[1, 1, 1], [1.06, 0.93, 1.12], [1.05, 1.06, 0.86], [0.92, 0.96, 1.2], [1.08, 0.9, 0.95]]);
+    w.far = Array.from({ length: 1 + Math.floor(r() * 4) }, (_, i, ) => ({ kind: pick(['hills', 'hills', 'pillars', 'mesa', 'cone']), seed: 1 + Math.floor(r() * 500), X: Math.round(range(54, 136)), at: r(), z: range(-740, -1000), s: range(0.85, 1.25) }));
+    w.sails = pick([1, 1, 2, 3]); w.fishing = r() < 0.75; w.balloons = r() < 0.3 ? 2 + Math.floor(r() * 3) : 0; w.lanterns = r() < 0.4; w.aurora = r() < 0.28 ? range(0.6, 1) : 0; w.shift = range(0, 400); w.name = LANDMARKS[w.landmark];
+    return w;
+  }
+
+  /* 섬. 한 칸이 0.25m, 가로 최대 42m. */
   const V = 0.25, IX = 176, IZ = 116, BASE = 6;
   const top = new Float32Array(IX * IZ); // 땅 높이(칸), 바다면은 BASE
-  function island() {
-    const g = new Grid(IX, 112, IZ), r = rng(11);
-    const T = { x: 62, z: 50 };
+  function island(w) {
+    const g = new Grid(IX, 116, IZ), r = rng(w.seed + 11), T = { x: w.tx, z: w.tz };
+    const homes = [[112, 58], [138, 48], [92, 74]].slice(0, w.houses);
     for (let z = 0; z < IZ; z++) for (let x = 0; x < IX; x++) {
-      const ex = (x - 88) / 80, ez = (z - 56) / 50, wob = (fbm(x * 0.045, z * 0.045) - 0.5) * 0.62;
-      const d = Math.sqrt(ex * ex + ez * ez) + wob;
-      let h = d > 1 ? (1 - d) * 26 : 15 * (1 - Math.pow(d, 1.7)) + fbm(x * 0.07 + 40, z * 0.07) * 7 * (1 - d);
-      const hill = Math.exp(-(((x - T.x) / 27) ** 2 + ((z - T.z) / 25) ** 2)); h += hill * 15;
-      const flat = Math.exp(-(((x - 112) / 15) ** 4 + ((z - 60) / 14) ** 4)); h = h * (1 - flat) + 10 * flat;
-      const e = Math.max(0, 1 - Math.hypot(x - T.x, z - T.z) / 15); if (e > 0) h = h * (1 - Math.min(1, e * 2.4)) + 25 * Math.min(1, e * 2.4);
+      const ex = (x - 88) / w.rx, ez = (z - 56) / w.rz, wob = (fbm(x * 0.045 + w.nx, z * 0.045 + w.nz) - 0.5) * w.rough, d = Math.sqrt(ex * ex + ez * ez) + wob;
+      let h = d > 1 ? (1 - d) * 26 : 15 * (1 - Math.pow(Math.max(0, d), 1.7)) + fbm(x * 0.07 + w.nx + 40, z * 0.07 + w.nz) * 7 * (1 - d);
+      h += Math.exp(-(((x - T.x) / 27) ** 2 + ((z - T.z) / 25) ** 2)) * w.hill;
+      homes.forEach(([hx, hz], i) => { const k = i ? 11 : 14, flat = Math.exp(-(((x - hx) / k) ** 4 + ((z - hz) / k) ** 4)); h = h * (1 - flat) + 10 * flat; });
+      const e = Math.max(0, 1 - Math.hypot(x - T.x, z - T.z) / 15), lift = w.hill + 10; if (e > 0) h = h * (1 - Math.min(1, e * 2.4)) + lift * Math.min(1, e * 2.4);
+      const rim = Math.min(x, z, IX - 1 - x, IZ - 1 - z); if (rim < 5) h = Math.min(h, rim - 5);
       top[x + z * IX] = Math.max(0, Math.round(h) + BASE);
     }
     const H = (x, z) => (x < 0 || z < 0 || x >= IX || z >= IZ ? 0 : top[Math.round(x) + Math.round(z) * IX]);
     for (let z = 0; z < IZ; z++) for (let x = 0; x < IX; x++) {
-      const h = H(x, z), steep = Math.max(Math.abs(H(x + 1, z) - H(x - 1, z)), Math.abs(H(x, z + 1) - H(x, z - 1)));
-      const n = fbm(x * 0.13 + 9, z * 0.13 + 4);
+      const h = H(x, z), steep = Math.max(Math.abs(H(x + 1, z) - H(x - 1, z)), Math.abs(H(x, z + 1) - H(x, z - 1))), n = fbm(x * 0.13 + 9, z * 0.13 + 4);
       for (let y = 0; y < h; y++) {
         const up = y - BASE; let c;
         if (up < 1) c = C.wet; else if (up < 4 + n * 2.5) c = steep > 3 ? C.rockL : C.sand; else c = steep > 3 || y < h - 2 ? (hash(x >> 1, (z >> 1) + (y >> 1) * 71) > 0.55 ? C.rock : hash(x >> 2, y >> 1) > 0.4 ? C.rockL : C.rockD) : n > 0.5 ? C.grass : C.grassD;
         g.a[g.i(x, y, z)] = c;
       }
     }
-    // 바닷가 바위
-    for (let k = 0; k < 26; k++) {
-      const a = r() * 6.283, d = 0.86 + r() * 0.2, x = 88 + Math.cos(a) * 80 * d, z = 56 + Math.sin(a) * 50 * d, s = 1.6 + r() * 3.4;
-      if (x > 118 && z > 60) continue;
-      g.ball(x, BASE + s * 0.1, z, s * 1.25, s, s, (i, j) => (hash(i >> 1, j >> 1) > 0.5 ? C.rock : C.rockD));
-    }
-    // 등대: 위로 갈수록 가늘어지고 붉은 띠가 둘
-    const b = H(T.x, T.z), tall = 56;
-    for (let y = -2; y < 3; y++) g.disc(T.x, b + y, T.z, 11, C.rockL);
-    for (let y = 0; y < tall; y++) { const t = y / tall, rad = 7.6 - 2.7 * t; g.disc(T.x, b + 3 + y, T.z, rad, (t > 0.22 && t < 0.4) || (t > 0.62 && t < 0.8) ? C.red : C.white); }
-    const w = (y) => g.box(T.x - 1, b + y, T.z + 4, T.x, b + y + 3, T.z + 8, 0);
-    [18, 34, 48].forEach((y) => { w(y); const q = 7.6 - 2.7 * (y - 3) / tall; g.box(T.x - 1, b + y, T.z + 4, T.x, b + y + 3, Math.floor(T.z + q - 1), C.window); });
-    g.box(T.x - 2, b + 3, T.z + 6, T.x + 1, b + 9, T.z + 7, C.door);
-    const q = b + 3 + tall;
+    // 바닷가 바위: 물가에 닿은 자리만 골라 놓습니다
+    for (let k = 0, n = 0; k < 400 && n < 24; k++) { const x = 6 + r() * (IX - 12), z = 6 + r() * (IZ - 12), h = H(x, z); if (h < BASE - 2 || h > BASE + 2 || (x > 118 && z > 60)) continue; n++; const s = 1.6 + r() * 3.4; g.ball(x, BASE + s * 0.1, z, s * 1.25, s, s, (i, j) => (hash(i >> 1, j >> 1) > 0.5 ? C.rock : C.rockD)); }
+    const b = H(T.x, T.z), at = { x: T.x, z: T.z, y: b }; let mark = {};
+    for (let y = -3; y < 2; y++) g.disc(T.x, b + y, T.z, 12, C.rockL);
+    if (w.landmark === 'lighthouse') mark = lighthouse(g, at); else if (w.landmark === 'windmill') mark = windmill(g, at); else if (w.landmark === 'pavilion') mark = pavilion(g, at); else if (w.landmark === 'tree') mark = greatTree(g, at, r); else mark = ruins(g, at, r);
+    homes.forEach(([x, z], i) => cabin(g, x, z, H(x, z), i ? 0.72 : 1));
+    // 집에서 선착장까지 길
+    const cx = homes.length ? 112 : T.x + 6, cz = homes.length ? 58 : T.z + 6, px = 132;
+    for (let z = cz + 9; z < IZ; z++) { const x = cx + (px - cx) * Math.min(1, (z - cz - 9) / 22) ** 0.8; for (let k = -2; k <= 2; k++) { const h = H(x + k, z); if (h > BASE + 1) g.set(x + k, h - 1, z, C.path); } }
+    const deck = BASE + 5; let from = 84; while (from < 104 && H(px, from) > deck) from++;
+    for (let z = from; z < IZ; z++) for (let x = px - 4; x <= px + 4; x++) g.set(x, deck, z, z % 3 === 0 ? C.woodD : C.wood);
+    for (let z = from + 4; z < IZ; z += 8) [px - 4, px + 4].forEach((x) => g.box(x, 0, z, x, deck + 2, z, C.woodD));
+    g.box(px + 4, deck, IZ - 2, px + 4, deck + 9, IZ - 2, C.woodD); g.box(px + 3, deck + 9, IZ - 2, px + 4, deck + 11, IZ - 1, C.lantern);
+    // 나무 심을 자리
+    const spots = [];
+    for (let k = 0; k < 900 && spots.length < w.trees; k++) { const x = Math.round(12 + r() * (IX - 24)), z = Math.round(10 + r() * (IZ - 26)); if (H(x, z) < BASE + 5 || Math.hypot(x - T.x, z - T.z) < (w.landmark === 'tree' ? 24 : 17) || homes.some(([a, c]) => Math.abs(x - a) < 17 && z - c > -11 && z - c < 26) || (Math.abs(x - px) < 9 && z > 70) || spots.some(([a, c]) => Math.hypot(x - a, z - c) < 8)) continue; spots.push([x, z]); }
+    const first = homes[0]; return { g, H, T, mark, cabin: first ? [first[0], H(...first) + 7, first[1] + 10] : mark.glow || [T.x, b + 6, T.z + 12], pier: [px + 4, deck + 10, IZ - 1], spots };
+  }
+  function lighthouse(g, T) {
+    const b = T.y, tall = 56;
+    for (let y = 0; y < tall; y++) { const t = y / tall, rad = 7.6 - 2.7 * t; g.disc(T.x, b + 2 + y, T.z, rad, (t > 0.22 && t < 0.4) || (t > 0.62 && t < 0.8) ? C.red : C.white); }
+    [18, 34, 48].forEach((y) => { const q = 7.6 - 2.7 * (y - 3) / tall; g.box(T.x - 1, b + y, T.z + 4, T.x, b + y + 3, T.z + 8, 0); g.box(T.x - 1, b + y, T.z + 4, T.x, b + y + 3, Math.floor(T.z + q - 1), C.window); });
+    g.box(T.x - 2, b + 2, T.z + 6, T.x + 1, b + 8, T.z + 7, C.door);
+    const q = b + 2 + tall, ring = (y, a) => g.set(T.x + Math.cos(a / 40 * 6.283) * 7, q + y, T.z + Math.sin(a / 40 * 6.283) * 7, C.metal);
     g.disc(T.x, q, T.z, 7.4, C.metal); g.disc(T.x, q + 1, T.z, 7.4, C.metal);
-    for (let a = 0; a < 40; a++) { const x = T.x + Math.cos(a / 40 * 6.283) * 7, z = T.z + Math.sin(a / 40 * 6.283) * 7; if (a % 4 === 0) { g.set(x, q + 2, z, C.metal); g.set(x, q + 3, z, C.metal); } g.set(x, q + 4, z, C.metal); }
+    for (let a = 0; a < 40; a++) { if (a % 4 === 0) { ring(2, a); ring(3, a); } ring(4, a); }
     for (let y = 2; y < 10; y++) g.disc(T.x, q + y, T.z, 4.1, C.lamp);
     for (let a = 0; a < 8; a++) for (let y = 2; y < 10; y++) g.set(T.x + Math.cos(a * 0.785 + 0.39) * 4.1, q + y, T.z + Math.sin(a * 0.785 + 0.39) * 4.1, C.metal);
     for (let y = 0; y < 6; y++) g.disc(T.x, q + 10 + y, T.z, 5.6 - y, C.red);
     g.box(T.x, q + 16, T.z, T.x, q + 19, T.z, C.metal);
-    // 오두막
-    const cx = 112, cz = 58, f = H(cx, cz);
-    g.box(cx - 11, f - 2, cz - 8, cx + 11, f, cz + 8, C.rockL);
-    g.box(cx - 10, f + 1, cz - 7, cx + 10, f + 11, cz + 7, C.wall);
-    for (let k = 0; k < 10; k++) { g.box(cx - 12, f + 11 + k, cz - 9 + k, cx + 12, f + 11 + k, cz + 9 - k, k % 3 === 2 ? C.roofD : C.roof); if (k < 7) { g.box(cx - 10, f + 11 + k, cz - 7 + k, cx - 10, f + 11 + k, cz + 7 - k, C.wall); g.box(cx + 10, f + 11 + k, cz - 7 + k, cx + 10, f + 11 + k, cz + 7 - k, C.wall); } }
-    g.box(cx + 5, f + 14, cz - 3, cx + 7, f + 24, cz - 1, C.rockL);
-    g.box(cx - 2, f + 1, cz + 7, cx + 1, f + 8, cz + 7, C.door);
-    [cx - 8, cx + 5].forEach((x) => { g.box(x - 1, f + 3, cz + 7, x + 4, f + 9, cz + 7, C.wood); g.box(x, f + 4, cz + 7, x + 3, f + 8, cz + 7, C.window); });
-    g.box(cx + 10, f + 4, cz - 2, cx + 10, f + 8, cz + 2, C.window);
-    // 오두막에서 선착장까지 길
-    const px = 132;
-    for (let z = cz + 9; z < IZ; z++) { const x = cx + (px - cx) * Math.min(1, (z - cz - 9) / 22) ** 0.8; for (let k = -2; k <= 2; k++) { const h = H(x + k, z); if (h > BASE + 1) g.set(x + k, h - 1, z, C.path); } }
-    // 선착장
-    const deck = BASE + 5;
-    for (let z = 84; z < IZ; z++) for (let x = px - 4; x <= px + 4; x++) { g.set(x, deck, z, z % 3 === 0 ? C.woodD : C.wood); if (deck - 1 > 0 && H(x, z) >= deck) g.set(x, deck, z, C.wood); }
-    for (let z = 90; z < IZ; z += 8) [px - 4, px + 4].forEach((x) => g.box(x, 0, z, x, deck + 2, z, C.woodD));
-    g.box(px + 4, deck, IZ - 2, px + 4, deck + 9, IZ - 2, C.woodD); g.box(px + 3, deck + 9, IZ - 2, px + 4, deck + 11, IZ - 1, C.lantern);
-    const spots = [[90, 38], [98, 30], [84, 72], [134, 50], [142, 58], [126, 36], [40, 62], [146, 44], [78, 82], [116, 30], [96, 84]];
-    return { g, H, T, lampY: q + 6, cabin: [cx, f + 7, cz + 10], pier: [px + 4, deck + 10, IZ - 1], spots };
+    return { lamp: [T.x + 0.5, q + 6, T.z + 0.5] };
+  }
+  function windmill(g, T) {
+    const b = T.y + 2, tall = 36;
+    for (let y = 0; y < tall; y++) g.disc(T.x, b + y, T.z, 9.4 - 3.4 * (y / tall), y < 3 ? C.rockL : C.white);
+    for (let y = 0; y < 9; y++) g.disc(T.x, b + tall + y, T.z, 7.4 - y * y * 0.085, y ? (y % 3 === 2 ? C.roofD : C.roof) : C.woodD);
+    g.box(T.x - 2, b, T.z + 7, T.x + 2, b + 8, T.z + 9, C.door);
+    [[0, 15], [0, 26]].forEach(([x, y]) => g.box(T.x + x - 1, b + y, T.z + 5, T.x + x + 1, b + y + 3, T.z + Math.floor(9.4 - 3.4 * (y / tall)), C.window));
+    g.box(T.x, b + tall, T.z + 5, T.x + 1, b + tall + 1, T.z + 10, C.woodD);
+    return { hub: [T.x + 1, b + tall + 1, T.z + 11.5], glow: [T.x, b + 8, T.z + 14] };
+  }
+  function blades() { const g = new Grid(63, 63, 2), c = 31; g.box(c - 2, c - 2, 0, c + 2, c + 2, 1, C.woodD); for (let k = 3; k < 31; k++) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, y]) => { g.set(c + x * k, c + y * k, 0, C.woodD); if (k > 7) for (let e = 1; e < 7; e++) if (e === 6 || k % 5 === 0 || k === 30) g.set(c + x * k - y * e, c + y * k + x * e, 0, C.wood); else g.set(c + x * k - y * e, c + y * k + x * e, 0, C.sail); }); return g; }
+  function pavilion(g, T) {
+    const b = T.y + 2, oct = (x, z) => { const a = Math.abs(x), c = Math.abs(z); return Math.max(a, c, (a + c) * 0.7071 * 1.0); }, layer = (y, R, c) => { for (let z = -Math.ceil(R); z <= R; z++) for (let x = -Math.ceil(R); x <= R; x++) if (oct(x, z) <= R) g.set(T.x + x, y, T.z + z, typeof c === 'function' ? c(x, z) : c); };
+    for (let y = 0; y < 3; y++) layer(b + y, 13 - y, C.rockL); layer(b + 3, 10.5, C.wood);
+    const cols = Array.from({ length: 8 }, (_, i) => [Math.cos((i + 0.5) * 0.7854) * 9.6, Math.sin((i + 0.5) * 0.7854) * 9.6]);
+    cols.forEach(([x, z]) => g.box(Math.round(T.x + x), b + 4, Math.round(T.z + z), Math.round(T.x + x) + 1, b + 19, Math.round(T.z + z) + 1, C.pillar));
+    layer(b + 7, 9.6, (x, z) => (oct(x, z) > 8.7 && !(z > 7 && Math.abs(x) < 4) ? C.pillar : 0)); layer(b + 18, 10.4, C.dan); layer(b + 19, 11.2, (x, z) => ((x + z) & 1 ? C.dan : C.danR));
+    // 기와지붕: 처마 끝이 살짝 들립니다
+    for (let z = -17; z <= 17; z++) for (let x = -17; x <= 17; x++) { const o = oct(x, z), rr = Math.hypot(x, z); if (o > 15.4) continue; const t = o / 15.4, y = 20 + 13 * Math.pow(1 - t, 1.55) + Math.max(0, rr - 13.6) * 0.9; for (let k = 0; k < 2; k++) g.set(T.x + x, b + y + k, T.z + z, k ? (Math.round(Math.atan2(z, x) * 9) % 2 ? C.tile : C.tileD) : C.woodD); if (o < 9) for (let k = 20; k < y; k++) g.set(T.x + x, b + k, T.z + z, C.woodD); }
+    g.ball(T.x, b + 36, T.z, 1.7, 2.6, 1.7, C.tileD); g.box(T.x - 1, b + 13, T.z - 1, T.x + 1, b + 16, T.z + 1, C.lantern);
+    return { glow: [T.x, b + 13, T.z + 7] };
+  }
+  function greatTree(g, T, r) {
+    const b = T.y, puffs = [[0, 34, 0, 15]];
+    for (let y = -2; y < 27; y++) g.disc(T.x + Math.sin(y * 0.12) * 2, b + y, T.z, 4.6 - y * 0.08 + (y < 4 ? (4 - y) * 0.9 : 0), hash(y >> 1, 3) > 0.5 ? C.trunk : C.woodD);
+    for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + r() * 0.5, L = 13 + r() * 8, hy = 22 + r() * 11; for (let t = 0; t < 1; t += 0.03) g.ball(T.x + Math.cos(a) * L * t, b + 17 + (hy - 17) * Math.sqrt(t), T.z + Math.sin(a) * L * 0.8 * t, 1.7 - t, 1.5 - t * 0.7, 1.7 - t, C.trunk); puffs.push([Math.cos(a) * L, hy + 2, Math.sin(a) * L * 0.8, 7.5 + r() * 3.5]); }
+    puffs.forEach(([x, y, z, q]) => g.ball(T.x + x, b + y, T.z + z, q * 1.12, q * 0.78, q, (i, j, k, d) => (d > 0.74 && hash(i * 3 + j, k * 5 + j) < 0.32 ? 0 : hash(i + j * 3, k) > 0.7 ? C.leafL : hash(i, k + j) > 0.4 ? C.leaf : C.leafD)));
+    [[-13, 6], [11, 8], [2, 13]].forEach(([x, z]) => { g.box(T.x + x, b + 14, T.z + z, T.x + x, b + 24, T.z + z, C.woodD); g.box(T.x + x - 1, b + 11, T.z + z - 1, T.x + x + 1, b + 13, T.z + z + 1, C.lantern); });
+    return { glow: [T.x + 2, b + 11, T.z + 15] };
+  }
+  function ruins(g, T, r) {
+    const b = T.y + 2; for (let y = 0; y < 2; y++) g.disc(T.x, b + y, T.z, 17 - y * 2, C.rockL);
+    const tops = []; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + 0.2, x = T.x + Math.cos(a) * 15, z = T.z + Math.sin(a) * 11, whole = k > 3 || r() > 0.5, h = whole ? 25 : 8 + Math.floor(r() * 12); for (let y = 0; y < h; y++) g.disc(x, b + 2 + y, z, y < 2 || (whole && y > h - 3) ? 2.3 : 1.5, hash(k, y >> 2) > 0.4 ? C.marble : C.rockL); tops.push(whole ? [x, z] : null); }
+    for (let k = 0; k < 7; k++) { const p = tops[k], q = tops[(k + 1) % 7]; if (p && q && r() > 0.35) for (let t = 0; t <= 1; t += 0.05) { const x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t; g.box(x - 1, b + 27, z - 1, x + 1, b + 29, z + 1, C.marble); } }
+    g.disc(T.x, b + 2, T.z, 4.5, C.rockD); g.disc(T.x, b + 3, T.z, 3.4, C.lantern); g.ball(T.x, b + 6, T.z, 1.6, 3.4, 1.6, C.lantern);
+    return { glow: [T.x, b + 8, T.z + 5] };
+  }
+  function cabin(g, cx, cz, f, k) {
+    const X = Math.round(10 * k), Z = Math.round(7 * k), h = Math.round(11 * k), R = Z + 3;
+    g.box(cx - X - 1, f - 3, cz - Z - 1, cx + X + 1, f, cz + Z + 1, C.rockL); g.box(cx - X, f + 1, cz - Z, cx + X, f + h, cz + Z, C.wall);
+    for (let i = 0; i < R; i++) { g.box(cx - X - 2, f + h + i, cz - Z - 2 + i, cx + X + 2, f + h + i, cz + Z + 2 - i, i % 3 === 2 ? C.roofD : C.roof); if (i < Z) [-X, X].forEach((x) => g.box(cx + x, f + h + i, cz - Z + i, cx + x, f + h + i, cz + Z - i, C.wall)); }
+    g.box(cx + X - 5, f + h + 3, cz - 3, cx + X - 3, f + h + R + 3, cz - 1, C.rockL); g.box(cx - 2, f + 1, cz + Z, cx + 1, f + Math.round(8 * k), cz + Z, C.door);
+    [cx - X + 2, cx + X - 5].forEach((x) => { g.box(x - 1, f + 3, cz + Z, x + 4, f + h - 2, cz + Z, C.wood); g.box(x, f + 4, cz + Z, x + 3, f + h - 3, cz + Z, C.window); });
+    g.box(cx + X, f + 4, cz - 2, cx + X, f + h - 3, cz + 2, C.window);
   }
 
-  function trees(isl, kind) {
-    const g = new Grid(IX, 112, IZ), r = rng(kind.length * 7 + 3);
+  function trees(isl, kinds, seed) {
+    const g = new Grid(IX, 116, IZ), r = rng(seed);
     isl.spots.forEach(([x, z], i) => {
-      const h = isl.H(x, z); if (h < BASE + 5) return;
-      const s = 0.8 + r() * 0.45;
+      const h = isl.H(x, z), s = 0.75 + r() * 0.5, kind = r() < kinds[1] ? kinds[2] : kinds[0];
       if (kind === 'pine') {
         const t = Math.round(27 * s); g.box(x, h, z, x + 1, h + t, z + 1, C.trunk);
         for (let y = 5; y <= t + 3; y++) { const k = 1 - (y - 5) / (t - 1), saw = ((y * 0.23) % 1) * 1.9; const q = Math.max(0.6, 7.6 * s * k + 1.4 - saw); g.ball(x + 0.5, h + y, z + 0.5, q, 0.6, q, (a, b, c, d) => (d > 0.3 && hash(a * 3 + b, c * 5) < 0.12 ? 0 : hash(a + b, c) > 0.45 ? C.pine : C.pineD)); }
@@ -206,10 +256,17 @@
     lumps.forEach(([x, y, z, q]) => g.ball(x, y, z, q * 1.12, q, q, (i, j, k, d) => (j < 3 + 2.4 * noise(i * 0.16 + seed * 5, k * 0.2) || (d > 0.8 && hash(i * 3 + j * 7, k * 5 + j) < 0.35) ? 0 : C.cloud)));
     return g;
   }
-  function farIsland(seed, X) {
-    const Z = 24, g = new Grid(X, 40, Z);
-    for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) { const u = (x / X) * 2 - 1, w = (z / Z) * 2 - 1, d = u * u + w * w * 0.8; if (d > 1) continue; const h = Math.round((1 - d) ** 0.8 * (9 + 28 * fbm(x * 0.05 + seed * 5, z * 0.06 + seed))); for (let y = 0; y < h; y++) g.a[g.i(x, y, z)] = y > h - 3 && y > 2 ? C.far : C.farR; } return g;
+  function farIsland(seed, X, kind) {
+    const Z = 24, g = new Grid(X, 56, Z), r = rng(seed), rocks = Array.from({ length: 5 + Math.floor(X / 16) }, () => [X * (0.1 + r() * 0.8), Z * (0.3 + r() * 0.4), 3 + r() * 5, 14 + r() * 36]);
+    for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) {
+      const u = (x / X) * 2 - 1, w = (z / Z) * 2 - 1, d = u * u + w * w * 0.8; let h = 0;
+      if (kind === 'pillars') rocks.forEach(([a, c, q, t]) => { const e = Math.hypot(x - a, z - c) / (q * (0.85 + 0.3 * noise(x * 0.4, z * 0.4 + a))); if (e < 1) h = Math.max(h, t * (1 - e ** 5) + 2 * noise(x * 0.5, z)); });
+      else if (d < 1) { const n = fbm(x * 0.05 + seed * 5, z * 0.06 + seed); h = kind === 'mesa' ? Math.min(11 + 13 * noise(x * 0.05 + seed, 2) + 2 * noise(x * 0.3, z * 0.3), (1 - d) * 46 * (0.4 + 0.9 * n)) : kind === 'cone' ? Math.min(44 * Math.max(0, 1 - Math.hypot(u, w * 0.55)) ** 1.35 + 5 * n * (1 - d), 34 + n * 3) : (1 - d) ** 0.8 * (9 + 28 * n); }
+      h = Math.round(h); for (let y = 0; y < h && y < 56; y++) g.a[g.i(x, y, z)] = y > h - 3 && y > 2 && !(kind === 'cone' && y > 24) ? C.far : C.farR;
+    } return g;
   }
+  function balloon(c1, c2) { const g = new Grid(23, 34, 23), cc = 11; for (let y = 10; y < 34; y++) { const t = (y - 10) / 23, q = t < 0.45 ? 3 + 8 * Math.sin(t / 0.45 * 1.5708) : 11 * Math.sqrt(Math.max(0, 1 - ((t - 0.45) / 0.56) ** 2)); for (let z = 0; z < 23; z++) for (let x = 0; x < 23; x++) if (Math.hypot(x - cc, z - cc) <= q) g.set(x, y, z, Math.floor((Math.atan2(z - cc, x - cc) + 3.1416) / 0.7854) % 2 ? c1 : c2); } g.box(cc - 2, 0, cc - 2, cc + 2, 3, cc + 2, C.basket); [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([a, b]) => g.box(cc + a, 4, cc + b, cc + a, 9, cc + b, C.woodD)); return g; }
+  function lantern() { const g = new Grid(5, 6, 5); g.box(0, 0, 0, 4, 0, 4, C.woodD); g.box(1, 1, 1, 3, 4, 3, C.lantern); return g; }
 
   // 섬까지의 거리(물가의 거품과 얕은 물 색에 씁니다). 칸 하나가 0.75m.
   function shore() {
@@ -223,14 +280,16 @@
   }
 
   window.SeaModels = {
-    build() {
-      const isl = island(), at = [IX / 2, BASE, IZ / 2], rel = ([x, y, z]) => [(x - at[0]) * V, (y - at[1]) * V, (z - at[2]) * V], opt = { back: false };
+    build(seed) {
+      const w = plan(seed), isl = island(w), at = [IX / 2, BASE, IZ / 2], rel = ([x, y, z]) => [(x - at[0]) * V, (y - at[1]) * V, (z - at[2]) * V], opt = { back: false };
+      const grove = (kinds, n) => mesh(trees(isl, kinds, seed + n), V, at, opt);
       return {
-        island: mesh(isl.g, V, at, opt), pine: mesh(trees(isl, 'pine'), V, at, opt), leaf: mesh(trees(isl, 'leaf'), V, at, opt), palm: mesh(trees(isl, 'palm'), V, at, opt),
+        world: w, island: mesh(isl.g, V, at, opt), pine: grove(['pine', w.mix * 0.6, 'leaf'], 1), leaf: grove(['leaf', w.mix * 0.5, 'pine'], 2), palm: grove(['palm', w.mix * 0.4, 'leaf'], 3),
         sail: mesh(sailboat(), 0.19, [25, 3, 10.5]), fishing: mesh(fishing(), 0.19, [19, 3, 8.5]), buoy: mesh(buoy(), 0.14, [6.5, 3, 6.5]), whale: mesh(whale(), 0.24, [36, 9, 13.5]), spout: mesh(spout(), 0.2, [6.5, 0, 6.5], { ao: false }), gull: mesh(gull(), 0.085, [13.5, 3, 6.5], { ao: false }),
-        clouds: Array.from({ length: 7 }, (_, i) => { const g = cloud(i + 1); return mesh(g, 4, [g.x / 2, 3, g.z / 2], { vary: 0.012, back: false }); }),
-        far: [mesh(farIsland(1, 130), 2, [65, 1, 12], opt), mesh(farIsland(2, 90), 2, [45, 1, 12], opt), mesh(farIsland(4, 60), 2, [30, 1, 12], opt)],
-        shore: shore(), lamp: rel([isl.T.x + 0.5, isl.lampY, isl.T.z + 0.5]), cabin: rel(isl.cabin), pier: rel(isl.pier),
+        blades: mesh(blades(), V, [31.5, 31.5, 1]), balloons: [mesh(balloon(C.b1, C.b2), 0.55, [11.5, 0, 11.5]), mesh(balloon(C.b3, C.b2), 0.55, [11.5, 0, 11.5])], float: mesh(lantern(), 0.16, [2.5, 1, 2.5]),
+        clouds: Array.from({ length: 7 }, (_, i) => { const g = cloud((seed % 9000) + i * 13 + 1); return mesh(g, 4, [g.x / 2, 3, g.z / 2], { vary: 0.012, back: false }); }),
+        far: w.far.map((f) => mesh(farIsland(f.seed, f.X, f.kind), 2, [f.X / 2, 1, 12], opt)),
+        shore: shore(), lamp: isl.mark.lamp ? rel(isl.mark.lamp) : null, hub: isl.mark.hub ? rel(isl.mark.hub) : null, cabin: rel(isl.cabin), pier: rel(isl.pier),
       };
     },
   };
