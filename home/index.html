@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>gnuinu 홈</title>
+<meta name="description" content="로또 당첨 번호, 빅맥 계산, 오늘의 질문, 달력과 메모를 한 화면에 모은 홈입니다. 가입 없이 씁니다.">
+<meta name="theme-color" content="#eef1f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12151e" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://www.gnuinu.com/home/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="gnuinu">
+<meta property="og:url" content="https://www.gnuinu.com/home/">
+<meta property="og:title" content="gnuinu 홈">
+<meta property="og:description" content="로또 당첨 번호, 빅맥 계산, 달력과 메모를 한 화면에서.">
+<meta property="og:image" content="https://www.gnuinu.com/og/intro.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-title" content="gnuinu">
+<link rel="stylesheet" href="home.css">
+<script src="home.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header>
+  <div class="bar">
+    <a class="brand" href="./"><img src="../favicon.svg" alt="" width="30" height="30">gnuinu</a>
+    <form id="search" role="search" action="https://search.naver.com/search.naver" method="get">
+      <label class="sr" for="engine">검색할 곳</label>
+      <select id="engine">
+        <option value="naver">네이버</option>
+        <option value="google">구글</option>
+      </select>
+      <label class="sr" for="q">검색어</label>
+      <input id="q" name="query" type="search" placeholder="검색어 또는 앱 이름" autocomplete="off" enterkeyhint="search" required>
+      <button>검색</button>
+      <ul id="hits" hidden></ul>
+    </form>
+    <a class="toy" href="/#home">알갱이 체험</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="panel apps" aria-labelledby="today">
+    <div class="head"><h1 id="today">오늘</h1><p id="lunar"></p></div>
+    <ul>
+      <li><a href="/hanjan-gak/" data-words="한잔각 술 게임 모임 벌칙 룰렛 경마"><img src="icons/hanjan-gak.jpg" alt="" width="60" height="60"><b>한잔각</b><span>모임 미니게임</span></a></li>
+      <li><a href="/hex-refinery/" data-words="hex refinery 헥스 리파이너리 버블 슈터 게임 퍼즐"><img src="icons/hex-refinery.jpg" alt="" width="60" height="60"><b lang="en">Hex Refinery</b><span>버블 슈터</span></a></li>
+      <li><a href="/lotto-gak/" data-words="당첨각 로또 번호 복권 추첨"><img src="icons/lotto-gak.jpg" alt="" width="60" height="60"><b>당첨각</b><span>로또 번호</span></a></li>
+      <li><a href="/viz-atlas/" data-words="viz atlas 비즈 아틀라스 데이터 시각화 예측 차트"><img src="icons/viz-atlas.jpg" alt="" width="60" height="60"><b lang="en">Viz Atlas</b><span>예측 시각화</span></a></li>
+      <li><a href="/mac-per-mac/" data-words="빅맥계산기 빅맥 가격 물가 환산"><img src="icons/mac-per-mac.jpg" alt="" width="60" height="60"><b>빅맥계산기</b><span>가격 환산</span></a></li>
+      <li><a href="/saju/" data-words="운세 편의점 사주 타로 mbti 궁합"><img src="icons/saju.jpg" alt="" width="60" height="60"><b>운세 편의점</b><span>사주와 타로</span></a></li>
+    </ul>
+  </section>
+
+  <div class="wide">
+    <section class="panel" id="lotto" aria-labelledby="lotto-t">
+      <div class="head">
+        <h2 id="lotto-t">로또 당첨 번호</h2>
+        <div class="step"><button type="button" id="older" disabled>이전 회차</button><button type="button" id="newer" disabled>다음 회차</button></div>
+      </div>
+      <p id="round" aria-live="polite">당첨 번호를 불러오는 중입니다.</p>
+      <ol id="balls" aria-label="당첨 번호와 보너스 번호"></ol>
+      <div class="foot"><p id="next-draw"></p><a href="/lotto-gak/">당첨각에서 번호 뽑기</a></div>
+    </section>
+
+    <section class="panel" id="mac" aria-labelledby="mac-t">
+      <div class="head"><h2 id="mac-t">빅맥으로 얼마?</h2></div>
+      <div class="calc">
+        <label for="won">금액</label>
+        <div class="won"><input id="won" inputmode="numeric" autocomplete="off" value="15,000" maxlength="19"><span>원</span></div>
+        <p id="burgers" aria-live="polite">빅맥 2.6개</p>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="foot"><p id="mac-base">한 개 5,700원 기준입니다.</p><a id="mac-open" href="/mac-per-mac/?p=15000">빅맥계산기에서 자세히</a></div>
+    </section>
+
+    <section class="panel" id="ask" aria-labelledby="ask-t">
+      <div class="head"><h2 id="ask-t">오늘의 질문</h2></div>
+      <p id="question"></p>
+      <div class="chips big" id="answers" role="group" aria-labelledby="question"></div>
+      <div class="foot"><p id="ask-out" aria-live="polite">내일은 다른 질문이 올라옵니다.</p></div>
+    </section>
+  </div>
+
+  <div class="side">
+    <section class="panel" id="cal" aria-labelledby="month">
+      <div class="head">
+        <h2 id="month">달력</h2>
+        <div class="step"><button type="button" id="prev-m">이전 달</button><button type="button" id="next-m">다음 달</button></div>
+      </div>
+      <table>
+        <thead><tr><th scope="col">일</th><th scope="col">월</th><th scope="col">화</th><th scope="col">수</th><th scope="col">목</th><th scope="col">금</th><th scope="col">토</th></tr></thead>
+        <tbody id="days"></tbody>
+      </table>
+    </section>
+
+    <section class="panel" id="memo" aria-labelledby="memo-t">
+      <div class="head"><h2 id="memo-t"><label for="note">메모</label></h2><p id="saved" aria-live="polite"></p></div>
+      <textarea id="note" rows="4" placeholder="장보기, 떠오른 생각, 전화번호 뒷자리"></textarea>
+    </section>
+
+    <section class="panel" id="mine" aria-labelledby="mine-t">
+      <div class="head"><h2 id="mine-t">내 기록</h2></div>
+      <dl id="records"></dl>
+      <p id="no-records">아직 기록이 없습니다. 앱을 쓰면 최고 점수와 엽전이 여기에 모입니다.</p>
+    </section>
+  </div>
+
+  <section class="panel" id="news" aria-labelledby="news-t">
+    <div class="head"><h2 id="news-t">새 소식</h2></div>
+    <ul>
+      <li><time datetime="2026-12-23">12월 23일</time>매일 쓰는 홈 화면을 열었습니다.</li>
+      <li><time datetime="2026-12-21">12월 21일</time><a href="/lotto-gak/">당첨각</a>에 효과음과 진동을 넣었습니다.</li>
+      <li><time datetime="2026-12-20">12월 20일</time><a href="/hex-refinery/">Hex Refinery</a>를 4개 언어로 즐길 수 있습니다.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <label class="start"><input type="checkbox" id="start"> www.gnuinu.com을 열 때 이 화면부터 보기</label>
+  <p>메모, 답, 기록은 이 기기의 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라집니다.</p>
+  <p class="by"><span>이 화면은 Claude Opus 5.6이 만들었습니다.</span> <a href="/#beg">Claude 무료 이용권</a> <a href="https://github.com/gnuinu">GitHub</a></p>
+</footer>
+</body>
+</html>
