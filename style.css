@@ -1,0 +1,102 @@
+:root{--bg:#eef1f7;--ink:#141722;--edge:clamp(20px,6vw,104px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-snap-type:y proximity;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);transition:color .45s;touch-action:pan-y;
+  font:500 1.1875rem/1.65 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  word-break:keep-all;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent;
+}
+h1,h2,p,ul{margin:0;padding:0}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+
+#stage,#labels{position:fixed;inset:0;width:100%;height:100lvh;display:none}
+.live #stage,.live #labels{display:block}
+#labels{pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;font-weight:800;line-height:1;letter-spacing:-.04em}
+
+header{
+  position:fixed;z-index:2;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;
+  padding:18px var(--edge);pointer-events:none;
+}
+header>*{pointer-events:auto}
+.brand{font-size:1.375rem;font-weight:800;letter-spacing:-.04em;text-decoration:none;padding:8px 0}
+header button,.button,.plain{
+  display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border:0;border-radius:24px;
+  font-weight:700;text-decoration:none;cursor:pointer;
+}
+header button,.button{background:var(--ink);color:var(--bg)}
+header button{min-height:44px;padding:0 20px}
+.plain{background:none;padding-inline:8px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.button:active,header button:active{transform:scale(.96)}
+
+section{
+  position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;
+  padding:96px var(--edge);scroll-snap-align:start;
+}
+.text{width:min(31rem,40vw);display:grid;gap:22px;justify-items:start}
+h1,h2{font-size:clamp(2.75rem,5vw,5rem);line-height:1.08;font-weight:800;letter-spacing:-.045em;text-wrap:balance}
+.text>p{text-wrap:pretty}
+#home{align-items:flex-end;padding-bottom:clamp(40px,8vh,88px)}
+#home .text{width:100%;grid-template-columns:1fr minmax(0,27rem);align-items:end;gap:20px 40px}
+#home h1{grid-row:1/3}
+#home h1{font-size:clamp(2.5rem,4.6vw,4.5rem)}
+#made h2{font-size:clamp(2.25rem,3.9vw,3.75rem)}
+.go{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.open{font-weight:700;text-underline-offset:6px;text-decoration-thickness:2px;padding:8px 0}
+.open:hover,.plain:hover{text-decoration-thickness:4px}
+
+.try{display:none;width:100%;gap:14px;justify-items:start}
+.live .try{display:grid}
+.try label{display:flex;justify-content:space-between;width:100%;font-weight:700}
+.out{font-size:1.5rem;font-weight:800;line-height:1.35;letter-spacing:-.02em;min-height:1.35em}
+.note{font-size:1.0625rem;line-height:1.6}
+#hex-out{min-height:2.7em}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y;
+}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 24%,transparent)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 24%,transparent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-13px;border-radius:50%;background:var(--ink);border:0}
+input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:var(--ink);border:0}
+
+.dots{position:fixed;z-index:2;right:22px;top:50%;translate:0 -50%;display:none}
+.live .dots{display:grid}
+.dots a{width:28px;height:28px;display:grid;place-items:center}
+.dots a::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.4;transition:scale .3s,opacity .3s}
+.dots a[aria-current]::before{scale:2;opacity:1}
+.dots a:hover::before{opacity:1}
+
+dialog{
+  width:min(760px,100% - 32px);max-height:min(860px,100% - 32px);padding:0;border:0;border-radius:28px;
+  background:var(--bg);color:var(--ink);overscroll-behavior:contain;
+}
+dialog::backdrop{background:rgb(10 12 24/.55)}
+.sheet{padding:clamp(22px,4vw,40px)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.top h2{font-size:2.25rem}
+.top button{min-height:44px;padding:0 8px;border:0;background:none;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:5px}
+dialog ul{list-style:none}
+dialog li a{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 20px;
+  padding:12px 14px;margin-inline:-14px;border-radius:14px;text-decoration:none;
+}
+dialog li b{font-size:1.625rem;font-weight:800;letter-spacing:-.035em}
+dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg)}
+
+/* 세로 화면: 모양은 위, 글은 아래 */
+@media(max-aspect-ratio:95/100){
+  body{font-size:1.0625rem;line-height:1.55}
+  .text,#home .text{width:100%;max-width:38rem;margin-inline:auto;gap:14px;grid-template-columns:none}
+  #home h1{grid-row:auto}
+  section,#home{align-items:flex-end;padding:54svh var(--edge) max(24px,env(safe-area-inset-bottom))}
+  h1,h2,#home h1{font-size:clamp(2.25rem,10vw,4rem)}
+  #made h2{font-size:clamp(1.875rem,8vw,3rem)}
+  .try{gap:8px}
+  .out{font-size:1.25rem}
+  .note{font-size:1rem}
+  .dots{display:none!important}
+  header{padding-block:10px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
