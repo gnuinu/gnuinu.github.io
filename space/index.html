@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="../sea/js/lang.js?v=1223k"></script>
+<title>gnuinu: 지금 우주</title>
+<meta name="description" content="우주에서 본 지구와 달, 목성, 토성, 태양, 성운, 은하, 블랙홀입니다. 지구는 지금 이 순간의 낮과 밤 그대로 보입니다. 전체 화면으로 띄워 두세요.">
+<meta name="theme-color" content="#030407">
+<link rel="canonical" href="https://www.gnuinu.com/space/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="gnuinu">
+<meta property="og:url" content="https://www.gnuinu.com/space/">
+<meta property="og:title" content="지금 우주">
+<meta property="og:description" content="지금 이 순간의 지구부터 토성, 은하, 블랙홀까지.">
+<meta property="og:image" content="https://www.gnuinu.com/og/space.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-title" content="지금 우주">
+<link rel="stylesheet" href="../sea/sea.css?v=1223k">
+<script src="../sea/js/zones.js?v=1223g" defer></script>
+<script src="../sea/js/sky.js?v=1223g" defer></script>
+<script src="../sea/js/shaders.js?v=1223g" defer></script>
+<script src="../sea/js/engine.js?v=1223g" defer></script>
+<script src="js/glsl.js?v=1223k" defer></script>
+<script src="js/space.js?v=1223k" defer></script>
+<script src="../sea/js/panel.js?v=1223k" defer></script>
+</head>
+<body data-noun="풍경" data-world="space">
+<canvas id="view" role="img" aria-label="우주에서 본 지구"></canvas>
+
+<a class="home ui" href="../home/" aria-label="gnuinu 홈으로" title="gnuinu 홈으로"><img src="../favicon.svg" alt="" width="26" height="26"></a>
+
+<h1 class="sr">지금 우주</h1>
+<div class="now" id="now">
+  <p id="clock"></p>
+  <p id="state" aria-live="polite">풍경을 불러오는 중입니다.</p>
+  <p id="where" class="ui"></p>
+</div>
+
+<div class="menu ui">
+  <p id="said" role="status"></p>
+  <section id="panel" aria-label="둘러보기" hidden>
+    <nav aria-label="장면">
+      <a href="../korea/">한국</a>
+      <a href="../world/">세계</a>
+      <a href="../drive/">드라이브</a>
+      <a href="../land/">자연</a>
+      <a href="../alien/">외계</a>
+      <a href="./" aria-current="page">우주</a>
+      <a href="../sea/">바다</a>
+      <a href="../city/" data-en="City">미래 도시</a>
+      <a href="../wallpaper/" class="all" aria-label="배경화면 모두 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#all"/></svg><span>모두 보기</span></a>
+    </nav>
+    <fieldset id="kinds"><legend class="sr">풍경</legend>
+      <label><input type="radio" name="kind" value="all" checked><span>모두</span></label>
+      <label><input type="radio" name="kind" value="earth"><span>지구</span></label>
+      <label><input type="radio" name="kind" value="moon"><span>달</span></label>
+      <label><input type="radio" name="kind" value="jupiter"><span>목성</span></label>
+      <label><input type="radio" name="kind" value="saturn"><span>토성</span></label>
+      <label><input type="radio" name="kind" value="sun"><span>태양</span></label>
+      <label><input type="radio" name="kind" value="nebula"><span>성운</span></label>
+      <label><input type="radio" name="kind" value="galaxy"><span>은하</span></label>
+      <label><input type="radio" name="kind" value="blackhole"><span>블랙홀</span></label>
+    </fieldset>
+    <fieldset id="times" class="row"><legend class="sr">시간</legend>
+      <label><input type="radio" name="time" value="now" checked><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#now"/></svg>지금</span></label>
+      <label><input type="radio" name="time" value="dawn"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#dawn"/></svg>해돋이</span></label>
+      <label><input type="radio" name="time" value="day"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#day"/></svg>한낮</span></label>
+      <label><input type="radio" name="time" value="dusk"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#dusk"/></svg>노을</span></label>
+      <label><input type="radio" name="time" value="night"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#night"/></svg>밤</span></label>
+      <label><input type="radio" name="time" value="fast"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#fast"/></svg>빠르게</span></label>
+    </fieldset>
+    <div class="acts">
+      <button type="button" id="photo" aria-label="이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#save"/></svg><span>저장</span></button>
+      <button type="button" id="photo4k" aria-label="4K 이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#4k"/></svg><span>4K 저장</span></button>
+      <button type="button" id="share" aria-label="이 풍경 공유"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#share"/></svg><span>공유</span></button>
+      <button type="button" id="locate" aria-label="내 위치 위에서 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#place"/></svg><span>내 위치</span></button>
+    </div>
+    <div class="keeps">
+      <label class="keep">시계 늘 보기<input type="checkbox" role="switch" id="keep"></label>
+      <label class="keep">한 시간마다 새 풍경<input type="checkbox" role="switch" id="hourly"></label>
+    </div>
+    <div class="foot">
+      <p id="note">화면을 끌면 돌려 볼 수 있습니다. 지구 사진은 <a href="https://visibleearth.nasa.gov/">NASA</a>. Claude Opus 5.6 제작</p>
+      <button type="button" data-lang lang="en">English</button>
+    </div>
+  </section>
+  <div class="bar">
+    <button type="button" id="more" aria-expanded="false" aria-controls="panel">둘러보기</button>
+    <button type="button" id="again">새 풍경</button>
+    <button type="button" id="full" hidden>전체 화면</button>
+  </div>
+</div>
+
+<p id="sorry">이 브라우저에서는 3D 풍경을 그릴 수 없습니다. 크롬, 사파리, 엣지의 최신 버전에서 열어 주세요. <a href="../home/">gnuinu 홈으로</a></p>
+</body>
+</html>

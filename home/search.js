@@ -57,11 +57,14 @@
     ['설산', '../land/#3k', 'alps', '자연,산,눈,호수'], ['협곡', '../land/#1t', 'canyon', '자연,그랜드캐니언,사막,강'], ['구름 봉우리', '../land/#3m', 'pillars', '자연,장가계,안개,산'],
     ['외계', '../alien/', 'rings', '지금 외계'],
     ['붉은 행성', '../alien/#1t', 'rings', '외계,토성,사막,화성'], ['떠 있는 산', '../alien/#5c', 'float', '외계,아바타,폭포,판도라'], ['꿈결 구름', '../alien/#3m', 'dream', '외계,분홍,고리,우주'],
+    ['우주', '../space/', 'earth', '지금 우주,별,행성,우주에서 본'],
+    ['지구', '../space/#74', 'earth', '우주,행성,낮과 밤,도시 불빛'], ['달', '../space/#8x', 'moon', '우주,위성,달 표면,크레이터'], ['목성', '../space/#1u', 'jupiter', '우주,행성,대적점'], ['토성', '../space/#3n', 'saturn', '우주,행성,고리'],
+    ['태양', '../space/#3o', 'sun', '우주,항성,해,별', 1], ['성운', '../space/#79', 'nebula', '우주,별구름,가스', 1], ['은하', '../space/#3q', 'galaxy', '우주,은하수,별', 1], ['블랙홀', '../space/#3r', 'blackhole', '우주,인터스텔라,중력', 1],
     ['바다', '../sea/', 'lighthouse', '지금 바다'],
     ['등대섬', '../sea/#2t', 'lighthouse', '바다,섬,노을'], ['풍차섬', '../sea/#b8', 'windmill', '바다,섬,노을'],
     ['미래 도시', '../city/', 'downtown', '지금 미래 도시'],
     ['고층 지구', '../city/#e1', 'downtown', '미래 도시,빌딩,야경'], ['강변', '../city/#8f', 'riverside', '미래 도시,빌딩,야경'],
-  ].forEach(([title, href, img, words]) => fixed.push(item(title, '배경화면', href, `../wallpaper/img/${img}-day.webp`, `월페이퍼,풍경,${words}`)));
+  ].forEach(([title, href, img, words, still]) => fixed.push(item(title, '배경화면', href, `../wallpaper/img/${img}${still ? '' : '-day'}.webp`, `월페이퍼,풍경,${words}`)));
 
   const UNIT = { 만: 1e4, 억: 1e8 };
   function computed(text) {
