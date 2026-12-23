@@ -7,7 +7,7 @@
 - `js/scenes.js`: 앱마다 하나씩인 체험 장면
 - `js/app.js`: 움직임, 스크롤 전환, 입력
 
-매일 쓰는 화면은 [home/](https://www.gnuinu.com/home/)에 따로 있습니다. 로또 당첨 번호는 `lotto-gak/data/draws.json`, 빅맥 가격은 `mac-per-mac/data/prices.json`에서 읽고, 메모와 기록은 방문자의 브라우저에만 저장합니다. 새 소식은 `home/index.html`에 직접 적습니다. 맨 위 검색은 `home/search.js`가 방문자의 화면 안에서만 처리하며 앱, 한잔각 게임, 빅맥계산기 품목, 로또 회차, 금액, 메모를 찾습니다.
+매일 쓰는 화면은 [home/](https://www.gnuinu.com/home/)에 따로 있습니다. 로또 당첨 번호는 `lotto-gak/data/draws.json`, 빅맥 가격은 `mac-per-mac/data/prices.json`에서 읽고, 메모와 기록은 방문자의 브라우저에만 저장합니다. 새 소식은 `home/index.html`에 직접 적습니다. 달력의 공휴일과 대체공휴일은 `home.js`가 계산하고, 선거일과 임시공휴일은 `ONCE`에 직접 적습니다. 맨 위 검색은 `home/search.js`가 방문자의 화면 안에서만 처리하며 앱, 한잔각 게임, 빅맥계산기 품목, 로또 회차, 금액, 메모를 찾습니다.
 
 `og/`는 링크를 공유할 때 보이는 그림(앱들도 이 주소를 씁니다), `home/icons/`는 앱 아이콘이며 둘 다 첫 화면의 장면을 캡처한 것입니다.
 

@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const { site, comma, long, at, burgers, data, showRound } = window.gnuinuHome;
+  const { site, comma, burgers, data, showRound } = window.gnuinuHome;
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
 
   /* 한글을 자모로 풀어서 비교하면 "한ㅈ", "한자"처럼 치는 도중에도 한잔각이 나옵니다. */
@@ -50,7 +50,7 @@
   function computed(text) {
     const out = [], t = text.replace(/[\s,]/g, ''), round = t.match(/^(?:로또)?(\d{1,5})(회차?)?$/), money = t.match(/^(\d{1,12}(?:\.\d+)?)(만|억)?(원)?$/);
     const draw = round && data.draws.find((d) => d.round === +round[1]);
-    if (draw) out.push({ title: `${comma(draw.round)}회 당첨 번호`, note: `${at(draw.date).getFullYear()}년 ${long(at(draw.date))}`, href: '#lotto', img: icon('lotto-gak'), run: () => showRound(draw.round) });
+    if (draw) out.push({ title: `${comma(draw.round)}회 당첨 번호`, note: draw.date.replaceAll('-', '.'), href: '#lotto', img: icon('lotto-gak'), run: () => showRound(draw.round) });
     const won = money ? Math.round(money[1] * (UNIT[money[2]] || 1)) : 0;
     if (won >= 100 || (won && money[3])) out.push({ title: `${comma(won)}원`, note: `빅맥 ${burgers(won)}개`, href: `${site}/mac-per-mac/?p=${won}`, img: icon('mac-per-mac') });
     return out;
