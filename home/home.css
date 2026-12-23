@@ -195,6 +195,12 @@ dd{font-weight:700;text-align:right}
 
 .panel:focus{outline:0}
 .here{animation:here 1.8s ease-out}
+/* 글자를 줄이 아니라 글자 모양의 한가운데에 맞춘다. 글꼴이 달라도 어긋나지 않는다. 모르는 브라우저는 위의 3px 를 쓴다 */
+@supports (text-box:trim-both cap alphabetic){
+  header nav a,.foot a{display:block}
+  #enter{display:inline-block}
+  header nav a,#enter,.foot a,#worlds button,.turn,.chips button,#animals button{align-content:center;padding-top:0;text-box:trim-both cap alphabetic}
+}
 @media(max-width:560px){.here{animation-name:here-in}}
 @keyframes here-in{0%,45%{box-shadow:inset 0 0 0 3px var(--blue)}to{box-shadow:inset 0 0 0 3px transparent}}
 @keyframes here{0%,45%{box-shadow:0 0 0 3px var(--blue)}to{box-shadow:0 0 0 3px transparent}}
