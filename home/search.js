@@ -1,0 +1,138 @@
+/* 사이트 안 검색. 검색어는 어디로도 보내지 않고 이 화면에서만 맞춰 봅니다. */
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const { site, comma, long, at, burgers, data, showRound } = window.gnuinuHome;
+  const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
+
+  /* 한글을 자모로 풀어서 비교하면 "한ㅈ", "한자"처럼 치는 도중에도 한잔각이 나옵니다. */
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const JUNG = 'ㅏ ㅐ ㅑ ㅒ ㅓ ㅔ ㅕ ㅖ ㅗ ㅗㅏ ㅗㅐ ㅗㅣ ㅛ ㅜ ㅜㅓ ㅜㅔ ㅜㅣ ㅠ ㅡ ㅡㅣ ㅣ'.split(' ');
+  const JONG = ' ,ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ'.split(',').map((s) => s.trim());
+  const PAIR = { ㄳ: 'ㄱㅅ', ㄵ: 'ㄴㅈ', ㄶ: 'ㄴㅎ', ㄺ: 'ㄹㄱ', ㄻ: 'ㄹㅁ', ㄼ: 'ㄹㅂ', ㄽ: 'ㄹㅅ', ㄾ: 'ㄹㅌ', ㄿ: 'ㄹㅍ', ㅀ: 'ㄹㅎ', ㅄ: 'ㅂㅅ' };
+  const each = (s, f) => [...s.normalize('NFC').toLowerCase().replace(/\s/g, '')].map((c) => {
+    const n = c.charCodeAt(0) - 0xac00;
+    return n >= 0 && n < 11172 ? f(Math.floor(n / 588), Math.floor(n / 28) % 21, n % 28) : PAIR[c] || c;
+  }).join('');
+  const jamo = (s) => each(s, (a, b, c) => CHO[a] + JUNG[b] + JONG[c]);
+  const initials = (s) => each(s, (a) => CHO[a]);
+
+  /* 찾을 거리 */
+  const icon = (app) => `icons/${app}.jpg`;
+  const item = (title, note, href, img, words = '') => ({
+    title, note, href, img,
+    name: jamo(title), first: initials(title), words: words.split(',').map(jamo).join('|'),
+  });
+  const fixed = [...document.querySelectorAll('.apps li a, .scenes a')].map((a) => item(
+    a.querySelector('b').textContent, a.dataset.note || a.querySelector('span').textContent, a.href, a.querySelector('img').getAttribute('src'), a.dataset.words,
+  ));
+  [
+    ['horse-race', '경마', '말,달리기,레이스'], ['spin-wheel', '룰렛', '돌림판,뽑기'], ['touch-roulette', '손가락 룰렛', '터치'],
+    ['bomb-card', '폭탄 카드', '뒤집기'], ['reaction', '반응 속도', '순발력'], ['telepathy', '텔레파시', '소수파'],
+    ['nunchi', '눈치게임', '눈치 게임'], ['stop-five', '5초 정지', '오초,타이머,스톱워치'], ['funnel-drop', '깔때기', '구슬'],
+    ['couple-balance', '커플 밸런스', '연인,밸런스 게임'],
+  ].forEach(([id, title, words]) => fixed.push(item(title, '한잔각 게임', `${site}/hanjan-gak/#/play/${id}`, icon('hanjan-gak'), `술 게임,벌칙,${words}`)));
+  [
+    ['사주팔자', '생년월일,만세력,일주'], ['오늘의 운세', '띠,일진'], ['타로', '카드,점'], ['궁합', '연인,커플'], ['MBTI', '엠비티아이,성격'],
+  ].forEach(([title, words]) => fixed.push(item(title, '운세 편의점', `${site}/saju/`, icon('saju'), `운세,${words}`)));
+  [
+    ['정확도 진단', '?view=diagnostics', '산점도,잔차,실제값,예측값'], ['조건별 비교', '?view=comparison', '히트맵,모델 비교'],
+    ['불확실성', '?view=uncertainty', '예측 구간,신뢰도'], ['시간별 추이', '?view=time', '드리프트,시계열'],
+    ['시각화 라이브러리', '#patterns', '차트 모음,그래프'], ['차트 읽는 법', '#guide', '노트,설명'],
+  ].forEach(([title, to, words]) => fixed.push(item(title, 'Viz Atlas', `${site}/viz-atlas/${to}`, icon('viz-atlas'), words)));
+  [
+    ['로또 당첨 번호', '#lotto', '로또 번호,복권,지난 회차,추첨'], ['오늘의 질문', '#ask', '밸런스'], ['달력', '#cal', '날짜,음력,일정'],
+    ['메모', '#memo', '노트,적기'], ['내 기록', '#mine', '최고 점수,엽전,출석'], ['새 소식', '#news', '공지,업데이트'],
+    ['Claude 무료 이용권', '/#beg', '클로드,쿠폰,깡통'],
+  ].forEach(([title, href, words]) => fixed.push(item(title, href[0] === '#' ? '이 화면' : '알갱이 체험', href, '../favicon.svg', words)));
+
+  const UNIT = { 만: 1e4, 억: 1e8 };
+  function computed(text) {
+    const out = [], t = text.replace(/[\s,]/g, ''), round = t.match(/^(?:로또)?(\d{1,5})(회차?)?$/), money = t.match(/^(\d{1,12}(?:\.\d+)?)(만|억)?(원)?$/);
+    const draw = round && data.draws.find((d) => d.round === +round[1]);
+    if (draw) out.push({ title: `${comma(draw.round)}회 당첨 번호`, note: `${at(draw.date).getFullYear()}년 ${long(at(draw.date))}`, href: '#lotto', img: icon('lotto-gak'), run: () => showRound(draw.round) });
+    const won = money ? Math.round(money[1] * (UNIT[money[2]] || 1)) : 0;
+    if (won >= 100 || (won && money[3])) out.push({ title: `${comma(won)}원`, note: `빅맥 ${burgers(won)}개`, href: `${site}/mac-per-mac/?p=${won}`, img: icon('mac-per-mac') });
+    return out;
+  }
+
+  function search(text) {
+    const words = text.trim().split(/\s+/);
+    if (/^[ㅏ-ㅣ]/.test(words[0])) return [];
+    const parts = words.map((w) => [jamo(w), /^[ㄱ-ㅎ]+$/.test(w)]);
+    const score = (x) => {
+      let sum = 0;
+      for (const [w, short] of parts) {
+        const i = short ? x.first.indexOf(w) : x.name.indexOf(w);
+        if (i >= 0) sum += i ? 1 : 0;
+        else if (!short && x.words.includes(w)) sum += 3;
+        // "한잔각 룰렛", "빅맥 아이폰"처럼 앱 이름을 함께 적어도 찾습니다.
+        else if (!short && jamo(x.note).includes(w)) sum += 4;
+        else return -1;
+      }
+      return sum;
+    };
+    const goods = data.catalog.map((c) => item(c.name, `빅맥 ${burgers(c.priceKRW)}개`, `${site}/mac-per-mac/?q=${encodeURIComponent(c.name)}`, icon('mac-per-mac'), `${c.category},가격`));
+    const shown = fixed.filter((x) => x.href !== '#mine' || !$('mine').hidden);
+    const found = [...shown, ...goods].map((x) => [score(x), x]).filter(([s]) => s >= 0).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+    const low = text.trim().toLowerCase();
+    const notes = low.length < 2 ? [] : $('note').value.split('\n').filter((l) => l.toLowerCase().includes(low)).slice(0, 2)
+      .map((l) => ({ title: l.trim(), note: '내 메모', href: '#memo', img: '../favicon.svg' }));
+    return [...computed(text), ...notes, ...found].slice(0, 7);
+  }
+
+  /* 화면 */
+  const form = $('search'), q = $('q'), box = $('found'), say = $('found-note'), hits = $('hits');
+  const pick = (title) => fixed.find((x) => x.title === title);
+  const close = () => { box.hidden = true; };
+  function draw() {
+    const text = q.value.trim();
+    const list = text ? search(text) : ['룰렛', '타로', '로또 당첨 번호', '바다', '시각화 라이브러리'].map(pick).filter(Boolean);
+    say.textContent = !text ? '이런 것을 찾을 수 있습니다' : list.length ? `${list.length}개를 찾았습니다` : '맞는 것이 없습니다. 게임 이름, 물건, 금액, 로또 회차로 찾아보세요.';
+    hits.classList.toggle('typed', !!text); // Enter로 열릴 첫 줄 표시
+    hits.replaceChildren(...list.map((x) => {
+      const li = el('li', ''), a = el('a', '', { href: x.href });
+      a.append(el('img', '', { src: x.img, width: 36, height: 36, alt: '' }), el('b', x.title), el('span', x.note));
+      a.addEventListener('click', (e) => {
+        x.run?.();
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        close();
+        if (x.href[0] !== '#') return;
+        // 같은 화면 안에서는 주소를 바꾸지 않고 그 칸으로 옮겨 갑니다.
+        e.preventDefault();
+        const to = document.querySelector(x.href);
+        to.tabIndex = -1;
+        to.focus({ preventScroll: true });
+        to.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+        to.classList.remove('here'); void to.offsetWidth; to.classList.add('here');
+      });
+      li.append(a);
+      return li;
+    }));
+    box.hidden = false;
+  }
+  q.addEventListener('input', draw);
+  q.addEventListener('focus', () => { if (box.hidden) draw(); });
+  q.addEventListener('click', () => { if (box.hidden) draw(); });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!q.value.trim()) return;
+    draw();
+    hits.querySelector('a')?.click();
+  });
+  form.addEventListener('keydown', (e) => {
+    if (e.isComposing || box.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); q.focus(); close(); return; }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const line = [q, ...hits.querySelectorAll('a')];
+    line[(line.indexOf(document.activeElement) + step + line.length) % line.length].focus();
+  });
+  form.addEventListener('focusout', (e) => { if (e.relatedTarget && !form.contains(e.relatedTarget)) close(); });
+  document.addEventListener('pointerdown', (e) => { if (!form.contains(e.target)) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,textarea,select')) return;
+    e.preventDefault(); q.focus();
+  });
+})();

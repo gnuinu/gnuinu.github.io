@@ -23,24 +23,20 @@
 <meta name="apple-mobile-web-app-title" content="gnuinu">
 <link rel="stylesheet" href="home.css">
 <script src="home.js" defer></script>
+<script src="search.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header>
   <div class="bar">
     <a class="brand" href="./"><img src="../favicon.svg" alt="" width="30" height="30">gnuinu</a>
-    <form id="search" role="search" action="https://search.naver.com/search.naver" method="get">
-      <label class="sr" for="engine">검색할 곳</label>
-      <select id="engine">
-        <option value="naver">네이버</option>
-        <option value="google">구글</option>
-      </select>
-      <label class="sr" for="q">검색어</label>
-      <input id="q" name="query" type="search" placeholder="검색어 또는 앱 이름" autocomplete="off" enterkeyhint="search" required>
-      <button>검색</button>
-      <ul id="hits" hidden></ul>
+    <form id="search" role="search">
+      <label class="sr" for="q">사이트 안에서 찾기</label>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="q" type="search" placeholder="게임, 물건, 회차 찾기" autocomplete="off" enterkeyhint="go">
+      <kbd aria-hidden="true">/</kbd>
+      <div id="found" hidden><p id="found-note" aria-live="polite"></p><ul id="hits"></ul></div>
     </form>
-    <a class="toy" href="/#home">알갱이 체험</a>
   </div>
 </header>
 
@@ -48,18 +44,19 @@
   <section class="panel apps" aria-labelledby="today">
     <div class="head"><h1 id="today">오늘</h1><p id="lunar"></p></div>
     <ul>
-      <li><a href="/hanjan-gak/" data-words="한잔각 술 게임 모임 벌칙 룰렛 경마"><img src="icons/hanjan-gak.jpg" alt="" width="60" height="60"><b>한잔각</b><span>모임 미니게임</span></a></li>
-      <li><a href="/hex-refinery/" data-words="hex refinery 헥스 리파이너리 버블 슈터 게임 퍼즐"><img src="icons/hex-refinery.jpg" alt="" width="60" height="60"><b lang="en">Hex Refinery</b><span>버블 슈터</span></a></li>
-      <li><a href="/lotto-gak/" data-words="당첨각 로또 번호 복권 추첨"><img src="icons/lotto-gak.jpg" alt="" width="60" height="60"><b>당첨각</b><span>로또 번호</span></a></li>
-      <li><a href="/viz-atlas/" data-words="viz atlas 비즈 아틀라스 데이터 시각화 예측 차트"><img src="icons/viz-atlas.jpg" alt="" width="60" height="60"><b lang="en">Viz Atlas</b><span>예측 시각화</span></a></li>
-      <li><a href="/mac-per-mac/" data-words="빅맥계산기 빅맥 가격 물가 환산"><img src="icons/mac-per-mac.jpg" alt="" width="60" height="60"><b>빅맥계산기</b><span>가격 환산</span></a></li>
-      <li><a href="/saju/" data-words="운세 편의점 사주 타로 mbti 궁합"><img src="icons/saju.jpg" alt="" width="60" height="60"><b>운세 편의점</b><span>사주와 타로</span></a></li>
+      <li><a href="/hanjan-gak/" data-words="술 게임,모임,벌칙,미니게임,술자리"><img src="icons/hanjan-gak.jpg" alt="" width="60" height="60"><b>한잔각</b><span>모임 미니게임</span></a></li>
+      <li><a href="/hex-refinery/" data-words="헥스 리파이너리,버블 슈터,게임,퍼즐"><img src="icons/hex-refinery.jpg" alt="" width="60" height="60"><b lang="en">Hex Refinery</b><span>버블 슈터</span></a></li>
+      <li><a href="/lotto-gak/" data-words="로또 번호,복권,추첨,번호 뽑기"><img src="icons/lotto-gak.jpg" alt="" width="60" height="60"><b>당첨각</b><span>로또 번호</span></a></li>
+      <li><a href="/viz-atlas/" data-words="비즈 아틀라스,데이터 시각화,예측,차트"><img src="icons/viz-atlas.jpg" alt="" width="60" height="60"><b lang="en">Viz Atlas</b><span>예측 시각화</span></a></li>
+      <li><a href="/mac-per-mac/" data-words="가격,물가,환산,햄버거"><img src="icons/mac-per-mac.jpg" alt="" width="60" height="60"><b>빅맥계산기</b><span>가격 환산</span></a></li>
+      <li><a href="/saju/" data-words="사주,타로,mbti,궁합"><img src="icons/saju.jpg" alt="" width="60" height="60"><b>운세 편의점</b><span>사주와 타로</span></a></li>
     </ul>
   </section>
 
   <div class="scenes">
-    <a class="panel" href="../sea/" data-words="지금 바다 배경화면 월페이퍼 노을 파도" data-note="띄워 두는 배경"><img src="sea.jpg" alt="" width="560" height="200"><span class="txt"><b>지금 바다</b><span>열 때마다 다른 섬이 나옵니다</span></span></a>
-    <a class="panel" href="../city/" data-words="지금 미래 도시 배경화면 월페이퍼 야경" data-note="띄워 두는 배경"><img src="city.jpg" alt="" width="560" height="200"><span class="txt"><b>지금 미래 도시</b><span>높은 하늘에서 내려다봅니다</span></span></a>
+    <a class="panel" href="../sea/" data-words="지금 바다,배경화면,월페이퍼,노을,파도,섬" data-note="띄워 두는 배경"><img src="sea.jpg" alt="" width="560" height="200"><span class="txt"><b>바다</b><span>열 때마다 다른 섬이 나옵니다</span></span></a>
+    <a class="panel" href="../city/" data-words="지금 도시,배경화면,월페이퍼,야경,빌딩" data-note="띄워 두는 배경"><img src="city.jpg" alt="" width="560" height="200"><span class="txt"><b>미래 도시</b><span>높은 하늘에서 내려다봅니다</span></span></a>
+    <a class="panel" href="/#home" data-words="첫 화면,3d,체험,장난감,인트로" data-note="만져 보는 첫 화면"><img class="play" src="play.jpg" alt="" width="560" height="200"><span class="txt"><b>알갱이 체험</b><span>앱 여섯 개를 만져 봅니다</span></span></a>
   </div>
 
   <div class="wide">
@@ -109,21 +106,20 @@
       <textarea id="note" rows="4" placeholder="장보기, 떠오른 생각, 전화번호 뒷자리"></textarea>
     </section>
 
-    <section class="panel" id="mine" aria-labelledby="mine-t">
+    <section class="panel" id="mine" aria-labelledby="mine-t" hidden>
       <div class="head"><h2 id="mine-t">내 기록</h2></div>
       <dl id="records"></dl>
-      <p id="no-records">아직 기록이 없습니다. 앱을 쓰면 최고 점수와 엽전이 여기에 모입니다.</p>
+    </section>
+
+    <section class="panel" id="news" aria-labelledby="news-t">
+      <div class="head"><h2 id="news-t">새 소식</h2></div>
+      <ul>
+        <li><time datetime="2026-12-23">12월 23일</time>맨 위 검색으로 게임, 물건, 로또 회차까지 바로 찾습니다.</li>
+        <li><time datetime="2026-12-23">12월 23일</time>띄워 두고 쉬는 <a href="../sea/">바다</a>와 <a href="../city/">미래 도시</a>를 열었습니다.</li>
+        <li><time datetime="2026-12-21">12월 21일</time><a href="/lotto-gak/">당첨각</a>에 효과음과 진동을 넣었습니다.</li>
+      </ul>
     </section>
   </div>
-
-  <section class="panel" id="news" aria-labelledby="news-t">
-    <div class="head"><h2 id="news-t">새 소식</h2></div>
-    <ul>
-      <li><time datetime="2026-12-23">12월 23일</time>띄워 두고 쉬는 <a href="../sea/">바다</a>와 <a href="../city/">미래 도시</a>를 열었습니다.</li>
-      <li><time datetime="2026-12-23">12월 23일</time>매일 쓰는 홈 화면을 열었습니다.</li>
-      <li><time datetime="2026-12-21">12월 21일</time><a href="/lotto-gak/">당첨각</a>에 효과음과 진동을 넣었습니다.</li>
-    </ul>
-  </section>
 </main>
 
 <footer>

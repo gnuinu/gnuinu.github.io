@@ -10,7 +10,7 @@
   const comma = (n) => n.toLocaleString('ko-KR');
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
 
-  if (local) document.querySelectorAll('.apps a,.foot a').forEach((a) => { a.href = site + a.getAttribute('href'); });
+  if (local) document.querySelectorAll('.apps a,.foot a,.side a[href^="/"]').forEach((a) => { a.href = site + a.getAttribute('href'); });
 
   /* 날짜 */
   const WEEK = '일월화수목금토';
@@ -49,39 +49,9 @@
   $('prev-m').addEventListener('click', () => turn(-1));
   $('next-m').addEventListener('click', () => turn(1));
 
-  /* 검색 */
-  const engines = { naver: ['https://search.naver.com/search.naver', 'query'], google: ['https://www.google.com/search', 'q'] };
-  const engine = $('engine'), q = $('q'), hits = $('hits');
-  if (engines[read('gnuinu:engine')]) engine.value = read('gnuinu:engine');
-  const aim = () => { [$('search').action, q.name] = engines[engine.value]; };
-  engine.addEventListener('change', () => { write('gnuinu:engine', engine.value); aim(); });
-  aim();
-  const flat = (s) => s.toLowerCase().replace(/\s/g, '');
-  const apps = [...document.querySelectorAll('.apps li a, .scenes a')];
-  q.addEventListener('input', () => {
-    const t = flat(q.value);
-    const found = t ? apps.filter((a) => a.dataset.words.split(' ').some((w) => flat(w).startsWith(t)) || flat(a.dataset.words).includes(t)) : [];
-    hits.replaceChildren(...found.slice(0, 4).map((a) => {
-      const li = el('li', ''), link = el('a', '', { href: a.href });
-      link.append(el('img', '', { src: a.querySelector('img').src, width: 36, height: 36, alt: '' }), el('b', a.querySelector('b').textContent), el('span', a.dataset.note || a.querySelector('span').textContent));
-      li.append(link);
-      return li;
-    }));
-    hits.hidden = !found.length;
-  });
-  $('search').addEventListener('keydown', (e) => {
-    if (e.isComposing || hits.hidden) return;
-    if (e.key === 'Escape') { hits.hidden = true; q.focus(); return; }
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (!step || e.target === engine) return;
-    e.preventDefault();
-    const line = [q, ...hits.querySelectorAll('a')];
-    line[(line.indexOf(document.activeElement) + step + line.length) % line.length].focus();
-  });
-  document.addEventListener('pointerdown', (e) => { if (!$('search').contains(e.target)) hits.hidden = true; });
-
   /* 로또 */
-  let draws = [], view = 0;
+  const data = { draws: [], catalog: [] };
+  let draws = data.draws, view = 0;
   const color = (n) => ['#fbc72e', '#74c7f0', '#ff8a80', '#b9bfca', '#a9d64f'][Math.min(4, Math.floor((n - 1) / 10))];
   function drawRound() {
     const d = draws[view], day = at(d.date);
@@ -105,17 +75,20 @@
     $('next-draw').textContent = left ? `다음 추첨은 ${long(day)}, ${left}일 남았습니다.` : '오늘 저녁 8시 35분에 추첨합니다.';
   }
   fetch(`${site}/lotto-gak/data/draws.json`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
-    draws = d.draws; view = draws.length - 1; drawRound();
+    draws = data.draws = d.draws; view = draws.length - 1; drawRound();
   }).catch(() => { $('round').textContent = '당첨 번호를 불러오지 못했습니다. 잠시 뒤 새로고침하거나 당첨각에서 확인해 주세요.'; });
 
   /* 빅맥 */
   let price = 5700;
   const won = $('won');
+  const burgers = (amount) => {
+    const n = amount / price;
+    return n >= 1e8 ? `${comma(+(n / 1e8).toFixed(1))}억` : n >= 100 ? comma(Math.round(n)) : String(+n.toFixed(n < 1 ? 2 : 1));
+  };
   function count() {
-    const digits = won.value.replace(/\D/g, '').slice(0, 14), n = +digits, burgers = n / price;
+    const digits = won.value.replace(/\D/g, '').slice(0, 14), n = +digits;
     won.value = digits ? comma(n) : '';
-    const text = burgers >= 1e8 ? `${comma(+(burgers / 1e8).toFixed(1))}억` : burgers >= 100 ? comma(Math.round(burgers)) : String(+burgers.toFixed(burgers < 1 ? 2 : 1));
-    $('burgers').textContent = n ? `빅맥 ${text}개` : '금액을 넣어 주세요';
+    $('burgers').textContent = n ? `빅맥 ${burgers(n)}개` : '금액을 넣어 주세요';
     $('mac-open').href = `${site}/mac-per-mac/${n ? `?p=${n}` : ''}`;
     $('chips').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.value === n));
   }
@@ -132,6 +105,7 @@
     const kr = d.markets.find((m) => m.id === 'KR'), of = (id) => d.catalog.find((c) => c.id === id)?.priceKRW;
     if (!(kr?.bigMacPrice > 0)) return;
     price = kr.bigMacPrice;
+    data.catalog = d.catalog;
     $('mac-base').textContent = `한 개 ${comma(price)}원 기준입니다.`;
     chips([['아메리카노', of('americano')], ['영화 티켓', of('movie-ticket')], ['에어팟 프로 3', of('airpods-pro')], ['맥 미니', of('mac-mini')]].filter((x) => x[1]));
     count();
@@ -190,7 +164,7 @@
       rows.push(['오늘 출석 도장', parse('saju_state_v1')?.attendDate === key(now) ? '찍었습니다' : '아직입니다']);
     }
     $('records').replaceChildren(...rows.map(([k, v]) => { const d = el('div', ''); d.append(el('dt', k), el('dd', v)); return d; }));
-    $('no-records').hidden = rows.length > 0;
+    $('mine').hidden = !rows.length;
   }
 
   /* 첫 화면 설정 */
@@ -210,6 +184,8 @@
     start.checked = read('gnuinu:start') === 'home';
   }
   refresh();
+  // search.js가 이어서 씁니다.
+  window.gnuinuHome = { site, comma, long, at, burgers, data, showRound: (n) => { view = draws.findIndex((d) => d.round === n); drawRound(); } };
   addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();
