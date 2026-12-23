@@ -27,3 +27,7 @@
 
 앱을 더하려면 `index.html`의 `section`, 이동 점, 전체 앱 목록, `home/index.html`의 앱 목록(검색어는 `data-words`)에 한 줄씩 넣고 `scenes.js`에 같은 id의 장면을 만듭니다. 한잔각 게임이 늘면 `home/search.js`의 게임 목록에도 더합니다.
 `CNAME` 파일이 도메인을 연결하므로 지우지 않습니다. 다른 저장소의 GitHub Pages도 `www.gnuinu.com/저장소이름/`으로 열립니다.
+
+## 이용 안내
+
+코드는 볼 수 있지만 허락 없이 가져다 쓸 수 없습니다. © 2026 gnuinu
