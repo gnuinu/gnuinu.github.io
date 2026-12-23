@@ -65,20 +65,20 @@
   }
 
   /* 창문(PC): 그림을 먼저 보이고, 고른 채로 잠깐 머물면 진짜 풍경이 그 위에 떠오릅니다. */
-  let wait, seenWindow = true;
-  function show(i, first) {
-    const x = scenes[i = (i + scenes.length) % scenes.length];
+  let wait, cur, seenWindow = true;
+  function show(i, first, as) {
+    const x = as || scenes[i = (i + scenes.length) % scenes.length]; cur = x;
     mark(i); if (!phone.matches) { slide(i, !first); if (!first) keep(x.id); }
     $('place').textContent = x.title; $('place-line').textContent = x.line; $('enter').href = x.href;
     if (phone.matches) return;
     clearTimeout(wait);
     glass.querySelectorAll('iframe').forEach((f) => f.remove());
-    const img = el('img', { src: `clips/${x.id}-l.webp`, alt: '' });
-    img.decode().catch(() => {}).then(() => { if (scenes[at] !== x) return; glass.append(img); img.getBoundingClientRect(); img.className = 'on'; setTimeout(() => { while (glass.firstChild !== img && glass.firstChild) glass.firstChild.remove(); }, 650); });
+    const img = el('img', { src: `clips/${x.pic || `${x.id}-l`}.webp`, alt: '' });
+    img.decode().catch(() => {}).then(() => { if (cur !== x) return; glass.append(img); img.getBoundingClientRect(); img.className = 'on'; setTimeout(() => { while (glass.firstChild !== img && glass.firstChild) glass.firstChild.remove(); }, 650); });
     if (!quiet()) wait = setTimeout(() => alive(x), first ? 900 : 700);
   }
   function alive(x) {
-    if (scenes[at] !== x || phone.matches || !seenWindow || document.hidden) return;
+    if (cur !== x || phone.matches || !seenWindow || document.hidden) return;
     const f = el('iframe', { src: `${x.href.replace('#', '&sky=clear#')}`, title: '', tabIndex: -1 });
     f.setAttribute('aria-hidden', 'true');
     f.addEventListener('load', async () => {
@@ -88,7 +88,7 @@
         for (let n = 0; n < 200 && !w.Sea?.world; n++) await new Promise((r) => setTimeout(r, 60));
         await new Promise((r) => setTimeout(r, 350));
       } catch { /* 그림만 남겨 둡니다 */ return; }
-      if (scenes[at] === x) f.className = 'on';
+      if (cur === x) f.className = 'on';
     });
     glass.append(f);
   }
@@ -96,8 +96,10 @@
   new IntersectionObserver(([e]) => {
     seenWindow = e.isIntersecting;
     const f = glass.querySelector('iframe');
-    if (f) f.style.display = seenWindow ? '' : 'none'; else if (seenWindow && !phone.matches && glass.firstChild && !quiet()) { clearTimeout(wait); wait = setTimeout(() => alive(scenes[at]), 500); }
+    if (f) f.style.display = seenWindow ? '' : 'none'; else if (seenWindow && !phone.matches && glass.firstChild && !quiet()) { clearTimeout(wait); wait = setTimeout(() => alive(cur), 500); }
   }).observe($('window'));
+  // 지금 세계는(daily.js)에서 고르면 그곳의 지금 시간대로 창문을 바꿉니다. 휴대폰은 풍경을 바로 엽니다.
+  window.gnuinuStage = { visit(x) { if (phone.matches) return false; show(scenes.findIndex((s) => s.id === x.id), false, x); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return true; } };
   $('prev-s').addEventListener('click', () => show(at - 1));
   $('next-s').addEventListener('click', () => show(at + 1));
   $('enter').addEventListener('click', () => keep(scenes[at].id));

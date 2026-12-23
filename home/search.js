@@ -33,7 +33,7 @@
     ['couple-balance', '커플 밸런스', '연인,밸런스 게임'],
   ].forEach(([id, title, words]) => fixed.push(item(title, '한잔각 게임', `${site}/hanjan-gak/#/play/${id}`, icon('hanjan-gak'), `술 게임,벌칙,${words}`)));
   [
-    ['사주팔자', '생년월일,만세력,일주'], ['오늘의 운세', '띠,일진'], ['타로', '카드,점'], ['궁합', '연인,커플'], ['MBTI', '엠비티아이,성격'],
+    ['사주팔자', '생년월일,만세력,일주'], ['사주로 보는 오늘의 운세', '일진'], ['타로', '카드,점'], ['궁합', '연인,커플'], ['MBTI', '엠비티아이,성격'],
   ].forEach(([title, words]) => fixed.push(item(title, '운세 편의점', `${site}/saju/`, icon('saju'), `운세,${words}`)));
   [
     ['정확도 진단', '?view=diagnostics', '산점도,잔차,실제값,예측값'], ['조건별 비교', '?view=comparison', '히트맵,모델 비교'],
@@ -41,7 +41,7 @@
     ['시각화 라이브러리', '#patterns', '차트 모음,그래프'], ['차트 읽는 법', '#guide', '노트,설명'],
   ].forEach(([title, to, words]) => fixed.push(item(title, 'Viz Atlas', `${site}/viz-atlas/${to}`, icon('viz-atlas'), words)));
   [
-    ['로또 당첨 번호', '#lotto', '로또 번호,복권,지난 회차,추첨'], ['오늘의 질문', '#ask', '밸런스'], ['달력', '#cal', '날짜,음력,일정'], ['내 기록', '#mine', '최고 점수,엽전,출석'], ['새 소식', '#news', '공지,업데이트'],
+    ['로또 당첨 번호', '#lotto', '로또 번호,복권,지난 회차,추첨'], ['오늘의 질문', '#ask', '밸런스'], ['오늘의 운세', '#fortune', '띠,운세,일진'], ['지금 세계는', '#world-now', '세계 시간,세계 시계,시차,뉴욕 시간,파리 시간'], ['달력', '#cal', '날짜,음력,일정'], ['내 기록', '#mine', '최고 점수,엽전,출석'], ['새 소식', '#news', '공지,업데이트'],
     ['Claude 무료 이용권', '/#beg', '클로드,쿠폰,깡통'],
   ].forEach(([title, href, words]) => fixed.push(item(title, href[0] === '#' ? '이 화면' : '알갱이 체험', href, '../favicon.svg', words)));
 

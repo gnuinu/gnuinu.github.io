@@ -18,7 +18,8 @@
   const at = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const long = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
   const serial = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-  const pillar = (d) => { const i = (serial(d) + 17) % 60; return '갑을병정무기경신임계'[i % 10] + '자축인묘진사오미신유술해'[i % 12]; };
+  const cycle = (d) => (serial(d) + 17) % 60;
+  const pillar = (d) => { const i = cycle(d); return '갑을병정무기경신임계'[i % 10] + '자축인묘진사오미신유술해'[i % 12]; };
   const lunar = (d) => {
     try {
       const f = new Intl.DateTimeFormat('ko-KR-u-ca-dangi', { month: 'numeric', day: 'numeric' });
@@ -62,12 +63,17 @@
     return (years[y] = off);
   }
 
-  let now, shown;
+  let now, shown, soon;
+  /* 다음 쉬는 날. 일요일과 겹치는 날은 건너뜁니다. */
+  const off_ = (k) => holidays(at(k).getFullYear())[k];
+  const nextOff = () => { for (let i = 0; i < 400; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); if (d.getDay() && holidays(d.getFullYear())[key(d)]) return key(d); } return ''; };
+  const until = (k) => { const n = serial(at(k)) - serial(now); return n === 0 ? '오늘' : n === 1 ? '내일' : n === 2 ? '이틀 뒤' : `${n}일 뒤`; };
   function drawCalendar() {
     const y = shown.getFullYear(), m = shown.getMonth(), last = new Date(y, m + 1, 0).getDate();
     $('month').textContent = `${y}년 ${m + 1}월`;
     const off = holidays(y), days = Object.keys(off).filter((k) => at(k).getMonth() === m).sort();
-    $('holidays').replaceChildren(...days.map((k) => { const li = el('li', ''); li.append(el('b', `${at(k).getDate()}일`), ` ${off[k]}`); return li; }));
+    $('holidays').replaceChildren(...days.map((k) => { const li = el('li', ''); li.append(el('b', `${at(k).getDate()}일`), ` ${off[k]}${k === soon ? `, ${until(k)}` : ''}`); return li; }));
+    $('next-off').textContent = soon && !days.includes(soon) ? `다음 쉬는 날은 ${until(soon)} ${off_(soon)}` : '';
     const cells = [...Array(shown.getDay()).fill(0), ...Array.from({ length: last }, (_, i) => i + 1)];
     while (cells.length % 7) cells.push(0);
     $('days').replaceChildren(...Array.from({ length: cells.length / 7 }, (_, w) => {
@@ -237,7 +243,7 @@
   function refresh() {
     const t = new Date();
     if (!now || key(t) !== key(now)) {
-      now = t; shown = new Date(t.getFullYear(), t.getMonth(), 1);
+      now = t; soon = nextOff(); shown = new Date(t.getFullYear(), t.getMonth(), 1);
       $('long-date').textContent = long(t);
       $('lunar').textContent = `${lunar(t)}${pillar(t)}일`;
       drawCalendar(); drawQuestion();
@@ -247,7 +253,7 @@
   }
   refresh();
   // search.js가 이어서 씁니다.
-  window.gnuinuHome = { site, comma, burgers, data, showRound: (n) => { view = draws.findIndex((d) => d.round === n); drawRound(); } };
+  window.gnuinuHome = { site, read, write, stem: (d) => cycle(d) % 10, branch: (d) => cycle(d) % 12, comma, burgers, data, showRound: (n) => { view = draws.findIndex((d) => d.round === n); drawRound(); } };
   addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

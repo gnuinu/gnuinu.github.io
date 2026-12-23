@@ -21,11 +21,12 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="gnuinu">
-<link rel="stylesheet" href="home.css?v=1224c">
-<script src="items.js?v=1224c" defer></script>
-<script src="home.js?v=1224c" defer></script>
-<script src="stage.js?v=1224c" defer></script>
-<script src="search.js?v=1224c" defer></script>
+<link rel="stylesheet" href="home.css?v=1224d">
+<script src="items.js?v=1224d" defer></script>
+<script src="home.js?v=1224d" defer></script>
+<script src="stage.js?v=1224d" defer></script>
+<script src="daily.js?v=1224d" defer></script>
+<script src="search.js?v=1224d" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -101,15 +102,23 @@
       <div class="chips big" id="answers" role="group" aria-labelledby="question"></div>
       <p id="ask-out" aria-live="polite"></p>
     </section>
+    <section class="panel" id="fortune" aria-labelledby="fortune-t">
+      <div class="head"><h2 id="fortune-t">오늘의 운세</h2><button type="button" class="turn" id="zodiac" aria-controls="animals" hidden></button></div>
+      <div class="chips" id="animals" role="group" aria-label="띠 고르기"></div>
+      <div id="luck" aria-live="polite" hidden>
+        <p id="luck-head"></p>
+        <p id="luck-line"></p>
+        <div class="foot"><p id="luck-why"></p><a href="/saju/">사주로 보기</a></div>
+      </div>
+    </section>
     <section class="panel" id="news" aria-labelledby="news-t">
       <div class="head"><h2 id="news-t">새 소식</h2></div>
       <ul>
-        <li><time datetime="2026-12-23">12월 23일</time><span>홈에 풍경을 고르는 큰 창문 추가</span></li>
+        <li><time datetime="2026-12-23">12월 23일</time><span>홈에 큰 창문, 오늘의 운세, 지금 세계는 추가</span></li>
         <li><time datetime="2026-12-23">12월 23일</time><span>배경화면에 <a href="../space/">우주</a> 여덟 장면 추가</span></li>
         <li><time datetime="2026-12-23">12월 23일</time><span>배경화면에 <a href="../drive/">드라이브</a>와 <a href="../world/">세계</a> 여덟 곳 추가</span></li>
         <li><time datetime="2026-12-23">12월 23일</time><span><a href="../wallpaper/">배경화면</a>에 <a href="../korea/">한국</a> 여덟 곳과 4K 저장 추가</span></li>
         <li><time datetime="2026-12-23">12월 23일</time><span><a href="../land/">자연</a>, <a href="../alien/">외계</a> 배경 공개</span></li>
-        <li><time datetime="2026-12-23">12월 23일</time><span>홈에 검색과 공휴일 달력 추가</span></li>
       </ul>
     </section>
       </div>
@@ -124,6 +133,11 @@
         <tbody id="days"></tbody>
       </table>
       <ul id="holidays" aria-label="이달의 공휴일"></ul>
+      <p id="next-off"></p>
+    </section>
+    <section class="panel" id="world-now" aria-labelledby="world-t">
+      <div class="head"><h2 id="world-t">지금 세계는</h2></div>
+      <ul id="places"></ul>
     </section>
     <section class="panel" id="mine" aria-labelledby="mine-t" hidden>
       <div class="head"><h2 id="mine-t">내 기록</h2></div>

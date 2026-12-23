@@ -55,7 +55,10 @@
   }
   const signs = (() => {
     const W = 1024, H = 1024, [c, g] = paper(W, H), T = ['온기 커피', '새벽 빵집', '달빛 서점', '국수', '꽃집', '약국', 'HOTEL', 'BAR', 'BOOKS', 'COFFEE', '분식', '사진관', '미용실', 'VINYL', 'BAKERY', '식당', '자전거', 'CINEMA', '문구', 'TEA', '찻집', '세탁소', 'NOODLE', 'WINE', '골목 식당', 'FLOWER', '안경', 'GALLERY'];
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; T.forEach((t, i) => { let z = 92; const f = () => { g.font = `700 ${z}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; }; f(); while (g.measureText(t).width > 226 && z > 20) { z -= 4; f(); } g.fillText(t, (i % 4) * 256 + 128, Math.floor(i / 4) * 128 + 68); }); g.font = '700 84px "Apple SD Gothic Neo","Noto Sans KR",sans-serif'; g.save(); g.translate(128, 7 * 128 + 68); g.scale(0.62, 1.05); g.fillText('12가 3480', 0, 0); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; T.forEach((t, i) => { let z = 104; const f = () => { g.font = `700 ${z}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; }; f(); while (g.measureText(t).width > 240 && z > 20) { z -= 4; f(); } g.fillText(t, (i % 4) * 256 + 128, Math.floor(i / 4) * 128 + 68); }); g.textBaseline = 'alphabetic';
+    // 번호판: 판의 가로세로 비율(520 x 112)대로 그립니다. 왼쪽 594칸은 내 차, 오른쪽 428칸은 다른 차입니다.
+    const plate = (t, x, w, h, z, gap) => { g.font = `700 ${z}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; if ('letterSpacing' in g) g.letterSpacing = `${gap}px`; const m = g.measureText(t); g.fillText(t, x + (w + gap) / 2, 896 + h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
+    plate('gnuinu', 0, 594, 128, 118, 10); plate('12가 3480', 596, 428, 92, 76, 2);
     return sheet(W, H, new Uint8Array(g.getImageData(0, 0, W, H).data.buffer));
   })();
   const dash = (() => {
