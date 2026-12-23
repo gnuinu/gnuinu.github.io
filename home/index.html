@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>gnuinu 홈</title>
-<meta name="description" content="로또 당첨 번호, 빅맥 계산, 오늘의 질문, 달력과 메모를 한 화면에 모은 홈입니다. 가입 없이 씁니다.">
-<meta name="theme-color" content="#eef1f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12151e" media="(prefers-color-scheme: dark)">
+<meta name="description" content="서울의 밤부터 토성까지, 살아 움직이는 풍경 서른여덟 곳을 창문처럼 열어 보세요. 바로 하는 게임과 로또 당첨 번호, 달력, 메모도 있습니다.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101218" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://www.gnuinu.com/home/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="gnuinu">
 <meta property="og:url" content="https://www.gnuinu.com/home/">
 <meta property="og:title" content="gnuinu 홈">
-<meta property="og:description" content="로또 당첨 번호, 빅맥 계산, 달력과 메모를 한 화면에서.">
+<meta property="og:description" content="살아 움직이는 풍경 서른여덟 곳과 바로 하는 게임.">
 <meta property="og:image" content="https://www.gnuinu.com/og/intro.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,45 +21,61 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="gnuinu">
-<link rel="stylesheet" href="home.css">
-<script src="home.js" defer></script>
-<script src="search.js" defer></script>
+<link rel="stylesheet" href="home.css?v=1224b">
+<script src="items.js?v=1224b" defer></script>
+<script src="home.js?v=1224b" defer></script>
+<script src="stage.js?v=1224b" defer></script>
+<script src="search.js?v=1224b" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header>
-  <div class="bar">
-    <a class="brand" href="./"><img src="../favicon.svg" alt="" width="30" height="30">gnuinu</a>
-    <form id="search" role="search">
+  <a class="brand" href="./"><img src="../favicon.svg" alt="" width="30" height="30"><span>gnuinu</span></a>
+  <nav aria-label="이 화면에서 이동"><a href="#scenes">풍경</a><a href="#play">게임과 앱</a><a href="#today">오늘</a></nav>
+  <button type="button" id="seek" aria-label="찾기" aria-controls="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+  <form id="search" role="search">
       <label class="sr" for="q">사이트 안에서 찾기</label>
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
       <input id="q" type="search" placeholder="게임, 물건, 회차 찾기" autocomplete="off" enterkeyhint="go">
       <kbd aria-hidden="true">/</kbd>
       <div id="found" hidden><p id="found-note" aria-live="polite"></p><ul id="hits"></ul></div>
     </form>
-  </div>
 </header>
 
-<main id="main">
-  <section class="panel apps" aria-labelledby="today">
-    <div class="head"><h1 id="today">오늘</h1><p id="lunar"></p></div>
-    <ul>
-      <li><a href="/hanjan-gak/" data-words="술 게임,모임,벌칙,미니게임,술자리"><img src="icons/hanjan-gak.jpg" alt="" width="60" height="60"><b>한잔각</b><span>모임 미니게임</span></a></li>
-      <li><a href="/hex-refinery/" data-words="헥스 리파이너리,버블 슈터,게임,퍼즐"><img src="icons/hex-refinery.jpg" alt="" width="60" height="60"><b lang="en">Hex Refinery</b><span>버블 슈터</span></a></li>
-      <li><a href="/lotto-gak/" data-words="로또 번호,복권,추첨,번호 뽑기"><img src="icons/lotto-gak.jpg" alt="" width="60" height="60"><b>당첨각</b><span>로또 번호</span></a></li>
-      <li><a href="/viz-atlas/" data-words="비즈 아틀라스,데이터 시각화,예측,차트"><img src="icons/viz-atlas.jpg" alt="" width="60" height="60"><b lang="en">Viz Atlas</b><span>예측 시각화</span></a></li>
-      <li><a href="/mac-per-mac/" data-words="가격,물가,환산,햄버거"><img src="icons/mac-per-mac.jpg" alt="" width="60" height="60"><b>빅맥계산기</b><span>가격 환산</span></a></li>
-      <li><a href="/saju/" data-words="사주,타로,mbti,궁합"><img src="icons/saju.jpg" alt="" width="60" height="60"><b>운세 편의점</b><span>사주와 타로</span></a></li>
-    </ul>
+<main id="main" tabindex="-1">
+  <h1 class="sr">gnuinu 홈</h1>
+  <section id="scenes" aria-label="풍경">
+    <div id="window">
+      <div id="glass"></div>
+      <div class="sign">
+        <h2 id="place" aria-live="polite"></h2>
+        <p id="place-line"></p>
+        <a id="enter" href="../wallpaper/">크게 열기</a>
+      </div>
+      <div class="step"><button type="button" id="prev-s">이전 풍경</button><button type="button" id="next-s">다음 풍경</button></div>
+    </div>
+    <div id="worlds" role="group" aria-label="풍경 묶음"></div>
+    <ul id="strip" aria-label="풍경 고르기"></ul>
   </section>
 
-  <div class="scenes">
-    <a class="panel" href="../wallpaper/" data-words="월페이퍼,바탕화면,풍경,잠금 화면,이미지 저장" data-note="움직이는 풍경"><img src="../wallpaper/img/seoul-dusk.webp" alt="" width="960" height="540"><span class="txt"><b>배경화면</b><span>내 시간의 해와 날씨로 움직이는 풍경</span></span></a>
-    <a class="panel" href="../drive/" data-words="지금 드라이브,드라이빙,운전,자동차,도로,1인칭,3인칭,배경화면,월페이퍼" data-note="배경화면"><img src="../wallpaper/img/coastroad-dusk.webp" alt="" width="960" height="540"><span class="txt"><b>드라이브</b><span>눈길과 바닷길을 달리는 풍경</span></span></a>
-    <a class="panel" href="/#home" data-words="첫 화면,3d,체험,장난감,인트로" data-note="만져 보는 첫 화면"><span class="pic"><img src="play.jpg" alt="" width="560" height="200"></span><span class="txt"><b>알갱이 체험</b><span>손으로 흩고 모으는 앱 여섯 개</span></span></a>
-  </div>
+  <section id="play" aria-labelledby="play-t">
+    <h2 id="play-t">게임과 앱</h2>
+    <ul class="apps">
+      <li><a href="/hanjan-gak/" class="" style="background-color:#14204a" data-clip="hanjan" data-icon="icons/hanjan-gak.jpg" data-words="술 게임,모임,벌칙,미니게임,술자리" data-note="병을 돌려 한 명을 고르는 모임 게임"><img src="clips/hanjan-w.webp" alt="" width="800" height="450" loading="lazy"><span><b>한잔각</b>병을 돌려 한 명을 고르는 모임 게임</span></a></li>
+      <li><a href="/hex-refinery/" class="dark" style="background-color:#c9f3e6" data-clip="hex" data-icon="icons/hex-refinery.jpg" data-words="헥스 리파이너리,버블 슈터,게임,퍼즐" data-note="같은 색 둘만 붙어도 터지는 버블 슈터"><img src="clips/hex-w.webp" alt="" width="800" height="450" loading="lazy"><span><b>Hex Refinery</b>같은 색 둘만 붙어도 터지는 버블 슈터</span></a></li>
+      <li><a href="/lotto-gak/" class="" style="background-color:#5b45d9" data-clip="lotto" data-icon="icons/lotto-gak.jpg" data-words="로또 번호,복권,추첨,번호 뽑기" data-note="공 45개를 굴려 뽑는 로또 번호"><img src="clips/lotto-w.webp" alt="" width="800" height="450" loading="lazy"><span><b>당첨각</b>공 45개를 굴려 뽑는 로또 번호</span></a></li>
+      <li><a href="/mac-per-mac/" class="dark" style="background-color:#ffc83a" data-clip="mac" data-icon="icons/mac-per-mac.jpg" data-words="가격,물가,환산,햄버거" data-note="무엇이든 빅맥 몇 개인지"><img src="clips/mac-w.webp" alt="" width="800" height="450" loading="lazy"><span><b>빅맥계산기</b>무엇이든 빅맥 몇 개인지</span></a></li>
+      <li><a href="/saju/" class="" style="background-color:#2b1a5c" data-clip="saju" data-icon="icons/saju.jpg" data-words="사주,타로,mbti,궁합" data-note="사주와 타로를 파는 24시간 가게"><img src="clips/saju-w.webp" alt="" width="800" height="450" loading="lazy"><span><b>운세 편의점</b>사주와 타로를 파는 24시간 가게</span></a></li>
+      <li><a href="/viz-atlas/" class="" style="background-color:#0f3342" data-clip="viz" data-icon="icons/viz-atlas.jpg" data-words="비즈 아틀라스,데이터 시각화,예측,차트" data-note="예측이 빗나간 곳을 그림으로"><img src="clips/viz-w.webp" alt="" width="800" height="450" loading="lazy"><span><b>Viz Atlas</b>예측이 빗나간 곳을 그림으로</span></a></li>
+    </ul>
+    <h3>모였을 때 바로 한 판</h3>
+    <ul id="games"></ul>
+  </section>
 
-  <div class="wide">
+  <section id="today" aria-labelledby="long-date">
+    <div class="date"><h2 id="long-date">오늘</h2><p id="lunar"></p></div>
+    <div class="cols">
+      <div>
     <section class="panel" id="lotto" aria-labelledby="lotto-t">
       <div class="head">
         <div><h2 id="lotto-t">로또 당첨 번호</h2><p id="round" aria-live="polite">불러오는 중</p></div>
@@ -68,7 +84,6 @@
       <ol id="balls" aria-label="당첨 번호와 보너스 번호"></ol>
       <div class="foot"><p id="next-draw"></p><a href="/lotto-gak/">번호 뽑기</a></div>
     </section>
-
     <section class="panel" id="mac" aria-labelledby="mac-t">
       <div class="head"><h2 id="mac-t">빅맥으로 얼마?</h2></div>
       <div class="calc">
@@ -78,16 +93,31 @@
       </div>
       <div class="foot"><p id="mac-base">빅맥 한 개 5,700원</p><a id="mac-open" href="/mac-per-mac/?p=15000">계산기 열기</a></div>
     </section>
-
+      </div>
+      <div>
     <section class="panel" id="ask" aria-labelledby="ask-t">
       <div class="head"><h2 id="ask-t">오늘의 질문</h2></div>
       <p id="question"></p>
       <div class="chips big" id="answers" role="group" aria-labelledby="question"></div>
       <p id="ask-out" aria-live="polite"></p>
     </section>
-  </div>
-
-  <div class="side">
+    <section class="panel" id="memo" aria-labelledby="memo-t">
+      <div class="head"><h2 id="memo-t"><label for="note">메모</label></h2><p id="saved" aria-live="polite"></p></div>
+      <textarea id="note" rows="4" placeholder="잊기 전에 적어 두세요"></textarea>
+    </section>
+    <section class="panel" id="news" aria-labelledby="news-t">
+      <div class="head"><h2 id="news-t">새 소식</h2></div>
+      <ul>
+        <li><time datetime="2026-12-23">12월 23일</time><span>홈에 풍경을 고르는 큰 창문 추가</span></li>
+        <li><time datetime="2026-12-23">12월 23일</time><span>배경화면에 <a href="../space/">우주</a> 여덟 장면 추가</span></li>
+        <li><time datetime="2026-12-23">12월 23일</time><span>배경화면에 <a href="../drive/">드라이브</a>와 <a href="../world/">세계</a> 여덟 곳 추가</span></li>
+        <li><time datetime="2026-12-23">12월 23일</time><span><a href="../wallpaper/">배경화면</a>에 <a href="../korea/">한국</a> 여덟 곳과 4K 저장 추가</span></li>
+        <li><time datetime="2026-12-23">12월 23일</time><span><a href="../land/">자연</a>, <a href="../alien/">외계</a> 배경 공개</span></li>
+        <li><time datetime="2026-12-23">12월 23일</time><span>홈에 검색과 공휴일 달력 추가</span></li>
+      </ul>
+    </section>
+      </div>
+      <div>
     <section class="panel" id="cal" aria-labelledby="month">
       <div class="head">
         <h2 id="month">달력</h2>
@@ -99,35 +129,19 @@
       </table>
       <ul id="holidays" aria-label="이달의 공휴일"></ul>
     </section>
-
-    <section class="panel" id="memo" aria-labelledby="memo-t">
-      <div class="head"><h2 id="memo-t"><label for="note">메모</label></h2><p id="saved" aria-live="polite"></p></div>
-      <textarea id="note" rows="4" placeholder="잊기 전에 적어 두세요"></textarea>
-    </section>
-
     <section class="panel" id="mine" aria-labelledby="mine-t" hidden>
       <div class="head"><h2 id="mine-t">내 기록</h2></div>
       <dl id="records"></dl>
     </section>
-
-    <section class="panel" id="news" aria-labelledby="news-t">
-      <div class="head"><h2 id="news-t">새 소식</h2></div>
-      <ul>
-        <li><time datetime="2026-12-23">12월 23일</time><span>배경화면에 <a href="../space/">우주</a> 여덟 장면 추가</span></li>
-        <li><time datetime="2026-12-23">12월 23일</time><span>배경화면에 <a href="../drive/">드라이브</a>와 <a href="../world/">세계</a> 여덟 곳 추가</span></li>
-        <li><time datetime="2026-12-23">12월 23일</time><span><a href="../wallpaper/">배경화면</a>에 <a href="../korea/">한국</a> 여덟 곳과 4K 저장 추가</span></li>
-        <li><time datetime="2026-12-23">12월 23일</time><span><a href="../land/">자연</a>, <a href="../alien/">외계</a> 배경 공개</span></li>
-        <li><time datetime="2026-12-23">12월 23일</time><span>홈에 검색과 공휴일 달력 추가</span></li>
-        <li><time datetime="2026-12-23">12월 23일</time><span><a href="../sea/">바다</a>, <a href="../city/">미래 도시</a> 배경 공개</span></li>
-      </ul>
-    </section>
-  </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
   <label class="start"><span>gnuinu.com을 열면 이 화면부터</span><input type="checkbox" role="switch" id="start"></label>
   <p>메모와 기록은 이 브라우저에만 저장됩니다.</p>
-  <p class="by"><span>Claude Opus 5.6이 만들었습니다.</span> <a href="/#beg">Claude 무료 이용권</a> <a href="https://github.com/gnuinu">GitHub</a></p>
+  <p><a href="../wallpaper/">배경화면 모음</a> <a href="/#home">알갱이 체험</a> <a href="/#beg">Claude 무료 이용권</a> <a href="https://github.com/gnuinu">GitHub</a> <span>Claude Opus 5.6이 만들었습니다.</span></p>
 </footer>
 </body>
 </html>

@@ -7,7 +7,7 @@
 - `js/scenes.js`: 앱마다 하나씩인 체험 장면
 - `js/app.js`: 움직임, 스크롤 전환, 입력
 
-매일 쓰는 화면은 [home/](https://www.gnuinu.com/home/)에 따로 있습니다. 로또 당첨 번호는 `lotto-gak/data/draws.json`, 빅맥 가격은 `mac-per-mac/data/prices.json`에서 읽고, 메모와 기록은 방문자의 브라우저에만 저장합니다. 새 소식은 `home/index.html`에 직접 적습니다. 달력의 공휴일과 대체공휴일은 `home.js`가 계산하고, 선거일과 임시공휴일은 `ONCE`에 직접 적습니다. 맨 위 검색은 `home/search.js`가 방문자의 화면 안에서만 처리하며 앱, 한잔각 게임, 빅맥계산기 품목, 로또 회차, 금액, 메모를 찾습니다.
+매일 쓰는 화면은 [home/](https://www.gnuinu.com/home/)에 따로 있습니다. 로또 당첨 번호는 `lotto-gak/data/draws.json`, 빅맥 가격은 `mac-per-mac/data/prices.json`에서 읽고, 메모와 기록은 방문자의 브라우저에만 저장합니다. 새 소식은 `home/index.html`에 직접 적습니다. 달력의 공휴일과 대체공휴일은 `home.js`가 계산하고, 선거일과 임시공휴일은 `ONCE`에 직접 적습니다. 큰 창문과 풍경 띠, 게임 줄은 `home/stage.js`이고 PC에서는 창문 안에 그 배경 페이지를 그대로 띄웁니다. 나오는 풍경과 한잔각 게임은 `home/items.js`에 한 줄씩 적습니다. 그림과 영상은 `home/clips/`의 `이름-l.webp`(1920×900, 창문), `이름-w`(800×450), `이름-p`(576×1024)이며 모두 이 사이트의 화면을 찍은 것입니다. `home/`의 스크립트나 스타일을 고치면 `home/index.html`의 `?v=` 값을 같이 바꿉니다. 맨 위 검색은 `home/search.js`가 방문자의 화면 안에서만 처리하며 앱, 한잔각 게임, 빅맥계산기 품목, 로또 회차, 금액, 메모를 찾습니다.
 
 `og/`는 링크를 공유할 때 보이는 그림(앱들도 이 주소를 씁니다), `home/icons/`는 앱 아이콘이며 둘 다 첫 화면의 장면을 캡처한 것입니다.
 
@@ -25,7 +25,7 @@
 
 `space/`(우주)는 우주에서 본 지구와 달, 목성, 토성, 태양, 성운, 은하, 블랙홀입니다. 모형 없이 화면 전체를 셰이더 하나가 광선으로 그립니다. 셰이더는 `glsl.js`, 장면의 구도와 빛은 `space.js`입니다. 지구의 낮과 밤은 지금 태양의 실제 자리로 정해지고, 달, 목성, 토성은 내 시간에 따라 빛의 방향이 바뀝니다. 나머지 넷은 시간과 상관없습니다. 구름, 달의 땅, 행성의 줄무늬, 은하는 열 때 한 번 그림으로 구워 두고 씁니다. 지구의 땅(`img/earth.webp`)과 도시 불빛(`img/lights.webp`)은 NASA의 공개 사진(Blue Marble, Black Marble)을 줄인 것입니다. 지구에서의 거리는 궤도 요소로 계산하며(`far`), 이 페이지는 날씨를 받지 않습니다.
 
-`wallpaper/`(배경화면)는 이 배경들을 모은 화면입니다. 미리보기는 `wallpaper/img/이름-day|dusk|night.webp`(시간과 상관없는 장면은 `data-still`과 `이름.webp` 한 장)이고 각 페이지의 화면을 960×540으로 찍은 것입니다. 배경 페이지의 '4K로 저장'은 이 기기의 화면 비율로 긴 쪽 3840 픽셀까지 다시 그려 저장합니다(`Sea.large()`, 휴대폰 메모리가 모자라면 2880). 배경 여덟 페이지는 스크립트를 함께 쓰므로, `sea/js`, `land/js`, `city/js`, `drive/js`, `space/js`나 `sea.css`를 고치면 여덟 `index.html`과 `wallpaper/index.html`의 `?v=` 값을 같이 바꿉니다(옛 파일과 섞여 읽히는 것을 막습니다). 둘러보기 패널의 아이콘은 `sea/icons.svg`, 장면 사진은 `sea/scenes.webp`(240×160 여덟 장을 메뉴 순서대로 가로로 이어 붙임)입니다. 배경 여덟 페이지와 `wallpaper/`는 한국어와 영어로 나옵니다. 브라우저 언어 목록에 한국어가 없으면 영어이고, `?lang=en`이나 화면의 단추로 바꿉니다. 영어 문구는 `sea/js/lang.js`에 한국어를 열쇠로 모아 두었으므로, 페이지의 한국어를 고치면 그 열쇠도 같이 고칩니다. 배경 페이지의 주소에 `?time=night`, `?sky=snow`를 붙이면 그 시간과 날씨로 열립니다. 배경을 더할 때는 여덟 페이지의 `장면` 메뉴, `wallpaper/index.html`, `home/search.js`에도 넣습니다.
+`wallpaper/`(배경화면)는 이 배경들을 모은 화면입니다. 미리보기는 `wallpaper/img/이름-day|dusk|night.webp`(시간과 상관없는 장면은 `data-still`과 `이름.webp` 한 장)이고 각 페이지의 화면을 960×540으로 찍은 것입니다. 배경 페이지의 '4K로 저장'은 이 기기의 화면 비율로 긴 쪽 3840 픽셀까지 다시 그려 저장합니다(`Sea.large()`, 휴대폰 메모리가 모자라면 2880). 배경 여덟 페이지는 스크립트를 함께 쓰므로, `sea/js`, `land/js`, `city/js`, `drive/js`, `space/js`나 `sea.css`를 고치면 여덟 `index.html`과 `wallpaper/index.html`의 `?v=` 값을 같이 바꿉니다(옛 파일과 섞여 읽히는 것을 막습니다). 둘러보기 패널의 아이콘은 `sea/icons.svg`, 장면 사진은 `sea/scenes.webp`(240×160 여덟 장을 메뉴 순서대로 가로로 이어 붙임)입니다. 배경 여덟 페이지와 `wallpaper/`는 한국어와 영어로 나옵니다. 브라우저 언어 목록에 한국어가 없으면 영어이고, `?lang=en`이나 화면의 단추로 바꿉니다. 영어 문구는 `sea/js/lang.js`에 한국어를 열쇠로 모아 두었으므로, 페이지의 한국어를 고치면 그 열쇠도 같이 고칩니다. 배경 페이지의 주소에 `?time=night`, `?sky=snow`를 붙이면 그 시간과 날씨로 열립니다. 배경을 더할 때는 여덟 페이지의 `장면` 메뉴, `wallpaper/index.html`, `home/search.js`, `home/items.js`에도 넣습니다.
 
 앱을 더하려면 `index.html`의 `section`, 이동 점, 전체 앱 목록, `home/index.html`의 앱 목록(검색어는 `data-words`)에 한 줄씩 넣고 `scenes.js`에 같은 id의 장면을 만듭니다. 한잔각 게임이 늘면 `home/search.js`의 게임 목록에도 더합니다.
 `CNAME` 파일이 도메인을 연결하므로 지우지 않습니다. 다른 저장소의 GitHub Pages도 `www.gnuinu.com/저장소이름/`으로 열립니다.

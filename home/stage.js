@@ -1,0 +1,143 @@
+/* 큰 창문과 풍경 띠, 게임 줄. PC 는 창문에서 진짜 풍경이 돌아가고, 휴대폰은 띠를 옆으로 넘깁니다. */
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const { WORLDS, scenes, games } = window.gnuinuItems, { site } = window.gnuinuHome;
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const phone = matchMedia('(max-width:760px)'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const quiet = () => calm.matches || navigator.connection?.saveData;
+  const strip = $('strip'), glass = $('glass');
+
+  /* 처음 풍경은 지금 시간대에 맞는 곳에서 고르고, 다른 화면에 다녀오면 보던 곳을 그대로 둡니다. */
+  const hour = new Date().getHours(), part = hour < 5 || hour >= 19 ? 'night' : hour < 8 ? 'dawn' : hour < 16 ? 'day' : 'dusk';
+  const kept = () => { try { return sessionStorage.getItem('gnuinu:scene'); } catch { return null; } };
+  const keep = (id) => { try { sessionStorage.setItem('gnuinu:scene', id); } catch { /* 없어도 됩니다 */ } };
+  const fit = scenes.filter((x) => x.time === part);
+  let at = scenes.findIndex((x) => x.id === kept());
+  if (at < 0) at = scenes.indexOf(fit[Math.floor(Math.random() * fit.length)]);
+
+  /* 영상은 보일 때만 만들고 끝나면 바로 치웁니다. */
+  function play(box, file) {
+    if (box.querySelector('video')) return;
+    const v = el('video', { muted: true, loop: true, playsInline: true, src: `clips/${file}.mp4`, tabIndex: -1 });
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+    (box.querySelector('picture') || box.querySelector('img')).after(v);
+    v.play().catch(() => {});
+  }
+  function stop(box) { const v = box.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }
+  function hover(a, file) {
+    let t;
+    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !quiet()) t = setTimeout(() => play(a, file), 80); });
+    a.addEventListener('pointerleave', () => { clearTimeout(t); if (!a.dataset.on) stop(a); });
+  }
+  // 손가락으로 쓰는 화면에서는 충분히 보이는 것만 움직입니다.
+  const eye = (root, much) => new IntersectionObserver((es) => es.forEach((e) => {
+    const a = e.target;
+    if (e.intersectionRatio >= much && !quiet()) { a.dataset.on = 1; play(a, a.dataset.clip); } else { delete a.dataset.on; stop(a); }
+  }), { root, threshold: [0, much] });
+
+  /* 풍경 띠 */
+  const cards = scenes.map((x) => {
+    const a = el('a', { href: x.href }, el('picture', {}, Object.assign(el('source'), { media: '(max-width:760px)', srcset: `clips/${x.id}-p.webp` }), el('img', { src: `clips/${x.id}-w.webp`, alt: '', loading: 'lazy', decoding: 'async' })), el('span', {}, el('b', {}, x.title), el('i', {}, x.line)));
+    a.dataset.clip = `${x.id}-p`;
+    a.addEventListener('click', (e) => {
+      keep(x.id);
+      if (phone.matches || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault(); show(scenes.indexOf(x));
+    });
+    hover(a, `${x.id}-w`);
+    return a;
+  });
+  strip.append(...cards.map((a) => el('li', {}, a)));
+  const tabs = Object.entries(WORLDS).map(([k, name]) => {
+    const b = el('button', { type: 'button' }, name);
+    b.addEventListener('click', () => { const i = scenes.findIndex((x) => x.from === k); phone.matches ? slide(i, true) : show(i); });
+    return b;
+  });
+  $('worlds').append(...tabs);
+  const slide = (i, smooth) => { const li = cards[i].parentNode; strip.scrollTo({ left: li.offsetLeft - (phone.matches ? (strip.clientWidth - li.offsetWidth) / 2 : strip.clientWidth / 2 - li.offsetWidth / 2), behavior: smooth && !calm.matches ? 'smooth' : 'auto' }); };
+  function mark(i) {
+    at = i;
+    const k = Object.keys(WORLDS).indexOf(scenes[i].from);
+    tabs.forEach((b, n) => { b.setAttribute('aria-pressed', n === k); if (n === k) $('worlds').scrollTo({ left: b.offsetLeft - ($('worlds').clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); });
+    cards.forEach((a, n) => (n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  }
+
+  /* 창문(PC): 그림을 먼저 보이고, 고른 채로 잠깐 머물면 진짜 풍경이 그 위에 떠오릅니다. */
+  let wait, seenWindow = true;
+  function show(i, first) {
+    const x = scenes[i = (i + scenes.length) % scenes.length];
+    mark(i); if (!phone.matches) { slide(i, !first); if (!first) keep(x.id); }
+    $('place').textContent = x.title; $('place-line').textContent = x.line; $('enter').href = x.href;
+    if (phone.matches) return;
+    clearTimeout(wait);
+    glass.querySelectorAll('iframe').forEach((f) => f.remove());
+    const img = el('img', { src: `clips/${x.id}-l.webp`, alt: '' });
+    img.decode().catch(() => {}).then(() => { if (scenes[at] !== x) return; glass.append(img); img.getBoundingClientRect(); img.className = 'on'; setTimeout(() => { while (glass.firstChild !== img && glass.firstChild) glass.firstChild.remove(); }, 650); });
+    if (!quiet()) wait = setTimeout(() => alive(x), first ? 900 : 700);
+  }
+  function alive(x) {
+    if (scenes[at] !== x || phone.matches || !seenWindow || document.hidden) return;
+    const f = el('iframe', { src: `${x.href.replace('#', '&sky=clear#')}`, title: '', tabIndex: -1 });
+    f.setAttribute('aria-hidden', 'true');
+    f.addEventListener('load', async () => {
+      try {
+        const w = f.contentWindow;
+        w.document.head.append(Object.assign(w.document.createElement('style'), { textContent: 'body>*:not(#view){visibility:hidden!important}' }));
+        for (let n = 0; n < 200 && !w.Sea?.world; n++) await new Promise((r) => setTimeout(r, 60));
+        await new Promise((r) => setTimeout(r, 350));
+      } catch { /* 그림만 남겨 둡니다 */ return; }
+      if (scenes[at] === x) f.className = 'on';
+    });
+    glass.append(f);
+  }
+  // 창문이 화면 밖에 있는 동안은 풍경을 쉬게 합니다.
+  new IntersectionObserver(([e]) => {
+    seenWindow = e.isIntersecting;
+    const f = glass.querySelector('iframe');
+    if (f) f.style.display = seenWindow ? '' : 'none'; else if (seenWindow && !phone.matches && glass.firstChild && !quiet()) { clearTimeout(wait); wait = setTimeout(() => alive(scenes[at]), 500); }
+  }).observe($('window'));
+  $('prev-s').addEventListener('click', () => show(at - 1));
+  $('next-s').addEventListener('click', () => show(at + 1));
+  $('enter').addEventListener('click', () => keep(scenes[at].id));
+  $('window').addEventListener('click', (e) => { if (!e.target.closest('a,button')) $('enter').click(); });
+
+  /* 휴대폰: 가운데 온 풍경만 움직입니다. */
+  let near;
+  strip.addEventListener('scroll', () => {
+    if (!phone.matches) return;
+    clearTimeout(near);
+    near = setTimeout(() => {
+      const mid = strip.scrollLeft + strip.clientWidth / 2, i = cards.reduce((b, a, n) => { const d = Math.abs(a.parentNode.offsetLeft + a.parentNode.offsetWidth / 2 - mid); return d < b[0] ? [d, n] : b; }, [1e9, 0])[1];
+      if (i !== at) { mark(i); keep(scenes[i].id); }
+    }, 90);
+  }, { passive: true });
+  const stripEye = eye(null, 0.7);
+
+  /* 게임과 앱 */
+  $('games').append(...games.map((x) => {
+    const a = el('a', { href: site + x.href }, el('img', { src: `clips/${x.id}-p.webp`, alt: '', width: 576, height: 1024, loading: 'lazy', decoding: 'async' }), el('b', {}, x.title));
+    a.dataset.clip = `${x.id}-p`; hover(a, a.dataset.clip);
+    return el('li', {}, a);
+  }));
+  const tiles = [...document.querySelectorAll('.apps a')];
+  tiles.forEach((a) => { a.dataset.clip += '-w'; hover(a, a.dataset.clip); });
+  const tileEye = eye(null, 0.85);
+
+  function lay() {
+    stripEye.disconnect(); tileEye.disconnect();
+    [...cards, ...tiles, ...document.querySelectorAll('#games a')].forEach((a) => { delete a.dataset.on; stop(a); });
+    clearTimeout(wait); glass.replaceChildren();
+    show(at, true);
+    if (phone.matches) { slide(at); cards.forEach((a) => stripEye.observe(a)); }
+    if (matchMedia('(hover:none)').matches) { tiles.forEach((a) => tileEye.observe(a)); document.querySelectorAll('#games a').forEach((a) => tileEye.observe(a)); }
+  }
+  phone.addEventListener('change', lay);
+  document.addEventListener('visibilitychange', () => { document.querySelectorAll('main video').forEach((v) => (document.hidden ? v.pause() : v.play().catch(() => {}))); });
+  lay();
+
+  /* 휴대폰의 찾기 단추 */
+  $('seek').addEventListener('click', () => { document.body.classList.add('seeking'); $('q').focus(); });
+  $('search').addEventListener('focusout', (e) => { if (!$('search').contains(e.relatedTarget)) setTimeout(() => { if (!$('search').contains(document.activeElement)) document.body.classList.remove('seeking'); }, 150); });
+})();

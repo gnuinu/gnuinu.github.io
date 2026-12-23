@@ -10,7 +10,7 @@
   const comma = (n) => n.toLocaleString('ko-KR');
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
 
-  if (local) document.querySelectorAll('.apps a,.foot a,.side a[href^="/"]').forEach((a) => { a.href = site + a.getAttribute('href'); });
+  if (local) document.querySelectorAll('.apps a[href^="/"]:not([href*="#"]),.foot a').forEach((a) => { a.href = site + a.getAttribute('href'); });
 
   /* 날짜 */
   const WEEK = '일월화수목금토';
@@ -247,7 +247,7 @@
     const t = new Date();
     if (!now || key(t) !== key(now)) {
       now = t; shown = new Date(t.getFullYear(), t.getMonth(), 1);
-      $('today').textContent = long(t);
+      $('long-date').textContent = long(t);
       $('lunar').textContent = `${lunar(t)}${pillar(t)}일`;
       drawCalendar(); drawQuestion();
     }

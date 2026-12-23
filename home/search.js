@@ -23,9 +23,9 @@
     title, note, href, img,
     name: jamo(title), first: initials(title), words: words.split(',').map(jamo).join('|'),
   });
-  const fixed = [...document.querySelectorAll('.apps li a, .scenes a')].map((a) => item(
-    a.querySelector('b').textContent, a.dataset.note || a.querySelector('span').textContent, a.href, a.querySelector('img').getAttribute('src'), a.dataset.words,
-  ));
+  const fixed = [...document.querySelectorAll('.apps a')].map((a) => item(a.querySelector('b').textContent, a.dataset.note, a.href, a.dataset.icon, a.dataset.words));
+  fixed.push(item('배경화면', '움직이는 풍경', '../wallpaper/', 'clips/fuji-w.webp', '월페이퍼,바탕화면,풍경,잠금 화면,이미지 저장'), item('알갱이 체험', '만져 보는 첫 화면', '/#home', '../icon-180.png', '첫 화면,3d,체험,장난감,인트로'));
+  fixed.push(item('드라이브', '배경화면', '../drive/', 'clips/coastroad-w.webp', '지금 드라이브,드라이빙,운전,자동차,도로,1인칭,3인칭,배경화면,월페이퍼'));
   [
     ['horse-race', '경마', '말,달리기,레이스'], ['spin-wheel', '룰렛', '돌림판,뽑기'], ['touch-roulette', '손가락 룰렛', '터치'],
     ['bomb-card', '폭탄 카드', '뒤집기'], ['reaction', '반응 속도', '순발력'], ['telepathy', '텔레파시', '소수파'],

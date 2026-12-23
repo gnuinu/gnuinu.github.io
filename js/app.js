@@ -213,7 +213,7 @@
 
   let slow = 0, seen = 0;
   function frame(now) {
-    const raw = now - last;
+    const raw = Math.max(0, now - last); // 쉬다가 깨어난 첫 프레임은 시각이 앞설 수 있습니다
     last = now;
     step(Math.min(raw / 1000, 1 / 30));
     draw();
