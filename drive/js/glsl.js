@@ -159,21 +159,21 @@ void main(){vec3 V=vP-uEye;float D=length(V);V/=D;vec2 w=vP.xz+uDriftP;float k=s
   o=vec4(mist(c,V,D*.55),1.);}`;
 
   /* ---- 놓인 물건 ---- */
-  S.propV = VB + PUT + `void main(){vec3 l=aP,n=aN;if(aJ.z>6.5){float a=uT*.55+iC.x*6.;l.xy=spin(l.xy-vec2(0.,aJ.x),a)+vec2(0.,aJ.x);n.xy=spin(n.xy,a);}vec3 k=iC.w>0.?vec3(1.,iC.w,iC.z):vec3(1.);put(l*iA.w*k,n,iC.y,iB.w);}`;
+  S.propV = VB + PUT + `void main(){vec3 l=aP,n=aN;if(aJ.z>6.5){float a=uT*.55+iC.x*6.;l.xy=spin(l.xy-vec2(0.,aJ.x),a)+vec2(0.,aJ.x);n.xy=spin(n.xy,a);}if(aC.a>9.5)l+=n*max(0.,length(vec2(iA.y+uOff-l.z,6.))*.0004-.014);vec3 k=iC.w>0.?vec3(1.,iC.w,iC.z):vec3(1.);put(l*iA.w*k,n,iC.y,iB.w);}`;
   S.propF = FR + SEEN + `in vec3 vP,vN,vQ,vL;in vec4 vC;in vec2 vT;flat in vec4 vB,vI;out vec4 o;uniform sampler2D uSign;
-void main(){vec3 V=vP-uEye;float D=length(V);V/=D;vec3 N=normalize(vN);if(dot(N,V)>0.)N=-N;int m=int(vC.a+.5);vec3 b=vC.rgb*vB.rgb,e=vec3(0);float ro=.8,f0=.03;vec4 n=texture(uNoise,vec2(vP.x+vP.z,vP.y)/1.7+vB.xy);
+void main(){vec3 V=vP-uEye;float D=length(V);V/=D;vec3 N=normalize(vN);if(dot(N,V)>0.)N=-N;int m=int(vC.a+.5);vec3 b=vC.rgb*vB.rgb,e=vec3(0);float ro=.8,f0=.03;vec4 n=texture(uNoise,vec2(vQ.x+vQ.z,vQ.y)/1.7+vB.xy);
   if(m==1){ro=.38;f0=.25;}else if(m==2){e=uLampC*uLit*7.;b=vec3(.6);}else if(m==3){ro=.05;f0=.10;b*=.3;}else if(m==4){e=vC.rgb*4.;}else if(m==5){e=mix(vec3(.05),vec3(1.,.70,.38)*1.7,uLit)*step(.22,fract(vI.x*7.3+floor(vL.z*.4)*.37+floor(vL.x*.3)*.21));b=vec3(.05,.06,.07);ro=.08;f0=.06;}else if(m==6){vec3 h=normalize(vP-uEye);e=vC.rgb*uHead*2.6*exp(-D*.018);}
-  else if(m==7){float t=fract(vP.y*3.2);b*=.72+.4*t;ro=.7;}else if(m==8){float st=step(.5,fract(vT.x*(4.+floor(vI.x*4.))));b=mix(vB.rgb,vec3(.78,.76,.72),st);e=b*uLit*.10;}
+  else if(m==7){float t=fract(vQ.y*3.2);b*=.72+.4*t;ro=.7;}else if(m==8){float st=step(.5,fract(vT.x*(4.+floor(vI.x*4.))));b=mix(vB.rgb,vec3(.78,.76,.72),st);e=b*uLit*.10;}
   else if(m==9){float ce=floor(vI.x+.5);float as=(vI.w<.7?.95:vI.z)/vI.w*.5;vec2 su=(vec2(vT.x,1.-vT.y)-.5)*vec2(max(as,1.),max(1./as,1.))+.5;vec4 t=texture(uSign,(vec2(mod(ce,4.),floor(ce/4.))+clamp(su,.005,.995))/vec2(4.,8.));if(max(abs(su.x-.5),abs(su.y-.5))>.495)t.a=0.;vec3 bg=vB.rgb;b=mix(bg,vec3(.85),t.a);e=mix(bg*.35,mix(vec3(1.),bg*2.2,step(.5,fract(vI.x*.5)))*2.1,t.a)*(uLit*.95+.05);ro=.4;}
   else b*=.82+.32*n.r;
-  if(m!=9&&m!=2&&m!=4){float sn=uSnowG*smoothstep(.45,.75,N.y+(n.r-.5)*.3);b=mix(b,vec3(.74,.80,.89),sn);ro=mix(ro,.85,sn);f0=mix(f0,.02,sn);e*=1.-sn;}b*=1.-uWet*.22;ro=mix(ro,ro*.55,uWet);
+  if(m!=9&&m!=2&&m!=4&&m!=10){float sn=uSnowG*smoothstep(.45,.75,N.y+(n.r-.5)*.3);b=mix(b,vec3(.74,.80,.89),sn);ro=mix(ro,.85,sn);f0=mix(f0,.02,sn);e*=1.-sn;}b*=1.-uWet*.22;ro=mix(ro,ro*.55,uWet);
   float ao=mix(.55,1.,smoothstep(0.,.9,vQ.y+.1));vec3 c=shade(vP,N,V,b,ro,f0,ao,vQ,thOf(vQ))+e;o=vec4(dawn(mist(c,V,D),V),1.);}`;
 
   /* ---- 나무와 풀 ---- */
   S.leafV = VB + PUT + `uniform float uWind;void main(){vec3 l=aP;float t=uT*1.3+iC.x*17.+iA.x,w=(.010+.006*uWind)*max(l.y,0.);l.x+=sin(t)*w*.35+sin(t*2.7+l.z*2.)*w*.16;l.z+=cos(t*.8)*w*.25;put(l*iA.w*vec3(1.,iC.w,1.),aN,iC.y,iB.w);}`;
   const LEAFA = `uniform sampler2D uLeafT;float leafA(vec2 uv){vec2 z=vec2(textureSize(uLeafT,0));vec2 dx=dFdx(uv*z),dy=dFdy(uv*z);float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));float a=texture(uLeafT,uv).a*(1.+lod*.22);return clamp((a-.45)/max(fwidth(a),.0001)+.5,0.,1.);}\n`;
   S.leafF = FR + SEEN + LEAFA + `in vec3 vP,vN,vQ,vL;in vec4 vC;in vec2 vT;flat in vec4 vB,vI;out vec4 o;uniform float uA2C;
-void main(){if(vShow.x>0.||vShow.y<1.){float n=smoothstep(.22,.78,texture(uNoise,vL.xy*.21+vL.z*vec2(.13,.17)+vI.x).r*.6+texture(uNoise,vL.zy*.63+vL.x*.4).r*.4);n=clamp(n,.002,.998);if(n<vShow.x||n>=vShow.y)discard;}vec3 V=vP-uEye;float D=length(V);V/=D;vec3 N=normalize(vN);float a=1.;vec3 b;float tr=0.,ao=1.;vec4 nn=texture(uNoise,vP.xz*.31+vP.y*.23);
+void main(){if(vShow.x>0.||vShow.y<1.){float n=smoothstep(.22,.78,texture(uNoise,vL.xy*.21+vL.z*vec2(.13,.17)+vI.x).r*.6+texture(uNoise,vL.zy*.63+vL.x*.4).r*.4);n=clamp(n,.002,.998);if(n<vShow.x||n>=vShow.y)discard;}vec3 V=vP-uEye;float D=length(V);V/=D;vec3 N=normalize(vN);float a=1.;vec3 b;float tr=0.,ao=1.;vec4 nn=texture(uNoise,vL.xz*.31+vL.y*.23+vI.x*vec2(3.7,1.9));
   if(vT.x<-.5){vec4 t=texture(uNoise,vec2(vT.x*2.,vL.y*.35));b=vC.rgb*(.55+.9*t.r);if(vI.x>.5&&uTheme<.5)b=mix(b,vec3(.5),.4);float sn=uSnowG*smoothstep(.55,.7,t.b+N.x*.3);b=mix(b,vec3(.7,.75,.83),sn*.6);}
   else{a=leafA(vT);if(uA2C<.5?a<.5:a<.02)discard;vec3 t=texture(uLeafT,vT).rgb;b=t*vB.rgb*(.75+.5*nn.r);tr=vC.a>1.5?.30:vT.x>.25&&vT.x<.5&&uTheme<.5?0.:1.;ao=vC.a>1.5?mix(.45,1.,smoothstep(0.,.35,vL.y)):mix(.50,1.,clamp(length(vN*vec3(1.,.6,1.))*.6+.25,0.,1.))*(.72+.35*nn.g);
     float sn=uSnowG*(vC.a>1.5?.35:1.)*smoothstep(.40,.74,N.y*.52+t.g*1.6+nn.b*.55-.10);b=mix(b,vec3(.76,.82,.91),sn);tr*=1.-sn*.7;}
