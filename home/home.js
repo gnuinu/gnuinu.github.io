@@ -100,7 +100,8 @@
     const d = draws[view], day = at(d.date);
     $('round').textContent = `${comma(d.round)}회, ${day.getFullYear() === new Date().getFullYear() ? '' : `${day.getFullYear()}년 `}${day.getMonth() + 1}월 ${day.getDate()}일 추첨`;
     $('balls').replaceChildren(...[...d.numbers, d.bonus].map((n, i) => {
-      const li = el('li', n);
+      const li = el('li');
+      li.append(el('span', n));
       li.style.background = color(n);
       if (i === 6) li.setAttribute('aria-label', `보너스 ${n}`);
       return li;

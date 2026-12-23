@@ -128,7 +128,7 @@ header nav a:hover{color:var(--blue)}
 .turn{min-height:44px;margin:-4px 0;padding:3px 16px 0;border:0;border-radius:22px;background:var(--fill);font-weight:600}
 .turn:hover{background:var(--line)}
 #animals{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-#animals button{padding:0;white-space:nowrap}
+#animals button{padding:3px 0 0;white-space:nowrap}
 #luck-head{font-size:1.375rem;font-weight:800;line-height:1.35;letter-spacing:-.03em}
 #luck-line{margin-top:6px}
 #next-off{color:var(--soft)}
@@ -152,6 +152,7 @@ footer a{display:inline-block;padding:8px 0;margin-right:14px;color:inherit}
 #lotto .head{align-items:flex-start}
 #balls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:52px;margin-top:12px}
 #balls li{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#141722;font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+#balls span{text-box:trim-both cap alphabetic}
 #balls li:last-child{margin-left:34px;position:relative}
 #balls li:last-child::before{content:"";position:absolute;left:-29px;width:14px;height:14px;background:linear-gradient(var(--soft) 0 0) 50%/2px 100% no-repeat,linear-gradient(var(--soft) 0 0) 50%/100% 2px no-repeat}
 
@@ -167,7 +168,7 @@ footer a{display:inline-block;padding:8px 0;margin-right:14px;color:inherit}
 #answers{margin-top:16px}
 #ask-out{color:var(--soft)}
 #ask-out:not(:empty){margin-top:14px}
-.chips button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:none}
+.chips button{min-height:44px;padding:3px 16px 0;border:1px solid var(--line);border-radius:22px;background:none}
 .chips button:hover{background:var(--fill)}
 .chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on-blue);font-weight:700}
 #question{font-size:1.375rem;font-weight:700;letter-spacing:-.025em;line-height:1.4}
@@ -180,7 +181,7 @@ tr>:first-child{color:var(--red)}
 tr>:last-child{color:var(--blue)}
 td.off{color:var(--red)}
 td[aria-current]{font-weight:800}
-td[aria-current] span{display:inline-grid;place-items:center;width:36px;height:36px;padding-top:2px;line-height:1;border-radius:50%;background:var(--blue);color:var(--on-blue)}
+td[aria-current] span{display:inline-block;align-content:center;width:36px;height:36px;line-height:36px;text-box:trim-both cap alphabetic;border-radius:50%;background:var(--blue);color:var(--on-blue)}
 #holidays{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:10px;color:var(--soft)}
 #holidays:empty{display:none}
 #holidays b{color:var(--red);font-weight:600}
