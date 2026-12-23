@@ -19,7 +19,7 @@
 
 `korea/`(한국)는 같은 방식으로 빚은 한국의 여덟 곳입니다. 땅의 모양은 `land/js/korea.js`, 시점과 건물 배치는 `korea-places.js`, 건물과 다리를 그리는 코드는 `builds.js`입니다. 알려진 높이와 크기를 참고해 식으로 만든 모습이며 측량 자료는 쓰지 않았습니다.
 
-`wallpaper/`(배경화면)는 이 배경들을 모은 화면입니다. 미리보기는 `wallpaper/img/이름-day|dusk|night.webp`이고 각 페이지의 화면을 960×540으로 찍은 것입니다. 배경 페이지의 주소에 `?time=night`, `?sky=snow`를 붙이면 그 시간과 날씨로 열립니다. 배경을 더할 때는 다섯 페이지의 `장면` 메뉴, `wallpaper/index.html`, `home/search.js`에도 넣습니다.
+`wallpaper/`(배경화면)는 이 배경들을 모은 화면입니다. 미리보기는 `wallpaper/img/이름-day|dusk|night.webp`이고 각 페이지의 화면을 960×540으로 찍은 것입니다. 배경 페이지의 '4K로 저장'은 이 기기의 화면 비율로 긴 쪽 3840 픽셀까지 다시 그려 저장합니다(`Sea.large()`, 휴대폰 메모리가 모자라면 2880). 배경 다섯 페이지는 스크립트를 함께 쓰므로, `sea/js`, `land/js`, `city/js`나 `sea.css`를 고치면 다섯 `index.html`의 `?v=` 값을 같이 바꿉니다(옛 파일과 섞여 읽히는 것을 막습니다). 배경 페이지의 주소에 `?time=night`, `?sky=snow`를 붙이면 그 시간과 날씨로 열립니다. 배경을 더할 때는 다섯 페이지의 `장면` 메뉴, `wallpaper/index.html`, `home/search.js`에도 넣습니다.
 
 앱을 더하려면 `index.html`의 `section`, 이동 점, 전체 앱 목록, `home/index.html`의 앱 목록(검색어는 `data-words`)에 한 줄씩 넣고 `scenes.js`에 같은 id의 장면을 만듭니다. 한잔각 게임이 늘면 `home/search.js`의 게임 목록에도 더합니다.
 `CNAME` 파일이 도메인을 연결하므로 지우지 않습니다. 다른 저장소의 GitHub Pages도 `www.gnuinu.com/저장소이름/`으로 열립니다.

@@ -95,13 +95,23 @@
   addEventListener('hashchange', () => { if (fromHash()) change(fromHash()); });
   share.addEventListener('click', async () => { const url = `${location.origin}${location.pathname}#${seed.toString(36)}`; try { await navigator.clipboard.writeText(url); share.textContent = '주소를 복사했습니다'; } catch { location.hash = seed.toString(36); share.textContent = '주소창의 주소를 복사해 주세요'; } });
   // 그림으로 저장: 휴대폰은 공유 창(사진에 저장), 컴퓨터는 파일로 내려받습니다.
-  const photo = $('photo');
-  photo.addEventListener('click', async () => {
-    const say = (t) => { photo.textContent = t; setTimeout(() => { photo.textContent = '이미지로 저장'; }, 2600); }, d = new Date(), two = (n) => String(n).padStart(2, '0');
-    const blob = await Sea.photo(), file = new File([blob], `gnuinu-${location.pathname.split('/')[1]}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.jpg`, { type: 'image/jpeg' });
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); say('저장했습니다');
-  });
+  const saver = (button, tag, draw) => {
+    if (!button) return; const label = button.textContent; let ready = null, timer = 0;
+    const say = (t, ms = 2600) => { button.textContent = t; clearTimeout(timer); if (ms) timer = setTimeout(() => { button.textContent = label; ready = null; }, ms); };
+    button.addEventListener('click', async () => {
+      if (button.disabled) return; let file = ready; ready = null;
+      if (!file) {
+        button.disabled = true; say('그리는 중', 0); await new Promise((r) => setTimeout(r, 60));
+        const d = new Date(), two = (n) => String(n).padStart(2, '0'), blob = await draw().catch(() => null); button.disabled = false; if (!blob) return say('저장하지 못했습니다');
+        file = new File([blob], `gnuinu-${location.pathname.split('/')[1]}${tag}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.jpg`, { type: 'image/jpeg' });
+      }
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return say(label, 1); } catch (err) { if (err.name === 'AbortError') return say(label, 1); if (err.name === 'NotAllowedError') { say('눌러서 저장하기', 60000); ready = file; return; } } // 그리는 데 오래 걸리면 한 번 더 눌러야 공유 창이 열립니다
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); say('저장했습니다');
+    });
+  };
+  saver($('photo'), '', () => Sea.photo()); saver($('photo4k'), '-4k', async () => { const r = await Sea.large(); return r && r.blob; });
   const hourly = $('hourly'); hourly.checked = read('hourly') === '1'; hourly.addEventListener('change', () => { write('hourly', hourly.checked ? '1' : null); born = Date.now(); });
   setInterval(() => { if (hourly.checked && !document.hidden && Date.now() - born > 36e5) change(roll()); }, 20000);
 

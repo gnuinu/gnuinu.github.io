@@ -2,7 +2,7 @@
   'use strict';
   if (!window.SeaEngine) return;
   const { SeaModels, SeaShaders: SH, CityBuild } = window;
-  const { canvas, gl, clamp, mix, step, mix3, mul3, add3, mul, place, look, program, use, set, bind, none, upload, SHN, shadowTex, shadowF, now, world, pointer, solar, grade, finish, screen, run } = window.SeaEngine;
+  const { canvas, gl, clamp, mix, step, mix3, mul3, add3, mul, place, look, program, use, set, bind, none, upload, SHN, shadowTex, shadowF, now, world, pointer, solar, grade, finish, screen, fit, aspect, run } = window.SeaEngine;
 
   /* ---- 셰이더 ---- */
   // 상자마다 보이는 세 면(위, 앞, 옆)만 그립니다. uRef: 보는 쪽(그림자에서는 빛 쪽)
@@ -85,7 +85,7 @@ void main(){
 
   function open(seed) {
     if (city) { gl.deleteVertexArray(city.vao); gl.deleteVertexArray(city.cars); city.own.forEach((b) => gl.deleteBuffer(b)); [...city.clouds, ...city.hills].forEach((m) => m.free()); }
-    const asp = canvas.clientWidth / Math.max(1, canvas.clientHeight), B = CityBuild.build(seed, clamp(asp, 0.5, 2.4)), own = [], buf = (data) => { const b = gl.createBuffer(); own.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); };
+    const asp = aspect(), B = CityBuild.build(seed, clamp(asp, 0.5, 2.4)), own = [], buf = (data) => { const b = gl.createBuffer(); own.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); };
     const at = (i, n, type, nrm, st, off) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, type, nrm, st, off); gl.vertexAttribDivisor(i, 1); };
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); buf(B.boxes); at(0, 3, gl.FLOAT, false, 24, 0); at(1, 3, gl.FLOAT, false, 24, 12); buf(B.looks); at(2, 4, gl.UNSIGNED_BYTE, true, 8, 0); at(3, 4, gl.UNSIGNED_BYTE, true, 8, 4);
     const cars = gl.createVertexArray(); gl.bindVertexArray(cars); buf(B.cars); at(0, 4, gl.FLOAT, false, 24, 0); at(1, 2, gl.FLOAT, false, 24, 16); gl.bindVertexArray(null);
@@ -95,8 +95,7 @@ void main(){
 
   const PX = [4.2e6, 2.2e6, 1.2e6, 0.7e6];
   function resize(tier) {
-    const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
-    const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(PX[tier] / (cw * ch))), w = Math.max(2, Math.round(cw * d)), h = Math.max(2, Math.round(ch * d));
+    const [w, h] = fit(PX[tier]); if (!w) return;
     if (view && view.w === w && view.h === h) return;
     if (view) view.all.forEach((t) => t.free());
     canvas.width = w; canvas.height = h; const scr = screen(w, h); view = { ...scr, tan: Math.tan((scr.asp > 1.2 ? 40 : mix(54, 40, clamp((scr.asp - 0.45) / 0.75, 0, 1))) * Math.PI / 360) };

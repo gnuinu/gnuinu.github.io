@@ -143,8 +143,15 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, v.w, v.h); use(post.end); bind(0, v.main.tex[0]); bind(1, v.b1.tex[0]); bind(2, v.b2.tex[0]); set({ uA: 0, uB: 1, uC2: 2, uBloom: bloom, uAsp: v.asp, uIn: intro * intro * (3 - 2 * intro) }); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // 화면 크기에 맞춘 그림판들
+  // shot: 큰 그림으로 저장하는 동안만 정해 두는 크기
+  const coarse = matchMedia('(pointer: coarse)').matches; let shot = null;
+  const aspect = () => (shot ? shot[0] / shot[1] : canvas.clientWidth / Math.max(1, canvas.clientHeight)); // 풍경을 펼칠 폭도 이 비율을 따릅니다
+  function fit(px) {
+    if (shot) return shot; const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return [0, 0];
+    const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(px / (cw * ch))); return [Math.max(2, Math.round(cw * d)), Math.max(2, Math.round(ch * d))];
+  }
   function screen(w, h) {
-    const msaa = samples > 1 ? multisample(w, h) : null, main = target(w, h, { depth: !msaa }), q = (n) => target(w >> n || 1, h >> n || 1), b1 = q(2), b1t = q(2), b2 = q(4), b2t = q(4);
+    const msaa = samples > 1 && !(shot && coarse) ? multisample(w, h) : null, main = target(w, h, { depth: !msaa }), q = (n) => target(w >> n || 1, h >> n || 1), b1 = q(2), b1t = q(2), b2 = q(4), b2t = q(4);
     return { w, h, asp: w / h, msaa, main, b1, b1t, b2, b2t, all: [main, b1, b1t, b2, b2t, ...(msaa ? [msaa] : [])] };
   }
 
@@ -153,34 +160,50 @@
   // 30장이면 잔잔한 움직임에 충분하고, 하루 종일 띄워 두어도 전기를 덜 씁니다.
   function run(scene) {
     const st = { T: 0, intro: 0, tier: matchMedia('(pointer: coarse)').matches ? 1 : 0, W: null };
-    let last = -1e6, raf = 0, slow = 0, count = 0, next = null, clock = () => Date.now();
+    let busy = false, last = -1e6, raf = 0, slow = 0, count = 0, next = null, clock = () => Date.now();
     const frame = (dt) => { st.intro = clamp(st.intro + (next ? -dt / 0.7 : dt / 1.8), 0, 1); scene.render(dt, st); };
     function tick(t) {
       raf = requestAnimationFrame(tick);
       const gap = t - last; if (gap < (calm.matches ? 10000 : 31)) return;
       last = t; const dt = Math.min(gap / 1000, 0.1);
       if (world.jump) { const j = world.jump; j.t = Math.min(1, j.t + dt / j.len); const e = j.t * j.t * (3 - 2 * j.t); world.ms = mix(j.from, clock(), e); if (j.t >= 1) world.jump = null; } else world.ms = clock();
-      if (next && (st.intro === 0 || calm.matches)) { st.W = scene.open(next.seed); next.done(st.W); next = null; }
+      if (next && (st.intro === 0 || calm.matches)) { st.W = scene.open(st.seed = next.seed); next.done(st.W); next = null; }
       if (!calm.matches) st.T += dt; frame(calm.matches ? 10 : dt);
       // 버거운 기기에서는 조금씩 가볍게
       if (gap < 400) { slow += gap; if (++count === 90) { if (slow / count > 47 && st.tier < scene.tiers - 1) st.tier++; slow = count = 0; } } else slow = count = 0;
     }
-    const play = () => { cancelAnimationFrame(raf); if (!document.hidden && st.W) { slow = count = 0; last = -1e6; raf = requestAnimationFrame(tick); } };
+    const play = () => { cancelAnimationFrame(raf); if (!document.hidden && st.W && !busy) { slow = count = 0; last = -1e6; raf = requestAnimationFrame(tick); } };
     document.addEventListener('visibilitychange', play);
-    new ResizeObserver(() => { if (calm.matches && st.W) frame(0); }).observe(canvas);
+    new ResizeObserver(() => { if (calm.matches && st.W && !busy) frame(0); }).observe(canvas);
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; } });
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); });
     canvas.addEventListener('webglcontextrestored', () => location.reload());
+    // 이 기기의 화면 비율로 긴 쪽 3840 픽셀까지 크게 그립니다. 메모리가 모자라면 한 단계 줄입니다.
+    async function large() {
+      if (busy || !st.W) return null; busy = true; cancelAnimationFrame(raf); const was = st.intro, hold = document.createElement('canvas'), rest = () => new Promise((r) => setTimeout(r, 0));
+      st.intro = 1; st.still = true; frame(0.0001); hold.width = canvas.width; hold.height = canvas.height; hold.getContext('2d').drawImage(canvas, 0, 0); hold.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none'; canvas.after(hold);
+      const { width: a, height: b } = window.screen, ratio = clamp(Math.max(a, b) / Math.max(1, Math.min(a, b)), 1, 2.4), tall = coarse ? canvas.clientHeight > canvas.clientWidth : b > a, most = Math.min(3840, gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)); let out = null, wider = false;
+      try {
+        for (const k of [1, 0.75]) {
+          const long = Math.round(most * k / 2) * 2, short = Math.round(long / ratio / 2) * 2; shot = tall ? [short, long] : [long, short]; for (let i = 0; i < 9 && gl.getError(); i++);
+          if (!wider && Math.abs(Math.log(aspect() * canvas.clientHeight / canvas.clientWidth)) > 0.12) { wider = true; st.W = scene.open(st.seed); } // 창과 비율이 많이 다르면 그 폭으로 다시 펼칩니다
+          for (let i = 0; i < 6; i++) { frame(0.0001); await rest(); } frame(0.0001);
+          if (gl.isContextLost()) break; if (gl.getError()) continue;
+          const [w, h] = shot, blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.92)); if (blob) { out = { blob, w, h }; break; }
+        }
+      } finally { shot = null; st.still = false; busy = false; st.intro = was; if (wider && !gl.isContextLost()) st.W = scene.open(st.seed); if (!gl.isContextLost()) frame(0.0001); hold.remove(); play(); }
+      return out;
+    }
     window.Sea = {
-      start(seed) { st.T = (seed % 977) * 1.3; st.W = scene.open(seed); play(); return st.W; }, change: (seed) => new Promise((done) => { next = { seed, done }; last = -1e6; }),
+      start(seed) { st.seed = seed; st.T = (seed % 977) * 1.3; st.W = scene.open(seed); play(); return st.W; }, change: (seed) => new Promise((done) => { next = { seed, done }; last = -1e6; }),
       world, now, goal,
       setClock(fn, len = 5) { world.jump = { t: 0, len, from: world.ms }; clock = fn; if (len === 0) { world.jump = null; world.ms = fn(); } last = -1e6; },
       setWeather(w, quick) { for (const k in goal) if (Number.isFinite(w[k])) { goal[k] = w[k]; if (quick) now[k] = w[k]; } last = -1e6; },
       advance(sec) { st.T += sec; }, still(dt = 0.0001) { cancelAnimationFrame(raf); st.intro = 1; st.T += dt; if (!world.jump) world.ms = clock(); frame(dt); }, // 지금 화면을 그림 파일로. 그린 직후에 읽어야 합니다.
-      photo: (type = 'image/jpeg', q = 0.94) => new Promise((done) => { const was = st.intro; st.intro = 1; frame(0.02); canvas.toBlob(done, type, q); st.intro = was; }), info: () => ({ tier: st.tier, samples, ...scene.info() }),
+      photo: (type = 'image/jpeg', q = 0.94) => new Promise((done) => { const was = st.intro; st.intro = 1; frame(0.02); canvas.toBlob(done, type, q); st.intro = was; }), large, info: () => ({ tier: st.tier, samples, ...scene.info() }),
     };
     document.documentElement.classList.add('live');
   }
 
-  window.SeaEngine = { canvas, gl, calm, clamp, mix, step, mix3, mul3, add3, lin, mul, place, norm, cross, dot, look, program, use, set, bind, texture, target, none, upload, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, run };
+  window.SeaEngine = { canvas, gl, calm, clamp, mix, step, mix3, mul3, add3, lin, mul, place, norm, cross, dot, look, program, use, set, bind, texture, target, none, upload, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, fit, aspect, run };
 })();

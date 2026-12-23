@@ -3,7 +3,7 @@
   'use strict';
   if (!window.SeaEngine) return;
   const { LandShaders: S, LandPlaces: PLACES, LandIsles: Isles, LandBuilds: Builds } = window;
-  const E = window.SeaEngine, { canvas, gl, calm, clamp, mix, step, mix3, mul3, add3, mul, look, norm, cross, program, use, set, bind, texture, target, none, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, run } = E;
+  const E = window.SeaEngine, { canvas, gl, calm, clamp, mix, step, mix3, mul3, add3, mul, look, norm, cross, program, use, set, bind, texture, target, none, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, fit: sized, run } = E;
   const list = PLACES[document.body.dataset.world];
 
   /* ---- 준비 ---- */
@@ -31,7 +31,7 @@
 
   /* ---- 땅 빚기 ---- */
   let W = null, K = null, land = null, view = null, isles = null, mapU = null, pose = null, shape = null;
-  const asp = () => canvas.clientWidth / Math.max(1, canvas.clientHeight), tanOf = (a) => Math.tan((a > 1.2 ? 40 : mix(56, 40, clamp((a - 0.45) / 0.75, 0, 1))) * Math.PI / 360);
+  const asp = E.aspect, tanOf = (a) => Math.tan((a > 1.2 ? 40 : mix(56, 40, clamp((a - 0.45) / 0.75, 0, 1))) * Math.PI / 360);
   function bake() {
     if (land) land.all.forEach((x) => x.free());
     const a = clamp(asp(), 0.45, 3.6), k = tanOf(a) * a * 1.12 + 0.16, [r0, far, zo] = K.map || [420, 30000, 520]; mapU = [r0, Math.log(far / r0), k, zo];
@@ -63,7 +63,7 @@
     W = { at: [Math.floor(h(1) * 9000), Math.floor(h(2) * 9000)], shape: [h(3) * 6.28, h(4) * 6.28, h(5), h(6)], mirror: 1, seed, h, dusk: mix3([0.94, 0.95, 1.08], [1.08, 0.98, 0.92], h(7)), aurora: h(8) < 0.4 ? 0.6 + h(9) * 0.6 : 0, label: K.label, kind: K.id, leaf: h(10) };
     // 실제 장소는 땅이 늘 같고, 보는 자리와 계절만 달라집니다
     pose = shape = null; W.warm = null;
-    if (K.views) { const pick = K.views[Math.floor(h(11) * K.views.length)], back = pick.dist && canvas.clientWidth < canvas.clientHeight * 0.8 ? 1.6 : 1, low = K.base || 0, // 세로 화면에서는 물러나서 다 담습니다
+    if (K.views) { const pick = K.views[Math.floor(h(11) * K.views.length)], back = pick.dist && asp() < 0.8 ? 1.6 : 1, low = K.base || 0, // 세로 화면에서는 물러나서 다 담습니다
         o = { ...pick, dist: pick.dist * back, eye: low + (pick.eye - low) * back }, g = o.ang * Math.PI / 180, c = o.c || [0, 0]; W.at = K.at; W.warm = K.warm[0] + K.warm[1] * h(12); W.aurora = 0; pose = { ...o, p: [Math.cos(g), Math.sin(g), o.dist, g], c }; shape = { uPose: pose.p, uCenter: c, uHill: [...(K.hills || []).flat(), ...Array(56).fill(0)].slice(0, 56) }; }
     bake(); if (isles) { isles.free(); isles = null; } if (K.isles && Isles) isles = Isles.open(K, W, { need, tex3, bind3, phone });
     if (K.builds && Builds) isles = Builds.open(K, W, { need, phone, pose, tan: land.k, ground });
@@ -73,8 +73,7 @@
   /* ---- 화면 크기와 품질 ---- */
   const TIER = [{ px: 3.4e6, z: 2, fog: 2, steps: 44 }, { px: 1.9e6, z: 2, fog: 2.4, steps: 36 }, { px: 1.1e6, z: 3, fog: 3, steps: 28 }, { px: 0.62e6, z: 4, fog: 3.6, steps: 22 }];
   function resize(tier) {
-    const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
-    const q = TIER[tier], d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(q.px / (cw * ch))), w = Math.max(2, Math.round(cw * d)), h = Math.max(2, Math.round(ch * d));
+    const q = TIER[tier], [w, h] = sized(q.px); if (!w) return;
     if (view && view.w === w && view.h === h && view.tier === tier) return;
     if (view) view.all.forEach((t) => t.free());
     canvas.width = w; canvas.height = h; const scr = screen(w, h), scene = target(w, h, { depth: !scr.msaa }), fw = Math.ceil(w / q.fog), fh = Math.ceil(h / q.fog), fogs = [0, 1].map(() => target(fw, fh, { count: 2 }));
@@ -118,7 +117,7 @@
     plain(); if (v.msaa) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, v.msaa.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, v.scene.f); gl.blitFramebuffer(0, 0, v.w, v.h, 0, 0, v.w, v.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
 
     /* 구름 */
-    const c = K.cloud, thick = clamp(now.fog * 1 + now.rain * 0.35 + now.snow * 0.3, 0, 1), rounds = calm.matches ? 10 : 1; let here;
+    const c = K.cloud, thick = clamp(now.fog * 1 + now.rain * 0.35 + now.snow * 0.3, 0, 1), rounds = calm.matches ? 10 : st.still ? 3 : 1; let here;
     // 움직임을 줄인 화면은 10초에 한 장이라, 구름의 거친 알갱이를 그 자리에서 여러 번 겹쳐 고릅니다.
     for (let i = 0; i < rounds; i++) { here = v.fogs[v.frame & 1]; const past = v.fogs[(v.frame + 1) & 1]; into(here); use(quad('fog', S.fogF)); bind(0, v.scene.tex[0]); bind(1, past.tex[0]); bind(2, past.tex[1]); bind(3, land.low.t); bind3(7, tex3);
     set({ ...base, uScene: 0, uPast: 1, uPastD: 2, uLow: 3, uTex: 7, uCam: cam3, uTan: [v.tan * v.asp, v.tan], uSlab: [c.lo, c.hi + thick * (c.rise || 160) + Math.sin(T * 0.013) * 14, c.soft, 0], uSlab2: [c.thr - thick * 0.42 - now.cover * 0.05, c.den, c.den * 90, c.spread], uCloudC: c.tint || [1, 1, 1], uOldVP: oldVP || VP, uFrame: v.frame % 64, uKeep: v.fresh || (dt < 0.001 && !i) ? 0 : 0.9, uSteps: q.steps, uWindT: windT }); tri(); v.fresh = false; oldVP = VP; if (i < rounds - 1) v.frame++; }

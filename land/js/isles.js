@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   if (!window.SeaEngine) return;
-  const { gl, clamp, mix, step, mul, mul3, add3, look, place, use, set, shadowTex, shadowF, SHN, canvas } = window.SeaEngine, S = window.LandShaders;
+  const { gl, clamp, mix, step, mul, mul3, add3, look, place, use, set, shadowTex, shadowF, SHN, aspect } = window.SeaEngine, S = window.LandShaders;
   const hash = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
   function noise(x, y, z) {
     const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = (t) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - k), l = (a, b, t) => a + (b - a) * t;
@@ -66,7 +66,7 @@
   const withSpots = (m, spots) => { const v = vaoOf(m); v.buf(gl.ARRAY_BUFFER, new Float32Array(spots.flat())); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 24, 0); gl.vertexAttribDivisor(2, 1); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 24, 16); gl.vertexAttribDivisor(3, 1); gl.bindVertexArray(null); v.n = spots.length; return v; };
 
   function open(K, W, { need, phone }) {
-    const cfg = K.isles, h = (n) => W.h(40 + n), fine = phone ? 0.6 : 1, tall = canvas.clientWidth < canvas.clientHeight * 0.8 ? 0.86 : 1, treeM = cfg.gems ? crystal() : tree(cfg.crown, phone ? 11 : 15, phone ? 8 : 10, phone ? 5 : 7), treeS = cfg.gems ? treeM : tree(cfg.crown, 6, 6, 4), kinds = cfg.shapes.map((s, i) => {
+    const cfg = K.isles, h = (n) => W.h(40 + n), fine = phone ? 0.6 : 1, tall = aspect() < 0.8 ? 0.86 : 1, treeM = cfg.gems ? crystal() : tree(cfg.crown, phone ? 11 : 15, phone ? 8 : 10, phone ? 5 : 7), treeS = cfg.gems ? treeM : tree(cfg.crown, 6, 6, 4), kinds = cfg.shapes.map((s, i) => {
       const m = rock((W.seed % 5000) + i * 31 + 1, { ...s, fine }), spots = [], vines = []; let g = (W.seed % 9973) + i * 77;
       const rnd = () => { g = (Math.imul(g, 48271) + 11) & 0x7fffffff; return g / 0x7fffffff; };
       for (let k = 0; k < 900 && spots.length < cfg.trees * (phone ? 0.7 : 1); k++) { const r = Math.floor(Math.sqrt(rnd()) * m.RT * 0.97), a = Math.floor(rnd() * m.A), p = m.at(r, a); if (m.flat(r, a) > 0.62 && noise(p[0] * 3 + i, 2, p[2] * 3) > -0.25) spots.push([...p, (cfg.size[0] + rnd() * rnd() * cfg.size[1]) * tall, rnd(), rnd()]); }
@@ -75,7 +75,7 @@
     });
     const ring = cfg.hoops ? vaoOf(hoop(W.seed % 700)) : null; gl.bindVertexArray(null);
     /* 자리 잡기: 가까운 주인공 하나, 나머지는 멀어질수록 많이 */
-    const asp = clamp(canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.45, 2.4), half = Math.tan((asp > 1.2 ? 20 : mix(28, 20, clamp((asp - 0.45) / 0.75, 0, 1))) * Math.PI / 180) * asp, list = [], side = h(1) > 0.5 ? 1 : -1, n = cfg.count;
+    const asp = clamp(aspect(), 0.45, 2.4), half = Math.tan((asp > 1.2 ? 20 : mix(28, 20, clamp((asp - 0.45) / 0.75, 0, 1))) * Math.PI / 180) * asp, list = [], side = h(1) > 0.5 ? 1 : -1, n = cfg.count;
     for (let i = 0; i < n; i++) {
       const hero = i === 0, t = i / (n - 1), dist = hero ? cfg.near : mix(cfg.near * 1.35, cfg.far, Math.pow(t, 1.25) * 0.9 + 0.1 * h(i * 5 + 2)), R = (hero ? cfg.hero : mix(cfg.r[0], cfg.r[1], Math.pow(h(i * 5 + 3), 1.6))) * (1 + dist / cfg.far * 0.9) * (asp < 0.8 ? 0.68 : 1);
       let u = hero ? 0.46 * side : (((i * 0.618034 + h(9)) % 1) * 2 - 1) * 1.05; if (!hero && Math.sign(u) === side && dist < cfg.near * 2.2 && Math.abs(u) > 0.1) u = -u;

@@ -2,7 +2,7 @@
   'use strict';
   if (!window.SeaEngine) return;
   const { SeaModels: Models, SeaShaders: SH } = window;
-  const { canvas, gl, clamp, mix, step, mix3, mul3, add3, mul, place, look, program, use, set, bind, texture, target, none, upload, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, run } = window.SeaEngine;
+  const { canvas, gl, clamp, mix, step, mix3, mul3, add3, mul, place, look, program, use, set, bind, texture, target, none, upload, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, fit, run } = window.SeaEngine;
 
   /* ---- 준비 ---- */
   const P = { sky: program(SH.quadV, SH.skyF), cell: program(SH.quadV, SH.cellF), sea: program(SH.seaV, SH.seaF), vox: program(SH.voxV, SH.voxF), depth: program(SH.voxV, SH.depthF), beam: program(SH.beamV, SH.beamF), fall: program(SH.fallV, SH.fallF) };
@@ -22,8 +22,7 @@
   let tier = 0, view = null;
   const EYE = [0, 7.4, 0];
   function resize() {
-    const cw = canvas.clientWidth, ch = canvas.clientHeight; if (!cw || !ch) return;
-    const T = TIER[tier], d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(T.px / (cw * ch))), w = Math.max(2, Math.round(cw * d)), h = Math.max(2, Math.round(ch * d));
+    const T = TIER[tier], [w, h] = fit(T.px); if (!w) return;
     if (view && view.w === w && view.h === h && view.tier === tier) return;
     if (view) view.all.forEach((t) => t.free());
     canvas.width = w; canvas.height = h;
