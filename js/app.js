@@ -8,21 +8,17 @@
   const N = small ? 7100 : 14200;
   let view3d = null;
   try { view3d = createRenderer(canvas, N, small ? 1024 : 2048); } catch (e) { console.warn(e); }
-  if (!view3d) {
-    // WebGL 없이도 탐색 점과 섹션 이동은 유지합니다.
-    const mark = () => {
-      let best = sections[0], near = Infinity;
-      for (const s of sections) {
-        const r = s.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2);
-        if (d < near) { near = d; best = s; }
-      }
-      dots.forEach((d) => d.toggleAttribute('aria-current', d.hash === `#${best.id}`));
-    };
-    document.querySelectorAll('.next').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.querySelector(a.hash)?.scrollIntoView(); }));
+  // 다음 단추는 방문 기록을 남기지 않고 넘어갑니다. 뒤로 가기가 장면마다 걸리지 않습니다.
+  document.querySelectorAll('.next').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.querySelector(a.hash).scrollIntoView(); }));
+  // 3D 를 쓸 수 없으면 알갱이 대신 그림을 보이고, 오른쪽 점은 직접 맞춥니다.
+  function flat() {
+    root.classList.remove('live'); root.classList.add('nogl');
+    const away = (s) => { const r = s.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); };
+    const mark = () => { const near = sections.reduce((a, b) => (away(b) < away(a) ? b : a)); dots.forEach((d) => d.toggleAttribute('aria-current', d.hash === `#${near.id}`)); };
     addEventListener('scroll', mark, { passive: true });
     mark();
-    return; // 글과 링크만으로도 쓸 수 있습니다.
   }
+  if (!view3d) return flat(); // 글과 링크만으로도 쓸 수 있습니다.
   root.classList.add('live');
   document.getElementById('grain').textContent = N.toLocaleString('ko-KR');
 
@@ -281,14 +277,12 @@
     }
   }
 
-  // 다음 단추는 방문 기록을 남기지 않고 넘어갑니다. 뒤로 가기가 장면마다 걸리지 않습니다.
-  document.querySelectorAll('.next').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.querySelector(a.hash).scrollIntoView(); }));
   addEventListener('scroll', watchScroll, { passive: true });
   addEventListener('resize', resize);
   // 앱 안에서 열린 브라우저는 resize 신호 없이 화면 크기가 바뀌기도 해서, 그림판 크기를 직접 지켜봅니다.
   new ResizeObserver(resize).observe(canvas);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sim.wake(); });
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); root.classList.remove('live'); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); flat(); });
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   // 시작: 흩어진 알갱이가 날아와 글자가 됩니다.
