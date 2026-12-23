@@ -50,7 +50,7 @@ h1,h2{font-size:clamp(2.75rem,5vw,5rem);line-height:1.08;font-weight:800;letter-
 
 .try{display:none;width:100%;gap:14px;justify-items:start}
 .live .try{display:grid}
-html:not(.live) .only{display:none}
+html:not(.live) .only,.live .fallback-only{display:none}
 .try label{display:flex;justify-content:space-between;width:100%;font-weight:700}
 .out{font-size:1.5rem;font-weight:800;line-height:1.35;letter-spacing:-.02em;min-height:1.35em}
 .note{font-size:1.0625rem;line-height:1.6}
@@ -71,8 +71,7 @@ input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;bac
 .next:active{background:var(--ink)}
 .next:active::before{border-color:var(--bg)}
 
-.dots{position:fixed;z-index:2;right:22px;top:50%;translate:0 -50%;display:none}
-.live .dots{display:grid}
+.dots{position:fixed;z-index:2;right:22px;top:50%;translate:0 -50%;display:grid}
 .dots a{width:28px;height:28px;display:grid;place-items:center}
 .dots a::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.4;transition:scale .3s,opacity .3s}
 .dots a[aria-current]::before{scale:2;opacity:1}
@@ -95,12 +94,32 @@ dialog li a{
 dialog li b{font-size:1.625rem;font-weight:800;letter-spacing:-.035em}
 dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg)}
 
+/* WebGL 미지원·초기화 실패 시 오른쪽 정적 미리보기 */
+html:not(.live) section{gap:clamp(32px,5vw,72px);padding-right:max(64px,var(--edge))}
+html:not(.live) section::after{
+  content:"";flex:0 0 min(44vw,600px);aspect-ratio:1200/630;margin-left:auto;border-radius:24px;
+  background:center/cover no-repeat,linear-gradient(135deg,#dfe5f2,#eef1f7 55%,#d5def0);
+  box-shadow:0 20px 50px rgb(16 20 34/.12);
+}
+html:not(.live) #home{flex-direction:column;justify-content:flex-end;align-items:stretch;gap:clamp(24px,4vh,48px);padding-top:96px}
+html:not(.live) #home::after{flex:none;width:min(100%,860px);margin:0 auto;order:-1;background-image:url(og/intro.jpg)}
+html:not(.live) #hanjan::after{background-image:url(og/hanjan-gak.jpg)}
+html:not(.live) #hex::after{background-image:url(og/hex-refinery.jpg)}
+html:not(.live) #lotto::after{background-image:url(og/lotto-gak.jpg)}
+html:not(.live) #viz::after{background-image:url(og/viz-atlas.jpg)}
+html:not(.live) #mac::after{background-image:url(og/mac-per-mac.jpg)}
+html:not(.live) #saju::after{background-image:url(og/saju.jpg)}
+html:not(.live) #made::after{background-image:linear-gradient(135deg,#1d2336,#313c5e 52%,#4f5f8f)}
+html:not(.live) #beg::after{background-image:linear-gradient(135deg,#f5e4b8,#e7edf8 55%,#d3dcf2)}
+
 /* 세로 화면: 모양은 위, 글은 아래 */
 @media(max-aspect-ratio:95/100){
   body{font-size:1.0625rem;line-height:1.55}
   .text,#home .text{width:100%;max-width:38rem;margin-inline:auto;gap:14px;grid-template-columns:none}
   #home h1{grid-row:auto}
   section,#home{align-items:flex-end;padding:calc(60px + 20svh) var(--edge) max(24px,env(safe-area-inset-bottom))}
+  html:not(.live) section,html:not(.live) #home{flex-direction:column;justify-content:flex-end;align-items:stretch;gap:24px;padding:76px var(--edge) max(24px,env(safe-area-inset-bottom))}
+  html:not(.live) section::after,html:not(.live) #home::after{flex:none;width:100%;max-width:38rem;margin:0 auto;order:-1;border-radius:18px}
   .next{display:grid}
   .open{min-height:52px;display:flex;align-items:center;margin-right:68px}
   h1,h2,#home h1{font-size:clamp(2.25rem,10vw,4rem)}

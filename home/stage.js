@@ -38,8 +38,9 @@
   }), { root, threshold: [0, much] });
 
   /* 풍경 띠 */
-  const cards = scenes.map((x) => {
-    const a = el('a', { href: x.href }, el('picture', {}, Object.assign(el('source'), { media: '(max-width:760px)', srcset: `clips/${x.id}-p.webp` }), el('img', { src: `clips/${x.id}-w.webp`, alt: '', loading: 'lazy', decoding: 'async' })), el('span', {}, el('b', {}, x.title), el('i', {}, x.line)));
+  const cards = scenes.map((x, idx) => {
+    const near = idx === at || Math.abs(idx - at) <= 4 || idx < 6;
+    const a = el('a', { href: x.href }, el('picture', {}, Object.assign(el('source'), { media: '(max-width:760px)', srcset: `clips/${x.id}-p.webp` }), el('img', { src: `clips/${x.id}-w.webp`, alt: '', loading: near ? 'eager' : 'lazy', decoding: 'async', ...(idx === at ? { fetchPriority: 'high' } : {}) })), el('span', {}, el('b', {}, x.title), el('i', {}, x.line)));
     a.dataset.clip = `${x.id}-p`;
     a.addEventListener('click', (e) => {
       keep(x.id);
@@ -73,7 +74,7 @@
     if (phone.matches) return;
     clearTimeout(wait);
     glass.querySelectorAll('iframe').forEach((f) => f.remove());
-    const img = el('img', { src: `clips/${x.pic || `${x.id}-l`}.webp`, alt: '' });
+    const img = el('img', { src: `clips/${x.pic || `${x.id}-l`}.webp`, alt: '', loading: 'eager', ...(first ? { fetchPriority: 'high' } : {}) });
     img.decode().catch(() => {}).then(() => { if (cur !== x) return; glass.append(img); img.getBoundingClientRect(); img.className = 'on'; setTimeout(() => { while (glass.firstChild !== img && glass.firstChild) glass.firstChild.remove(); }, 650); });
     if (!quiet()) wait = setTimeout(() => alive(x), first ? 900 : 700);
   }

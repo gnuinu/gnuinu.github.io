@@ -2,11 +2,27 @@
 (() => {
   const root = document.documentElement, body = document.body;
   const canvas = document.getElementById('stage');
+  const sections = [...document.querySelectorAll('main > section')];
+  const dots = [...document.querySelectorAll('.dots a')];
   const small = Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 4;
   const N = small ? 7100 : 14200;
   let view3d = null;
   try { view3d = createRenderer(canvas, N, small ? 1024 : 2048); } catch (e) { console.warn(e); }
-  if (!view3d) return; // 글과 링크만으로도 쓸 수 있습니다.
+  if (!view3d) {
+    // WebGL 없이도 탐색 점과 섹션 이동은 유지합니다.
+    const mark = () => {
+      let best = sections[0], near = Infinity;
+      for (const s of sections) {
+        const r = s.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+        if (d < near) { near = d; best = s; }
+      }
+      dots.forEach((d) => d.toggleAttribute('aria-current', d.hash === `#${best.id}`));
+    };
+    document.querySelectorAll('.next').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.querySelector(a.hash)?.scrollIntoView(); }));
+    addEventListener('scroll', mark, { passive: true });
+    mark();
+    return; // 글과 링크만으로도 쓸 수 있습니다.
+  }
   root.classList.add('live');
   document.getElementById('grain').textContent = N.toLocaleString('ko-KR');
 
@@ -15,8 +31,6 @@
   const F3 = () => new Float32Array(N * 3);
   let P = F3(), V = F3(), T = F3(), C = F3(), G = F3(), R = F(), Q = F();   // 위치, 속도, 목표, 색, 목표 색, 반지름, 목표 반지름
   const wait = F(), life = F(), data = new Float32Array(N * STRIDE);
-  const sections = [...document.querySelectorAll('main > section')];
-  const dots = [...document.querySelectorAll('.dots a')];
   const labels = document.getElementById('labels');
   const cam = { rot: new Float32Array(9), x: 0, y: 0, scale: 1, bg: new Float32Array([0.85, 0.87, 0.92]) };
   const goal = { x: 0, y: 0, scale: 1, bg: [0.85, 0.87, 0.92] };
