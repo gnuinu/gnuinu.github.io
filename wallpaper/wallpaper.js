@@ -9,5 +9,5 @@
   const near = new Set(), eye = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { near.add(e.target); load(e.target); } else near.delete(e.target); }), { rootMargin: '500px' });
   pics.forEach((p) => eye.observe(p));
   document.querySelector(`input[value=${now}]`).checked = true;
-  document.getElementById('times').addEventListener('change', (e) => { time = e.target.value; near.forEach(load); links.forEach(([a, to]) => { a.href = to.replace(/(#|$)/, `?time=${time}$1`); }); });
+  document.getElementById('times').addEventListener('change', (e) => { time = e.target.value; near.forEach(load); links.forEach(([a, to]) => { a.href = to.replace(/(#|$)/, `${to.includes('?') ? '&' : '?'}time=${time}$1`); }); });
 })();

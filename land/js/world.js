@@ -41,13 +41,16 @@
     into(H); use(K.views ? quad('coverK', S.coverK) : quad('cover', S.coverF)); bind(0, raw.t); set({ ...u, uH: 0 }); tri();
     into(low); use(quad('copy', S.copyF)); bind(0, H.t); set({ uA: 0 }); tri();
     into(nrm); use(quad('normal', S.normalF)); bind(0, H.t); bind(1, low.t); set({ ...u, uH: 0, uLow: 1 }); tri(); bind(0, nrm.t); gl.generateMipmap(gl.TEXTURE_2D);
-    raw.free(); land = { H, low, nrm, sha, all: [H, low, nrm, sha], lit: null, k };
+    raw.free(); tiles = new Map(); land = { H, low, nrm, sha, all: [H, low, nrm, sha], lit: null, k };
   }
   // 이미 빚은 땅에서 한 점의 높이를 읽습니다 (장소 좌표)
+  let tiles = new Map();
   function ground(x, z) {
-    const [c, s, dist] = pose.p, a = x - pose.c[0], b = z - pose.c[1], X = c * a + s * b, Z = -s * a + c * b - dist, r = mapU[3] - Z, u = X / (2 * mapU[2] * r) + 0.5, v = Math.log(r / mapU[0]) / mapU[1], o = new Float32Array(4);
+    const [c, s, dist] = pose.p, a = x - pose.c[0], b = z - pose.c[1], X = c * a + s * b, Z = -s * a + c * b - dist, r = mapU[3] - Z, u = X / (2 * mapU[2] * r) + 0.5, v = Math.log(r / mapU[0]) / mapU[1];
     if (u <= 0 || u >= 1 || v <= 0 || v >= 1) return 0;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, land.H.f); gl.readPixels(Math.floor(u * N), Math.floor(v * N), 1, 1, gl.RGBA, gl.FLOAT, o); return o[0];
+    const px = Math.floor(u * N), py = Math.floor(v * N), tx = px >> 6, ty = py >> 6, key = ty * 64 + tx; let t = tiles.get(key);
+    if (!t) { t = new Float32Array(16384); gl.bindFramebuffer(gl.FRAMEBUFFER, land.H.f); gl.readPixels(tx * 64, ty * 64, 64, 64, gl.RGBA, gl.FLOAT, t); tiles.set(key, t); }
+    return t[((py & 63) * 64 + (px & 63)) * 4];
   }
   const grids = {};
   function grid(z) {
@@ -64,7 +67,7 @@
     // 실제 장소는 땅이 늘 같고, 보는 자리와 계절만 달라집니다
     pose = shape = null; W.warm = null;
     if (K.views) { const pick = K.views[Math.floor(h(11) * K.views.length)], back = pick.dist && asp() < 0.8 ? 1.6 : 1, low = K.base || 0, // 세로 화면에서는 물러나서 다 담습니다
-        o = { ...pick, dist: pick.dist * back, eye: low + (pick.eye - low) * back }, g = o.ang * Math.PI / 180, c = o.c || [0, 0]; W.at = K.at; W.warm = K.warm[0] + K.warm[1] * h(12); W.aurora = 0; pose = { ...o, p: [Math.cos(g), Math.sin(g), o.dist, g], c }; shape = { uPose: pose.p, uCenter: c, uHill: [...(K.hills || []).flat(), ...Array(56).fill(0)].slice(0, 56) }; }
+        o = { ...pick, dist: pick.dist * back, eye: low + (pick.eye - low) * back }, g = o.ang * Math.PI / 180, c = o.c || [0, 0]; W.at = K.at; W.warm = K.warm[0] + K.warm[1] * h(12); W.aurora = 0; pose = { ...o, p: [Math.cos(g), Math.sin(g), o.dist, g], c }; shape = { uPose: pose.p, uCenter: c, uHill: [...(K.hills || []).flat(), ...Array(56).fill(0)].slice(0, 56), ...(K.form ? { uForm: [...K.form.flatMap(([a, b, c2, d, r1, r2, t, lawn = 0]) => [a, b, c2, d, r1, r2, t, lawn]), ...Array(256).fill(0)].slice(0, 256) } : {}), uLook: K.look || [0, 1e5, 0, 0], uSea: K.sea || [0.03, 0.05, 0.048], uShoal: K.shoal || [0.05, 0.08, 0.07], uSurf: K.surf || 0, uTurn: K.turn || 0 }; }
     bake(); if (isles) { isles.free(); isles = null; } if (K.isles && Isles) isles = Isles.open(K, W, { need, tex3, bind3, phone });
     if (K.builds && Builds) isles = Builds.open(K, W, { need, phone, pose, tan: land.k, ground });
     if (view) view.fresh = true; return W;
@@ -91,7 +94,7 @@
 
     /* 카메라: 아주 천천히 옆으로 흐릅니다 */
     pointer.sx = mix(pointer.sx, pointer.x, 1 - Math.exp(-dt / 0.9)); pointer.sy = mix(pointer.sy, pointer.y, 1 - Math.exp(-dt / 0.9));
-    const a = T / 150, sway = (0.45 + 0.55 * wide) * (K.sway || 1), top = pose ? pose.eye : K.eye, eye = [Math.sin(a) * 130 * sway + pointer.sx * 14, top + Math.sin(T * 0.045) * 14 * (K.sway || 1), (Math.cos(a * 0.7) * 60 - 60) * (K.sway || 1)], yaw = -Math.sin(a) * 0.028 + pointer.sx * 0.012, pit = (pose ? pose.pitch : K.pitch) + (1 - wide) * (K.tall || 0) - pointer.sy * 0.008, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
+    const SW = (pose && pose.sway) || K.sway || 1, a = T / 150, sway = (0.45 + 0.55 * wide) * SW, top = pose ? pose.eye : K.eye, eye = [Math.sin(a) * 130 * sway + pointer.sx * 14, top + Math.sin(T * 0.045) * 14 * SW, (Math.cos(a * 0.7) * 60 - 60) * SW], yaw = -Math.sin(a) * 0.028 + pointer.sx * 0.012, pit = (pose ? pose.pitch : K.pitch) + (1 - wide) * (K.tall || 0) - pointer.sy * 0.008, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
     const nz = K.near || 30, fz = 42000, V0 = look(eye, f, [0, 1, 0]), VP = mul(new Float32Array([1 / (v.tan * v.asp), 0, 0, 0, 0, 1 / v.tan, 0, 0, 0, 0, -(fz + nz) / (fz - nz), -1, 0, 0, (-2 * fz * nz) / (fz - nz), 0]), V0), cam3 = new Float32Array([V0[0], V0[4], V0[8], V0[1], V0[5], V0[9], V0[2], V0[6], V0[10]]);
 
     /* 모든 셰이더가 함께 쓰는 값 */
