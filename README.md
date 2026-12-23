@@ -17,5 +17,9 @@
 
 `land/`(자연)와 `alien/`(외계)은 상자 대신 실제 같은 지형을 쓰는 배경입니다. 두 페이지는 `land/js/`를 함께 쓰고 `body`의 `data-world`로 갈립니다. 장소마다 다른 값은 `places.js`에 있고 씨앗값을 64로 나눈 나머지가 장소 번호입니다. 새 장소는 맨 뒤에 더하고, 순서를 바꾸지 않습니다(전에 공유한 주소의 풍경이 달라집니다). `world.js`는 풍경을 열 때 침식된 높이, 나무, 그림자를 텍스처에 한 번 구워 두고 매 순간에는 해와 구름과 카메라만 다시 그립니다. 떠 있는 바위와 폭포는 `isles.js`, 셰이더는 `glsl.js`입니다.
 
+`korea/`(한국)는 같은 방식으로 빚은 한국의 여덟 곳입니다. 땅의 모양은 `land/js/korea.js`, 시점과 건물 배치는 `korea-places.js`, 건물과 다리를 그리는 코드는 `builds.js`입니다. 알려진 높이와 크기를 참고해 식으로 만든 모습이며 측량 자료는 쓰지 않았습니다.
+
+`wallpaper/`(배경화면)는 이 배경들을 모은 화면입니다. 미리보기는 `wallpaper/img/이름-day|dusk|night.webp`이고 각 페이지의 화면을 960×540으로 찍은 것입니다. 배경 페이지의 주소에 `?time=night`, `?sky=snow`를 붙이면 그 시간과 날씨로 열립니다. 배경을 더할 때는 다섯 페이지의 `장면` 메뉴, `wallpaper/index.html`, `home/search.js`에도 넣습니다.
+
 앱을 더하려면 `index.html`의 `section`, 이동 점, 전체 앱 목록, `home/index.html`의 앱 목록(검색어는 `data-words`)에 한 줄씩 넣고 `scenes.js`에 같은 id의 장면을 만듭니다. 한잔각 게임이 늘면 `home/search.js`의 게임 목록에도 더합니다.
 `CNAME` 파일이 도메인을 연결하므로 지우지 않습니다. 다른 저장소의 GitHub Pages도 `www.gnuinu.com/저장소이름/`으로 열립니다.

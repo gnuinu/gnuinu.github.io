@@ -69,15 +69,15 @@ void main(){
 }`;
   // 하늘길의 탈것
   const carV = SH.HEAD + `
-layout(location=0) in vec4 iA;layout(location=1) in vec2 iB;uniform mat4 uVP;uniform float uT2;uniform vec3 uEye;out vec3 vC2;out float vF;flat out float vD;
+layout(location=0) in vec4 iA;layout(location=1) in vec2 iB;uniform mat4 uVP;uniform float uT2;uniform vec3 uEye;out vec3 vC2;out float vF;flat out float vD,vK;
 void main(){
   int f=gl_VertexID/6,i=gl_VertexID%6;vec2 q=i==0?vec2(0,0):(i==1||i==3)?vec2(1,0):(i==2||i==5)?vec2(0,1):vec2(1,1);q-=.5;
-  bool away=iB.x<.5;float L=9000.,m=mod(iA.z+iA.w*uT2,L);vec3 c=away?vec3(iA.x,iA.y,-m+300.):vec3(m-L*.5,iA.y,iA.x);
-  float d=length(c-uEye),g=max(1.,d/2600.);vec3 s=(away?vec3(4.4,3.2,12.):vec3(12.,3.2,4.4))*g;
+  bool away=iB.x<.5,lift=iB.x>1.5;float L=9000.,m=mod(iA.z+iA.w*uT2,L);vec3 c=away?vec3(iA.x,iA.y,-m+300.):vec3(m-L*.5,iA.y,iA.x);if(lift)c=vec3(iA.x,570.+mod(iA.z+iA.w*uT2,3600.),iA.y);
+  float d=length(c-uEye),g=max(1.,d/2600.);vec3 s=(away?vec3(4.4,3.2,12.):vec3(12.,3.2,4.4))*g;if(lift)s=iB.y<.5?vec3(24.,50.,24.):vec3(32.,13.,32.);
   vec3 p=f==0?vec3(q.x,.5,q.y):f==1?vec3(q.x,q.y,.5):vec3(uEye.x>c.x?.5:-.5,q.y,q.x);
-  float head=away?(iA.w>0.?0.:1.):step(0.,(away?0.:p.x)*sign(iA.w));vC2=mix(vec3(1.,.28,.16),vec3(1.,.92,.78),head);vF=f==0?1.:f==1?.8:.7;vD=d;gl_Position=uVP*vec4(c+p*s,1.);
+  float head=away?(iA.w>0.?0.:1.):step(0.,(away?0.:p.x)*sign(iA.w));vC2=mix(vec3(1.,.28,.16),vec3(1.,.92,.78),head);vF=f==0?1.:f==1?.8:.7;vK=lift?(iB.y<.5?.45:1.):0.;if(lift)vC2=iA.w>0.?vec3(1.,.44,.12):vec3(.10,.46,.95);vD=d;gl_Position=uVP*vec4(c+p*s,1.);
 }`;
-  const carF = SH.HEAD + `in vec3 vC2;in float vF;flat in float vD;uniform float uLit;uniform vec3 uAmbU,uKeyC,uHor;uniform float uHaze;out vec4 o;void main(){vec3 c=vec3(.75,.78,.82)*(uAmbU+uKeyC*.35)*vF+vC2*uLit*1.3*smoothstep(6500.,1500.,vD);o=vec4(mix(c,uHor,1.-exp(-vD*uHaze)),1.);}`;
+  const carF = SH.HEAD + `in vec3 vC2;in float vF;flat in float vD,vK;uniform float uLit;uniform vec3 uAmbU,uKeyC,uHor;uniform float uHaze;out vec4 o;void main(){vec3 c=mix(vec3(.75,.78,.82),vC2,vK)*(uAmbU+uKeyC*.35)*vF+vC2*uLit*1.3*smoothstep(6500.,1500.,vD);o=vec4(mix(c,uHor,1.-exp(-vD*uHaze*(vK>0.?.3:1.))),1.);}`;
 
   const P = { sky: program(SH.quadV, SH.skyF), box: program(boxV, boxF), depth: program(boxV, SH.HEAD + 'void main(){}'), car: program(carV, carF), vox: program(SH.voxV, SH.voxF), fall: program(SH.fallV, SH.fallF) };
   const ship = upload(CityBuild.airship());
@@ -109,7 +109,7 @@ void main(){
     const warm = clamp((now.temp - 2) / 26, 0, 1), light = Math.max(0.02, lum(ambU) * 1.25), hazeK = 0.000085 + now.fog * 0.00016 + now.rain * 0.00011 + now.snow * 0.00016 + gray * 0.00003;
     /* 카메라: 한 바퀴에 15분쯤 걸리는 큰 원을 그리며 떠 있습니다 */
     pointer.sx = mix(pointer.sx, pointer.x * W.mirror, 1 - Math.exp(-dt / 0.9)); pointer.sy = mix(pointer.sy, pointer.y, 1 - Math.exp(-dt / 0.9));
-    const a = T / 145, eye = [Math.sin(a) * 420 * (0.4 + 0.6 * wide) + pointer.sx * 26, W.alt + Math.sin(T * 0.07) * 9, 140 + Math.cos(a) * 260], yaw = pointer.sx * 0.02 - Math.sin(a) * 0.05 + (1 - wide) * 0.03, pit = -0.285 - pointer.sy * 0.012 + (1 - wide) * -0.03, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
+    const a = T / 145, eye = [Math.sin(a) * 420 * (0.4 + 0.6 * wide) + pointer.sx * 26, W.alt + Math.sin(T * 0.07) * 9, 140 + Math.cos(a) * 260], yaw = pointer.sx * 0.02 - Math.sin(a) * 0.05 + (1 - wide) * 0.03, pit = -0.2 - pointer.sy * 0.012 + (1 - wide) * -0.115, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
     const persp = (n, fr) => new Float32Array([W.mirror / (v.tan * v.asp), 0, 0, 0, 0, 1 / v.tan, 0, 0, 0, 0, -(fr + n) / (fr - n), -1, 0, 0, (-2 * fr * n) / (fr - n), 0]), V0 = look(eye, f, [0, 1, 0]), VP = mul(persp(25, 16000), V0), cam3 = new Float32Array([V0[0], V0[4], V0[8], V0[1], V0[5], V0[9], V0[2], V0[6], V0[10]]);
     const ext = 2100, C0 = [0, 100, -2300], kd = key[1] < 0.16 ? mul3([key[0], 0.16, key[2]], 1 / Math.hypot(key[0], 0.16, key[2])) : key, lv = look(add3(C0, mul3(kd, 3000)), mul3(kd, -1), Math.abs(kd[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0]), SM = mul(new Float32Array([1 / ext, 0, 0, 0, 0, 1 / ext, 0, 0, 0, 0, -1 / 3200, 0, 0, 0, -3000 / 3200, 1]), lv);
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);

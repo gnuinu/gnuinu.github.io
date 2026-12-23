@@ -102,10 +102,10 @@
   const world = { place: Sky.zonePlace(), ms: Date.now(), jump: null };
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   // wide: 1 이면 가로 화면, 0 이면 세로 화면
-  function solar(wide) {
+  function solar(wide, [high, up] = [-78, 42]) {
     const { lat, lon } = world.place, s = Sky.sun(world.ms, lat, lon), m = Sky.moon(world.ms, lat, lon);
     // 해가 낮을 때는 늘 바다 쪽에 오도록 보는 방향을 맞추고, 높을 때는 옆에서 비추게 합니다. 높이는 실제 그대로입니다.
-    const side = mix(1.5, 11, wide) * Math.sin(clamp(s.hour, -90, 90) * Math.PI / 180) + mix(1, 2, wide), az = mix(side, -78, step(9, 42, s.alt)) * Math.PI / 180, a = s.alt * Math.PI / 180;
+    const side = mix(1.5, 11, wide) * Math.sin(clamp(s.hour, -90, 90) * Math.PI / 180) + mix(1, 2, wide), az = mix(side, high, step(9, up, s.alt)) * Math.PI / 180, a = s.alt * Math.PI / 180;
     // 달은 화면 안에 들어오도록 높이를 눌러서 보여 줍니다.
     const ma = (m.alt < 7 ? m.alt : 7 + (m.alt - 7) * 0.13) * Math.PI / 180, mz = (mix(1, 9, wide) - (m.phase < 0.5 ? 14 * wide * (1 - m.light) : 0) + mix(3, 13, wide) * Math.sin(m.hour * Math.PI / 180)) * Math.PI / 180;
     const dir = (z, e) => [Math.sin(z) * Math.cos(e), Math.sin(e), -Math.cos(z) * Math.cos(e)];
@@ -176,7 +176,8 @@
       world, now, goal,
       setClock(fn, len = 5) { world.jump = { t: 0, len, from: world.ms }; clock = fn; if (len === 0) { world.jump = null; world.ms = fn(); } last = -1e6; },
       setWeather(w, quick) { for (const k in goal) if (Number.isFinite(w[k])) { goal[k] = w[k]; if (quick) now[k] = w[k]; } last = -1e6; },
-      advance(sec) { st.T += sec; }, still(dt = 0.0001) { cancelAnimationFrame(raf); st.intro = 1; st.T += dt; if (!world.jump) world.ms = clock(); frame(dt); }, info: () => ({ tier: st.tier, samples, ...scene.info() }),
+      advance(sec) { st.T += sec; }, still(dt = 0.0001) { cancelAnimationFrame(raf); st.intro = 1; st.T += dt; if (!world.jump) world.ms = clock(); frame(dt); }, // 지금 화면을 그림 파일로. 그린 직후에 읽어야 합니다.
+      photo: (type = 'image/jpeg', q = 0.94) => new Promise((done) => { const was = st.intro; st.intro = 1; frame(0.02); canvas.toBlob(done, type, q); st.intro = was; }), info: () => ({ tier: st.tier, samples, ...scene.info() }),
     };
     document.documentElement.classList.add('live');
   }

@@ -46,6 +46,19 @@
     ['Claude 무료 이용권', '/#beg', '클로드,쿠폰,깡통'],
   ].forEach(([title, href, words]) => fixed.push(item(title, href[0] === '#' ? '이 화면' : '알갱이 체험', href, '../favicon.svg', words)));
 
+  // 배경화면의 풍경들
+  [
+    ['서울', '../korea/#1u', 'seoul', '한국,한강,남산타워,북한산,롯데타워,야경'], ['부산 광안대교', '../korea/#1v', 'busan', '한국,광안리,해운대,마린시티,바다,야경'], ['성산일출봉', '../korea/#1s', 'seongsan', '한국,제주도,일출,분화구'], ['독도', '../korea/#1x', 'dokdo', '한국,울릉도,동해,섬'], ['한라산 백록담', '../korea/#1t', 'hallasan', '한국,제주도,분화구,산'], ['설악산 울산바위', '../korea/#1w', 'ulsan', '한국,강원도,속초,단풍,산'], ['보성 녹차밭', '../korea/#1z', 'boseong', '한국,전라남도,차밭,녹차'], ['순천만', '../korea/#1y', 'suncheon', '한국,전라남도,갈대,갯벌,습지'],
+    ['자연', '../land/', 'alps', '지금 자연'],
+    ['설산', '../land/#3k', 'alps', '자연,산,눈,호수'], ['협곡', '../land/#1t', 'canyon', '자연,그랜드캐니언,사막,강'], ['구름 봉우리', '../land/#3m', 'pillars', '자연,장가계,안개,산'],
+    ['외계', '../alien/', 'rings', '지금 외계'],
+    ['붉은 행성', '../alien/#1t', 'rings', '외계,토성,사막,화성'], ['떠 있는 산', '../alien/#5c', 'float', '외계,아바타,폭포,판도라'], ['꿈결 구름', '../alien/#3m', 'dream', '외계,분홍,고리,우주'],
+    ['바다', '../sea/', 'lighthouse', '지금 바다'],
+    ['등대섬', '../sea/#2t', 'lighthouse', '바다,섬,노을'], ['풍차섬', '../sea/#b8', 'windmill', '바다,섬,노을'],
+    ['미래 도시', '../city/', 'downtown', '지금 미래 도시'],
+    ['고층 지구', '../city/#e1', 'downtown', '미래 도시,빌딩,야경'], ['강변', '../city/#8f', 'riverside', '미래 도시,빌딩,야경'],
+  ].forEach(([title, href, img, words]) => fixed.push(item(title, '배경화면', href, `../wallpaper/img/${img}-day.webp`, `월페이퍼,풍경,${words}`)));
+
   const UNIT = { 만: 1e4, 억: 1e8 };
   function computed(text) {
     const out = [], t = text.replace(/[\s,]/g, ''), round = t.match(/^(?:로또)?(\d{1,5})(회차?)?$/), money = t.match(/^(\d{1,12}(?:\.\d+)?)(만|억)?(원)?$/);

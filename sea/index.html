@@ -43,7 +43,7 @@
 
 <div class="menu ui">
   <section id="panel" aria-label="둘러보기" hidden>
-    <nav aria-label="장면"><a href="./" aria-current="page">바다</a><a href="../city/">미래 도시</a><a href="../land/">자연</a><a href="../alien/">외계</a></nav>
+    <nav aria-label="장면"><a href="../korea/">한국</a><a href="../land/">자연</a><a href="../alien/">외계</a><a href="./" aria-current="page">바다</a><a href="../city/">미래 도시</a></nav>
     <fieldset id="times"><legend>시간</legend>
       <label><input type="radio" name="time" value="now" checked><span>지금</span></label>
       <label><input type="radio" name="time" value="dawn"><span>해돋이</span></label>
@@ -64,7 +64,11 @@
       <label class="keep"><input type="checkbox" id="keep"> 시계와 날씨 늘 보기</label>
       <label class="keep"><input type="checkbox" id="hourly"> 한 시간마다 새 풍경</label>
     </div>
-    <button type="button" id="share">이 풍경 주소 복사</button>
+    <div class="acts">
+      <button type="button" id="photo">이미지로 저장</button>
+      <button type="button" id="share">이 풍경 주소 복사</button>
+      <a href="../wallpaper/">배경화면 모두 보기</a>
+    </div>
     <button type="button" id="locate">내 위치에 맞추기</button>
     <p id="note">해와 달은 이 기기에서 계산합니다. 날씨는 약 10km 단위로 줄인 위치로 <a href="https://open-meteo.com/">Open-Meteo</a>에서 받습니다(<a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>).</p>
     <p>이 바다는 Claude Opus 5.6이 만들었습니다.</p>

@@ -11,7 +11,7 @@
     alien: [
       { id: 'float', label: '폭포가 쏟아지는 떠 있는 바위산과 거대한 행성', ground: 3, moonlit: 1, eye: 1080, pitch: -0.045, tall: 0, lake: 0, wood: [24, 2600, 0.46, 0.34], haze: 1.15, glow: 1, motes: [0.25, 0.95, 0.85],
         sky: { zen: [0.80, 1.02, 1.04], mid: [0.90, 1.06, 1.0], hor: [0.95, 1.04, 0.98] }, planet: (w) => ({ dir: [(w.h(1) > 0.5 ? -1 : 1) * (0.24 + 0.1 * w.h(31)), 0.25, -1], size: 0.23 + 0.05 * w.h(32), tint: w.h(33) > 0.5 ? [0.36, 0.60, 0.80] : [0.75, 0.55, 0.42] }),
-        isles: { count: 17, near: 1450, far: 11500, hero: 330, r: [95, 330], spread: 0.17, trees: 190, size: [17, 26], vines: 90, falls: true, shapes: [{ depth: 1.7, hill: 0.62 }, { depth: 1.15, hill: 0.40, lean: 0.3 }, { depth: 2.3, hill: 0.75, lean: -0.2 }, { depth: 0.85, hill: 0.34 }] }, birds: [7, 26, 230, [0.05, 0.10, 0.13]],
+        isles: { count: 17, near: 1450, far: 11500, hero: 330, r: [95, 330], spread: 0.17, trees: 150, size: [15, 30], crown: 0.46, vines: 130, falls: 3, shapes: [{ depth: 1.7, hill: 0.62 }, { depth: 1.15, hill: 0.40, lean: 0.3 }, { depth: 2.3, hill: 0.75, lean: -0.2 }, { depth: 0.85, hill: 0.34 }] }, birds: [7, 19, 230, [0.05, 0.10, 0.13]],
         cloud: { lo: 0, hi: 420, soft: 190, thr: 1.02, den: 0.0042, spread: 1.7, tint: [0.88, 0.93, 0.92] } },
       { id: 'rings', label: '고리 두른 행성이 뜬 붉은 사막과 떠 있는 바위', ground: 4, moonlit: 1, eye: 1150, pitch: -0.07, tall: 0, lake: -900, wood: [20, 0, 0.99, -1], haze: 1.25, glow: 1, motes: [1, 0.45, 0.15],
         sky: { zen: [1.55, 0.86, 0.72], mid: [1.45, 0.84, 0.62], hor: [1.22, 0.86, 0.62], key: [1.10, 0.92, 0.76], hue: [1.50, 0.93, 0.50], amount: 0.80 }, planet: (w) => ({ dir: [(w.h(1) > 0.5 ? -1 : 1) * 0.27, 0.27, -1], size: 0.13 + 0.03 * w.h(32), tint: [0.86, 0.68, 0.46], ring: true }),
@@ -19,7 +19,7 @@
         cloud: { lo: 40, hi: 330, soft: 150, thr: 1.42, den: 0.0022, spread: 2.0, tint: [1.0, 0.80, 0.66] } },
       { id: 'dream', label: '분홍 구름바다 위에 떠 있는 섬과 거대한 바위 고리', ground: 5, moonlit: 1, eye: 1120, pitch: -0.06, tall: 0, lake: -2000, wood: [20, 0, 0.99, -1], haze: 0.9, glow: 0.8, motes: [1, 0.7, 0.95],
         sky: { zen: [1.02, 0.86, 1.22], mid: [1.22, 0.92, 1.16], hor: [1.10, 0.92, 1.04] }, planet: (w) => ({ dir: [(w.h(1) > 0.5 ? -1 : 1) * 0.20, 0.13, -1], size: 0.25, tint: [0.92, 0.66, 0.80] }),
-        isles: { count: 15, near: 1550, far: 11000, hero: 300, r: [80, 300], spread: 0.14, trees: 170, size: [18, 26], vines: 40, falls: true, hoops: 2, shapes: [{ depth: 1.2, hill: 0.45 }, { depth: 1.8, hill: 0.5, lean: 0.3 }, { depth: 0.8, hill: 0.32 }] }, birds: [6, 24, 260, [0.5, 0.42, 0.52]],
+        isles: { count: 15, near: 1550, far: 11000, hero: 300, r: [80, 300], spread: 0.14, trees: 150, size: [15, 30], crown: 0.38, vines: 0, falls: 2, hoops: 2, shapes: [{ depth: 1.2, hill: 0.45 }, { depth: 1.8, hill: 0.5, lean: 0.3 }, { depth: 0.8, hill: 0.32 }] }, birds: [6, 18, 240, [0.5, 0.42, 0.52]],
         cloud: { lo: 60, hi: 540, soft: 300, thr: 0.86, den: 0.0060, spread: 1.5, tint: [0.84, 0.70, 0.82] } },
     ],
   };

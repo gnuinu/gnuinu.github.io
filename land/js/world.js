@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   if (!window.SeaEngine) return;
-  const { LandShaders: S, LandPlaces: PLACES, LandIsles: Isles } = window;
+  const { LandShaders: S, LandPlaces: PLACES, LandIsles: Isles, LandBuilds: Builds } = window;
   const E = window.SeaEngine, { canvas, gl, calm, clamp, mix, step, mix3, mul3, add3, mul, look, norm, cross, program, use, set, bind, texture, target, none, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, run } = E;
   const list = PLACES[document.body.dataset.world];
 
@@ -30,18 +30,24 @@
   })();
 
   /* ---- 땅 빚기 ---- */
-  let W = null, K = null, land = null, view = null, isles = null, mapU = null;
+  let W = null, K = null, land = null, view = null, isles = null, mapU = null, pose = null, shape = null;
   const asp = () => canvas.clientWidth / Math.max(1, canvas.clientHeight), tanOf = (a) => Math.tan((a > 1.2 ? 40 : mix(56, 40, clamp((a - 0.45) / 0.75, 0, 1))) * Math.PI / 360);
   function bake() {
     if (land) land.all.forEach((x) => x.free());
-    const a = clamp(asp(), 0.45, 3.6), k = tanOf(a) * a * 1.12 + 0.16, r0 = 420; mapU = [r0, Math.log(30000 / r0), k, 520];
+    const a = clamp(asp(), 0.45, 3.6), k = tanOf(a) * a * 1.12 + 0.16, [r0, far, zo] = K.map || [420, 30000, 520]; mapU = [r0, Math.log(far / r0), k, zo];
     const raw = sheet(N, N, deep ? gl.RGBA32F : gl.RGBA16F, gl.NEAREST, deep ? gl.FLOAT : gl.HALF_FLOAT), H = sheet(N, N, deep ? gl.RGBA32F : gl.RGBA16F, gl.NEAREST, deep ? gl.FLOAT : gl.HALF_FLOAT), low = sheet(N / 2, N / 2, gl.RGBA16F, gl.LINEAR), nrm = sheet(N, N, gl.RGBA16F, gl.LINEAR, gl.HALF_FLOAT, true), sha = sheet(N / 2, N / 2, gl.RGBA16F, gl.LINEAR);
-    plain(); const u = { uMap: mapU, uSeed: W.at, uShape: W.shape, uLake: K.lake, uKind: K.ground, uWood: K.wood };
-    into(raw); use(quad('height', S.heightF)); set(u); tri();
-    into(H); use(quad('cover', S.coverF)); bind(0, raw.t); set({ ...u, uH: 0 }); tri();
+    plain(); const u = { uMap: mapU, uSeed: W.at, uShape: W.shape, uLake: K.lake, uKind: K.ground, uWood: K.wood, ...shape };
+    into(raw); use(K.views ? quad('heightK', S.placeF) : quad('height', S.heightF)); set(u); tri();
+    into(H); use(K.views ? quad('coverK', S.coverK) : quad('cover', S.coverF)); bind(0, raw.t); set({ ...u, uH: 0 }); tri();
     into(low); use(quad('copy', S.copyF)); bind(0, H.t); set({ uA: 0 }); tri();
     into(nrm); use(quad('normal', S.normalF)); bind(0, H.t); bind(1, low.t); set({ ...u, uH: 0, uLow: 1 }); tri(); bind(0, nrm.t); gl.generateMipmap(gl.TEXTURE_2D);
     raw.free(); land = { H, low, nrm, sha, all: [H, low, nrm, sha], lit: null, k };
+  }
+  // 이미 빚은 땅에서 한 점의 높이를 읽습니다 (장소 좌표)
+  function ground(x, z) {
+    const [c, s, dist] = pose.p, a = x - pose.c[0], b = z - pose.c[1], X = c * a + s * b, Z = -s * a + c * b - dist, r = mapU[3] - Z, u = X / (2 * mapU[2] * r) + 0.5, v = Math.log(r / mapU[0]) / mapU[1], o = new Float32Array(4);
+    if (u <= 0 || u >= 1 || v <= 0 || v >= 1) return 0;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, land.H.f); gl.readPixels(Math.floor(u * N), Math.floor(v * N), 1, 1, gl.RGBA, gl.FLOAT, o); return o[0];
   }
   const grids = {};
   function grid(z) {
@@ -55,7 +61,12 @@
   function open(seed) {
     K = list[(seed % 64) % list.length]; const h = (n) => { const s = Math.sin((seed % 99991) * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); };
     W = { at: [Math.floor(h(1) * 9000), Math.floor(h(2) * 9000)], shape: [h(3) * 6.28, h(4) * 6.28, h(5), h(6)], mirror: 1, seed, h, dusk: mix3([0.94, 0.95, 1.08], [1.08, 0.98, 0.92], h(7)), aurora: h(8) < 0.4 ? 0.6 + h(9) * 0.6 : 0, label: K.label, kind: K.id, leaf: h(10) };
+    // 실제 장소는 땅이 늘 같고, 보는 자리와 계절만 달라집니다
+    pose = shape = null; W.warm = null;
+    if (K.views) { const pick = K.views[Math.floor(h(11) * K.views.length)], back = pick.dist && canvas.clientWidth < canvas.clientHeight * 0.8 ? 1.6 : 1, low = K.base || 0, // 세로 화면에서는 물러나서 다 담습니다
+        o = { ...pick, dist: pick.dist * back, eye: low + (pick.eye - low) * back }, g = o.ang * Math.PI / 180, c = o.c || [0, 0]; W.at = K.at; W.warm = K.warm[0] + K.warm[1] * h(12); W.aurora = 0; pose = { ...o, p: [Math.cos(g), Math.sin(g), o.dist, g], c }; shape = { uPose: pose.p, uCenter: c, uHill: [...(K.hills || []).flat(), ...Array(56).fill(0)].slice(0, 56) }; }
     bake(); if (isles) { isles.free(); isles = null; } if (K.isles && Isles) isles = Isles.open(K, W, { need, tex3, bind3, phone });
+    if (K.builds && Builds) isles = Builds.open(K, W, { need, phone, pose, tan: land.k, ground });
     if (view) view.fresh = true; return W;
   }
 
@@ -76,16 +87,16 @@
     resize(st.tier); if (!view) return;
     const v = view, q = TIER[st.tier], T = st.T, ease = 1 - Math.exp(-dt / 1.6); for (const k in goal) now[k] = mix(now[k], goal[k], ease);
     windT += dt * (5 + now.wind * 2.2); v.frame++;
-    const wide = clamp((v.asp - 0.45) / 0.75, 0, 1), s = solar(wide), L = grade(s, W.dusk), { sunC, sunCol, ambD, gray, night, moonUp, lum, open: clear, key, lampOn } = L, sk = K.sky || {}, shine = 1 + night * (K.moonlit || 0) * 0.9, tint = (c, t) => { const l = lum(c), k = sk.hue && t !== sk.key && t !== sk.glow ? sk.amount * (1 - night * 0.5) : 0; return (t ? c.map((x, i) => x * t[i]) : c).map((x, i) => (k ? mix(x, l * sk.hue[i], k) : x) * (t ? mix(1, shine, 0.35) : 1)); };
-    const zen = tint(L.zen, sk.zen), mid = tint(L.mid, sk.mid), hor = tint(L.hor, sk.hor), glow = tint(L.glow, sk.glow), fogC = tint(L.fogC, sk.hor), keyC = tint(L.keyC, sk.key), ambU = tint(L.ambU, sk.mid), warm = clamp((now.temp - 2) / 24, 0, 1);
+    const wide = clamp((v.asp - 0.45) / 0.75, 0, 1), s = solar(wide, K.views && [-124, 27]), L = grade(s, W.dusk), { sunC, sunCol, ambD, gray, night, moonUp, lum, open: clear, key, lampOn } = L, sk = K.sky || {}, shine = 1 + night * (K.moonlit || 0) * 0.9, tint = (c, t) => { const l = lum(c), k = sk.hue && t !== sk.key && t !== sk.glow ? sk.amount * (1 - night * 0.5) : 0; return (t ? c.map((x, i) => x * t[i]) : c).map((x, i) => (k ? mix(x, l * sk.hue[i], k) : x) * (t ? mix(1, shine, 0.35) : 1)); };
+    const zen = tint(L.zen, sk.zen), mid = tint(L.mid, sk.mid), hor = tint(L.hor, sk.hor), glow = tint(L.glow, sk.glow), fogC = tint(L.fogC, sk.hor), keyC = tint(L.keyC, sk.key), ambU = tint(L.ambU, sk.mid), warm = W.warm === null ? clamp((now.temp - 2) / 24, 0, 1) : W.warm;
 
     /* 카메라: 아주 천천히 옆으로 흐릅니다 */
     pointer.sx = mix(pointer.sx, pointer.x, 1 - Math.exp(-dt / 0.9)); pointer.sy = mix(pointer.sy, pointer.y, 1 - Math.exp(-dt / 0.9));
-    const a = T / 150, sway = 0.45 + 0.55 * wide, eye = [Math.sin(a) * 130 * sway + pointer.sx * 14, K.eye + Math.sin(T * 0.045) * 14, Math.cos(a * 0.7) * 60 - 60], yaw = -Math.sin(a) * 0.028 + pointer.sx * 0.012, pit = K.pitch + (1 - wide) * (K.tall || 0) - pointer.sy * 0.008, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
-    const nz = 30, fz = 42000, V0 = look(eye, f, [0, 1, 0]), VP = mul(new Float32Array([1 / (v.tan * v.asp), 0, 0, 0, 0, 1 / v.tan, 0, 0, 0, 0, -(fz + nz) / (fz - nz), -1, 0, 0, (-2 * fz * nz) / (fz - nz), 0]), V0), cam3 = new Float32Array([V0[0], V0[4], V0[8], V0[1], V0[5], V0[9], V0[2], V0[6], V0[10]]);
+    const a = T / 150, sway = (0.45 + 0.55 * wide) * (K.sway || 1), top = pose ? pose.eye : K.eye, eye = [Math.sin(a) * 130 * sway + pointer.sx * 14, top + Math.sin(T * 0.045) * 14 * (K.sway || 1), (Math.cos(a * 0.7) * 60 - 60) * (K.sway || 1)], yaw = -Math.sin(a) * 0.028 + pointer.sx * 0.012, pit = (pose ? pose.pitch : K.pitch) + (1 - wide) * (K.tall || 0) - pointer.sy * 0.008, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
+    const nz = K.near || 30, fz = 42000, V0 = look(eye, f, [0, 1, 0]), VP = mul(new Float32Array([1 / (v.tan * v.asp), 0, 0, 0, 0, 1 / v.tan, 0, 0, 0, 0, -(fz + nz) / (fz - nz), -1, 0, 0, (-2 * fz * nz) / (fz - nz), 0]), V0), cam3 = new Float32Array([V0[0], V0[4], V0[8], V0[1], V0[5], V0[9], V0[2], V0[6], V0[10]]);
 
     /* 모든 셰이더가 함께 쓰는 값 */
-    const base = { uMap: mapU, uSeed: W.at, uShape: W.shape, uLake: K.lake, uKind: K.ground, uT: T % 7200, uEye: eye, uKey: key, uKeyC: mul3(keyC, (K.sunny || 1.65) * shine), uAmbU: mul3(mix3(ambU, Array(3).fill(lum(ambU)), gray * 0.8), 0.78 * shine), uAmbD: mul3(ambD, 0.7 * shine),
+    const base = { uMap: mapU, uSeed: W.at, uShape: W.shape, uLake: K.lake, uKind: K.ground, ...shape, uT: T % 7200, uEye: eye, uKey: key, uKeyC: mul3(keyC, (K.sunny || 1.65) * shine), uAmbU: mul3(mix3(ambU, Array(3).fill(lum(ambU)), gray * 0.8), 0.78 * shine), uAmbD: mul3(ambD, 0.7 * shine),
       uZen: zen, uMid: mid, uHor: hor, uGlow: mul3(glow, clear * 0.8 + 0.2), uSun: s.sun, uSunC: sunCol.some((x) => x > 0) ? sunCol : sunC, uMoon: s.moon, uMoonC: L.moonC, uMoonV: s.mshow, uFogC: fogC, uCover: now.cover, uNight: night, uAur: W.aurora * night * (1 - now.cover * 0.8) * (1 - now.fog),
       uHaze: 0.000052 * (K.haze || 1) * (1 + now.fog * 2.6 + now.rain * 1.7 + now.snow * 2.2 + gray * 0.5), uAir: 1, uAirC: mix3([1, 1, 1], [0.86, 0.95, 1.1], clear * (1 - night)), uSnow: clamp(now.snow * 1.1 + step(3, -7, now.temp) * 0.6, 0, 1), uWarm: warm, uWet: now.rain, uLit: Math.max(night, step(4, -4, s.alt)) * (K.glow || 0), uWind: now.wind, uLeaf: K.leaf ? step(0.62, 0.7, W.leaf) : 0, uIsles: isles ? 1 : 0, uFrost: step(-3, -10, now.temp) };
 
@@ -99,9 +110,10 @@
     use(quad('sky', S.skyF)); set({ ...all, uCam: cam3, uTan: [v.tan * v.asp, v.tan], uPhase: s.mphase, uFlip: world.place.lat < 0 ? -1 : 1, uStars: night * (1 - step(0.25, 0.85, now.cover)) * (1 - moonUp * 0.35) * (1 - now.fog), uDrift: windT * 0.5, uHigh: W.shape[2], uPlanet: pl ? [...norm(pl.dir), pl.size] : [0, 1, 0, 0], uTintP: pl ? pl.tint : [1, 1, 1], uRing: pl && pl.ring ? 1 : 0 }); tri();
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     if (isles) { isles.draw(all, VP, eye); maps(); }
-    const g = grid(q.z); if (K.ground < 5) { use(need('land', S.landV, S.landF)); set({ ...all, uVP: VP }); gl.uniform3i(P.land.u.uGrid.at, g.n, g.n, g.z); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLE_STRIP, g.count, gl.UNSIGNED_INT, 0); }
+    const g = grid(q.z); if (K.ground !== 5) { const key3 = K.views ? 'landK' : 'land'; use(need(key3, S.landV, S[K.views ? 'landK' : 'landF'])); set({ ...all, uVP: VP }); gl.uniform3i(P[key3].u.uGrid.at, g.n, g.n, g.z); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLE_STRIP, g.count, gl.UNSIGNED_INT, 0); }
     /* 새들 */
-    if (K.birds && night < 0.75 && now.rain < 0.4 && now.snow < 0.4) { const [n, span, R, fea] = K.birds; use(need('bird', S.birdV, S.birdF)); gl.bindVertexArray(none); [0, 1].forEach((i) => { set({ ...all, uVP: VP, uT: T % 7200 + i * 300, uSpan: span, uR: R * (1 + i * 0.7), uFeather: fea, uC: [(i ? -1 : 1) * (W.h(20) > 0.5 ? 1 : -1) * R * 1.5 * (0.4 + 0.6 * wide), K.eye - 60 + i * 130, -R * (4.4 + i * 5)] }); gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, n - i * 2); }); }
+    if (K.birds && night < 0.75 && now.rain < 0.4 && now.snow < 0.4) { const [n, span, R, fea] = K.birds; use(need('bird', S.birdV, S.birdF)); gl.bindVertexArray(none); [0, 1].forEach((i) => { set({ ...all, uVP: VP, uT: T % 7200 + i * 300, uSpan: span, uR: R * (1 + i * 0.7), uFeather: fea, uC: K.isles ? [(W.h(41) > 0.5 ? -1 : 1) * R * (0.5 + 0.8 * wide), top - 30 + i * 480, -R * (3.1 + i * 6)] : [(i ? -1 : 1) * (W.h(20) > 0.5 ? 1 : -1) * R * 1.5 * (0.4 + 0.6 * wide), top - 60 * Math.min(1, R / 170) + i * R * 0.6, -R * (4.4 + i * 5)] }); // 떠 있는 섬에서는 섬을 피해 납니다
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, n - i * 2); }); }
     if (isles) isles.veil(all, VP, eye, T);
     plain(); if (v.msaa) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, v.msaa.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, v.scene.f); gl.blitFramebuffer(0, 0, v.w, v.h, 0, 0, v.w, v.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
 

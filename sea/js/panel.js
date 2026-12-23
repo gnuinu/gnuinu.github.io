@@ -76,7 +76,9 @@
   $('skies').addEventListener('change', () => { write('sky', pick('sky') === 'now' ? null : pick('sky')); applySky(); });
   const keep = $('keep'); keep.checked = read('keep') === '1'; body.classList.toggle('keep', keep.checked);
   keep.addEventListener('change', () => { write('keep', keep.checked ? '1' : null); body.classList.toggle('keep', keep.checked); });
-  [['time', 'times'], ['sky', 'skies']].forEach(([k]) => { const el = read(k) && document.querySelector(`input[name=${k}][value="${CSS.escape(read(k))}"]`); if (el) el.checked = true; });
+  // 주소에 시간이나 날씨가 있으면(?time=night) 저장된 값보다 먼저 씁니다. 이때는 저장하지 않습니다.
+  const asked = new URLSearchParams(location.search), first = (k) => asked.get(k) || read(k);
+  [['time', 'times'], ['sky', 'skies']].forEach(([k]) => { const el = first(k) && document.querySelector(`input[name=${k}][value="${CSS.escape(first(k))}"]`); if (el) el.checked = true; });
 
   /* 풍경: 열 때마다 새로 정하고, 주소 끝의 값이 있으면 그 풍경을 엽니다 */
   const fromHash = () => { const m = /^#([0-9a-z]{1,6})$/.exec(location.hash); return m ? parseInt(m[1], 36) : 0; };
@@ -92,6 +94,14 @@
   }
   addEventListener('hashchange', () => { if (fromHash()) change(fromHash()); });
   share.addEventListener('click', async () => { const url = `${location.origin}${location.pathname}#${seed.toString(36)}`; try { await navigator.clipboard.writeText(url); share.textContent = '주소를 복사했습니다'; } catch { location.hash = seed.toString(36); share.textContent = '주소창의 주소를 복사해 주세요'; } });
+  // 그림으로 저장: 휴대폰은 공유 창(사진에 저장), 컴퓨터는 파일로 내려받습니다.
+  const photo = $('photo');
+  photo.addEventListener('click', async () => {
+    const say = (t) => { photo.textContent = t; setTimeout(() => { photo.textContent = '이미지로 저장'; }, 2600); }, d = new Date(), two = (n) => String(n).padStart(2, '0');
+    const blob = await Sea.photo(), file = new File([blob], `gnuinu-${location.pathname.split('/')[1]}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.jpg`, { type: 'image/jpeg' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); say('저장했습니다');
+  });
   const hourly = $('hourly'); hourly.checked = read('hourly') === '1'; hourly.addEventListener('change', () => { write('hourly', hourly.checked ? '1' : null); born = Date.now(); });
   setInterval(() => { if (hourly.checked && !document.hidden && Date.now() - born > 36e5) change(roll()); }, 20000);
 

@@ -47,11 +47,13 @@
     for (let a = 0; a < A; a++) for (let b = 0; b < B; b++) { const i = a * (B + 1) + b, j = i + B + 1; idx.push(i, j, i + 1, i + 1, j, j + 1); }
     return finishMesh(pos, new Uint32Array(idx), () => 0.85);
   }
-  // 우산처럼 넓게 퍼진 나무 (높이 1 안팎)
-  function tree(U = 10, V = 6) {
-    const pos = [], idx = [], sh = [], blob = (cx, cy, cz, r, flat, s) => { const b = pos.length / 3; for (let v = 0; v <= V; v++) for (let u = 0; u <= U; u++) { const t = ((u % U) / U) * Math.PI * 2, f = (v / V) * Math.PI, k = 1 + 0.26 * noise(Math.cos(t) * 1.6 + s, Math.cos(f) * 1.6, Math.sin(t) * 1.6 + s), y = Math.cos(f); pos.push(cx + Math.cos(t) * Math.sin(f) * r * k, cy + y * r * flat * k * (y < 0 ? 0.5 : 1), cz + Math.sin(t) * Math.sin(f) * r * k); sh.push(y > 0 ? 0.75 + 0.25 * y : 0.45 + 0.2 * y); } for (let v = 0; v < V; v++) for (let u = 0; u < U; u++) { const i = b + v * (U + 1) + u, j = i + U + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); } };
-    const b = 0; for (let k = 0; k < 2; k++) for (let u = 0; u < 5; u++) { const t = (u / 5) * Math.PI * 2; pos.push(Math.cos(t) * (k ? 0.03 : 0.065), k ? 0.8 : -0.12, Math.sin(t) * (k ? 0.03 : 0.065)); sh.push(0.04); } for (let u = 0; u < 5; u++) idx.push(b + u, b + 5 + u, b + ((u + 1) % 5), b + ((u + 1) % 5), b + 5 + u, b + 5 + ((u + 1) % 5));
-    blob(0, 0.86, 0, 0.44, 0.42, 1); blob(0.34, 0.70, 0.1, 0.27, 0.45, 5); blob(-0.28, 0.66, -0.2, 0.29, 0.45, 9); blob(-0.06, 0.62, 0.34, 0.24, 0.45, 14);
+  // 가지마다 잎 뭉치가 달린 나무 (높이 1 안팎). wide 는 넓게 퍼진 정도, n 은 잎 뭉치 수
+  function tree(wide, n, U = 9, V = 6) {
+    const pos = [], idx = [], sh = [];
+    const limb = (a, b, ra, rb, bend) => { const s = pos.length / 3; for (let k = 0; k < 4; k++) { const t = k / 3, r = mix(ra, rb, t), w = Math.sin(t * Math.PI) * bend; for (let u = 0; u < 5; u++) { const q = (u / 5) * Math.PI * 2; pos.push(mix(a[0], b[0], t) + w + Math.cos(q) * r, mix(a[1], b[1], t), mix(a[2], b[2], t) - w * 0.6 + Math.sin(q) * r); sh.push(0.04); } } for (let k = 0; k < 3; k++) for (let u = 0; u < 5; u++) { const i = s + k * 5 + u, j = s + k * 5 + ((u + 1) % 5); idx.push(i, i + 5, j, j, i + 5, j + 5); } };
+    const puff = (cx, cy, cz, r, o) => { const b = pos.length / 3; for (let v = 0; v <= V; v++) for (let u = 0; u <= U; u++) { const t = ((u % U) / U) * Math.PI * 2, f = (v / V) * Math.PI, x = Math.cos(t) * Math.sin(f), y = Math.cos(f), z = Math.sin(t) * Math.sin(f), k = 1 + 0.34 * noise(x * 1.7 + o, y * 1.7, z * 1.7 + o) + 0.2 * noise(x * 4 + o, y * 4, z * 4); pos.push(cx + x * r * k, cy + y * r * 0.78 * k, cz + z * r * k); sh.push(clamp(0.5 + 0.28 * y + (cy - 0.72) * 0.75 + Math.hypot(cx, cz) * 0.15, 0.2, 1)); } for (let v = 0; v < V; v++) for (let u = 0; u < U; u++) { const i = b + v * (U + 1) + u, j = i + U + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); } };
+    const fork = [0.05, 0.40, -0.03]; limb([0, -0.14, 0], fork, 0.052, 0.032, 0.035);
+    for (let k = 0; k < n; k++) { const t = k * 2.39996 + 0.4, q = Math.sqrt((k + 0.35) / n), R = q * wide * (0.85 + 0.3 * hash(k, 3, 7)), c = [Math.cos(t) * R + 0.03, 0.88 - q * q * (0.30 + 0.12 * hash(k, 5, 1)) + (hash(k, 9, 2) - 0.5) * 0.08, Math.sin(t) * R]; puff(...c, (0.245 - q * 0.075) * (0.85 + 0.35 * hash(k, 1, 4)) * (n < 8 ? 1.35 : 1), k * 5.3); if (k % 2) limb(fork, [c[0] * 0.9, c[1] - 0.05, c[2] * 0.9], 0.024, 0.010, 0.02); }
     return finishMesh(new Float32Array(pos), new Uint32Array(idx), (i) => sh[i]);
   }
   function crystal() {
@@ -64,12 +66,12 @@
   const withSpots = (m, spots) => { const v = vaoOf(m); v.buf(gl.ARRAY_BUFFER, new Float32Array(spots.flat())); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 24, 0); gl.vertexAttribDivisor(2, 1); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 24, 16); gl.vertexAttribDivisor(3, 1); gl.bindVertexArray(null); v.n = spots.length; return v; };
 
   function open(K, W, { need, phone }) {
-    const cfg = K.isles, h = (n) => W.h(40 + n), fine = phone ? 0.6 : 1, treeM = cfg.gems ? crystal() : tree(), treeS = cfg.gems ? treeM : tree(6, 3), kinds = cfg.shapes.map((s, i) => {
+    const cfg = K.isles, h = (n) => W.h(40 + n), fine = phone ? 0.6 : 1, tall = canvas.clientWidth < canvas.clientHeight * 0.8 ? 0.86 : 1, treeM = cfg.gems ? crystal() : tree(cfg.crown, phone ? 11 : 15, phone ? 8 : 10, phone ? 5 : 7), treeS = cfg.gems ? treeM : tree(cfg.crown, 6, 6, 4), kinds = cfg.shapes.map((s, i) => {
       const m = rock((W.seed % 5000) + i * 31 + 1, { ...s, fine }), spots = [], vines = []; let g = (W.seed % 9973) + i * 77;
       const rnd = () => { g = (Math.imul(g, 48271) + 11) & 0x7fffffff; return g / 0x7fffffff; };
-      for (let k = 0; k < 900 && spots.length < cfg.trees * (phone ? 0.5 : 1); k++) { const r = Math.floor(Math.sqrt(rnd()) * m.RT * 0.97), a = Math.floor(rnd() * m.A), p = m.at(r, a); if (m.flat(r, a) > 0.62 && noise(p[0] * 3 + i, 2, p[2] * 3) > -0.25) spots.push([...p, cfg.size[0] + rnd() * rnd() * cfg.size[1], rnd(), rnd()]); }
-      if (cfg.vines) for (let k = 0; k < cfg.vines; k++) { const a = Math.floor(rnd() * m.A), r = m.RT + Math.floor(rnd() * rnd() * m.RB * 0.55), p = m.at(r, a); vines.push([...p, 30 + rnd() * rnd() * 130, rnd(), rnd()]); }
-      const v = vaoOf(m), far = vaoOf(rock((W.seed % 5000) + i * 31 + 1, { ...s, fine: fine * 0.42 })); gl.bindVertexArray(null); return { body: v, bodyFar: far, woodFar: spots.length ? withSpots(treeS, spots) : null, wood: spots.length ? withSpots(treeM, spots) : null, vine: vines.length ? withSpots(null, vines) : null, rim: Array.from({ length: 3 }, () => m.at(m.RT - 1, Math.floor(rnd() * m.A))) };
+      for (let k = 0; k < 900 && spots.length < cfg.trees * (phone ? 0.7 : 1); k++) { const r = Math.floor(Math.sqrt(rnd()) * m.RT * 0.97), a = Math.floor(rnd() * m.A), p = m.at(r, a); if (m.flat(r, a) > 0.62 && noise(p[0] * 3 + i, 2, p[2] * 3) > -0.25) spots.push([...p, (cfg.size[0] + rnd() * rnd() * cfg.size[1]) * tall, rnd(), rnd()]); }
+      if (cfg.vines) for (let k = 0; k < cfg.vines; k++) { const a = Math.floor(rnd() * m.A), r = m.RT + Math.floor(rnd() * rnd() * m.RB * 0.22), p = m.at(r, a), L = 18 + rnd() * rnd() * 90; for (let j = 0; j < 3; j++) vines.push([...m.at(r, a + (j * (phone ? 1 : 2))), L * (0.55 + rnd() * 0.6), rnd(), rnd()]); }
+      const v = vaoOf(m), far = vaoOf(rock((W.seed % 5000) + i * 31 + 1, { ...s, fine: fine * 0.42 })); gl.bindVertexArray(null); return { body: v, bodyFar: far, woodFar: spots.length ? withSpots(treeS, spots) : null, wood: spots.length ? withSpots(treeM, spots) : null, vine: vines.length ? withSpots(null, vines) : null, rim: Array.from({ length: 40 }, (_, k) => { const a = Math.floor((k / 40) * m.A); return [...m.at(m.RT, a), ...m.at(Math.round(m.RT * 0.93), a)]; }) };
     });
     const ring = cfg.hoops ? vaoOf(hoop(W.seed % 700)) : null; gl.bindVertexArray(null);
     /* 자리 잡기: 가까운 주인공 하나, 나머지는 멀어질수록 많이 */
@@ -78,13 +80,16 @@
       const hero = i === 0, t = i / (n - 1), dist = hero ? cfg.near : mix(cfg.near * 1.35, cfg.far, Math.pow(t, 1.25) * 0.9 + 0.1 * h(i * 5 + 2)), R = (hero ? cfg.hero : mix(cfg.r[0], cfg.r[1], Math.pow(h(i * 5 + 3), 1.6))) * (1 + dist / cfg.far * 0.9) * (asp < 0.8 ? 0.68 : 1);
       let u = hero ? 0.46 * side : (((i * 0.618034 + h(9)) % 1) * 2 - 1) * 1.05; if (!hero && Math.sign(u) === side && dist < cfg.near * 2.2 && Math.abs(u) > 0.1) u = -u;
       const y = K.eye + (hero ? -20 : (h(i * 5 + 4) - 0.36) * dist * cfg.spread + (dist * 0.02)) - R * 0.1;
-      list.push({ k: kinds[(i * 2 + Math.floor(h(11) * 4)) % kinds.length], x: u * half * dist, y, z: -dist, s: R, ry: h(i * 5 + 5) * 6.28, ph: h(i * 5 + 6) * 6.28, off: [i * 311, i * 97, i * 173], falls: cfg.falls && (hero || h(i * 7 + 8) > 0.45) ? (hero ? 2 : 1) : 0 });
+      list.push({ k: kinds[(i * 2 + Math.floor(h(11) * 4)) % kinds.length], x: u * half * dist, y, z: -dist, s: R, ry: h(i * 5 + 5) * 6.28, ph: h(i * 5 + 6) * 6.28, off: [i * 311, i * 97, i * 173]});
     }
+    /* 폭포는 크게 보이는 섬 몇 곳에만. 화면 가운데 쪽 옆 가장자리에서 허공으로 떨어집니다 */
+    const lip = (o) => { const m = place(0, 0, 0, o.ry, 1, 0, 0), d = [o.x > 0 ? -0.9 : 0.9, 0.44]; let best = null, top = -9; o.k.rim.forEach((p) => { const x = m[0] * p[0] + m[8] * p[2], z = m[2] * p[0] + m[10] * p[2], q = (x * d[0] + z * d[1]) / (Math.hypot(x, z) || 1) - p[4] * 0.8; if (q > top) { top = q; best = p; } }); return best; };
+    const falls = cfg.falls ? [list[0], ...list.slice(1).filter((o) => Math.abs(o.x) < -o.z * half * 0.85).sort((a, b) => b.s / -b.z - a.s / -a.z).filter((o, i) => i % 3 === 0).slice(0, cfg.falls - 1)].map((o) => ({ i: list.indexOf(o), p: lip(o) })).sort((a, b) => b.i - a.i) : [];
     const hoops = ring ? Array.from({ length: cfg.hoops }, (_, i) => ({ x: (i ? -0.55 : 0.12) * -side * half * (4200 + i * 3600), y: K.eye + 260 + i * 330, z: -4200 - i * 3600, s: 900 + i * 240, ry: (0.25 + h(70 + i) * 0.7) * (i ? -1 : 1), rz: h(72 + i) * 6 })) : [];
     let mats = [], lit = null, SM = null, age = 0;
     const pose = (T) => { mats = list.map((o) => place(o.x, o.y + Math.sin(T * 0.06 + o.ph) * (6 + o.s * 0.02), o.z, o.ry + Math.sin(T * 0.008 + o.ph) * 0.05, o.s, Math.sin(T * 0.05 + o.ph) * 0.012, Math.cos(T * 0.043 + o.ph) * 0.012)); };
     const bodies = (coarse, VP, far) => { list.forEach((o, i) => { if (far && -o.z > far) return; set({ uVP: VP, uM: mats[i], uAt: [...o.off, o.s] }); const b = coarse || -o.z > cfg.near * 2 ? o.k.bodyFar : o.k.body; gl.bindVertexArray(b.vao); gl.drawElements(gl.TRIANGLES, b.count, gl.UNSIGNED_INT, 0); }); hoops.forEach((o) => { set({ uVP: VP, uM: place(o.x, o.y, o.z, o.ry, o.s, 0, o.rz + 0), uAt: [900, 400, 0, o.s] }); gl.bindVertexArray(ring.vao); gl.drawElements(gl.TRIANGLES, ring.count, gl.UNSIGNED_INT, 0); }); };
-    const spots = (k, far, instanced) => list.forEach((o, i) => { const v = o.k[k === 'wood' && -o.z > cfg.near * 1.7 ? 'woodFar' : k]; if (!v || -o.z > far) return; set({ uM: mats[i] }); gl.bindVertexArray(v.vao); instanced(v); });
+    const spots = (k, far, instanced) => list.forEach((o, i) => { const v = o.k[k === 'wood' && -o.z > cfg.near * 1.7 ? 'woodFar' : k]; if (!v || -o.z > far) return; set({ uM: mats[i], uBig: cfg.gems ? 1 : clamp(o.s / 190, 0.45, 1) }); gl.bindVertexArray(v.vao); instanced(v); });
     return {
       shadow(base, key) {
         pose(base.uT); if (lit && age++ < 10 && Math.hypot(...lit.map((x, i) => x - key[i])) < 0.004) return { uSM: SM }; lit = key.slice(); age = 0; const kd = key[1] < 0.1 ? [key[0], 0.1, key[2]] : key, ext = 3000, C = [0, 700, -2700], lv = look(add3(C, mul3(kd, 5000)), mul3(kd, -1), Math.abs(kd[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0]); SM = mul(new Float32Array([1 / ext, 0, 0, 0, 0, 1 / ext, 0, 0, 0, 0, -1 / 5000, 0, 0, 0, -1, 1]), lv);
@@ -100,11 +105,8 @@
       veil(all, VP, eye) {
         if (!cfg.falls) return; gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); use(need('falls', S.fallsV, S.fallsF)); set({ ...all, uVP: VP }); gl.bindVertexArray(null);
         gl.bindVertexArray(window.SeaEngine.none);
-        for (let i = list.length - 1; i >= 0; i--) { const o = list[i], m = mats[i]; for (let k = 0; k < o.falls; k++) {
-          // 보는 쪽 가장자리에서 떨어지게 고릅니다
-          const c = o.k.rim.map((p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]]).sort((a, b) => b[2] - a[2])[k], d = [c[0] - m[12], 0, c[2] - m[14]], l = Math.hypot(...d) || 1;
-          set({ uTop: [c[0] - d[0] * 0.02, c[1] - 1, c[2] - d[2] * 0.02], uOut: mul3(d, 1 / l), uSize: [o.s * (0.05 + 0.035 * ((i + k) % 3)), o.s * (2.1 + ((i * 7 + k * 3) % 5) * 0.3)] }); gl.drawArrays(gl.TRIANGLES, 0, 120);
-        } }
+        for (const { i, p } of falls) { const o = list[i], m = mats[i], c = [0, 1, 2].map((k) => m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]), q = [0, 1, 2].map((k) => m[k] * p[3] + m[4 + k] * p[4] + m[8 + k] * p[5] + m[12 + k]), d = [c[0] - q[0], 0, c[2] - q[2]], l = Math.hypot(...d) || 1;
+          set({ uTop: [q[0], q[1] + o.s * 0.004, q[2]], uOut: [d[0] / l, l, d[2] / l], uDrop: q[1] - c[1], uSize: [o.s * (0.055 + 0.012 * (i % 3)), o.s * (2.0 + (i % 4) * 0.25)] }); gl.drawArrays(gl.TRIANGLES, 0, 120); }
         gl.disable(gl.BLEND); gl.depthMask(true);
       },
       free() { kinds.forEach((k) => { k.body.free(); k.bodyFar.free(); k.wood && k.wood.free(); k.woodFar && k.woodFar.free(); k.vine && k.vine.free(); }); ring && ring.free(); },

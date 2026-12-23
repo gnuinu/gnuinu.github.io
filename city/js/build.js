@@ -12,7 +12,7 @@
     { wall: ['#dfe8e0', '#c2d2c6', '#a3b9ab', '#f0f3ec', '#8aa395'], glass: '#4f8c86', a: '#ffd27a', b: '#7ff0c4' },
     { wall: ['#e6d8d3', '#cdb5ae', '#b18f8a', '#f1e8e3', '#977774'], glass: '#7a7f9e', a: '#ffc27a', b: '#c9a2ff' },
   ];
-  const LANDMARKS = { elevator: '하늘로 이어진 우주 엘리베이터', rings: '고리를 두른 첨탑', terrace: '숲을 품은 계단 도시', twins: '구름다리로 이어진 쌍둥이 탑' };
+  const LANDMARKS = { elevator: '하늘로 이어진 우주 엘리베이터', rings: '전망대를 얹은 첨탑', terrace: '숲을 품은 계단 도시', twins: '구름다리로 이어진 쌍둥이 탑' };
 
   function plan(seed) {
     const r = rng(seed), pick = (a) => a[Math.floor(r() * a.length)], range = (a, b) => a + (b - a) * r();
@@ -82,7 +82,7 @@
       const d0 = fbm(ix * 0.11 + w.sx, iz * 0.11 + w.sz), hub = w.hubs.reduce((m, [a, b, q]) => Math.max(m, Math.exp(-(((x - a) ** 2 + (z - b) ** 2) / (q * q)))), 0), bank = w.river.on && Math.abs(x - riverAt(z)) < w.river.w + 95;
       if (r() < w.green + (bank ? 0.55 : 0) || d0 < 0.36) { park(r, x, z, far); continue; }
       box(x, 0, z, LOT + 4, 4, LOT + 4, walls[3], K.PLAIN, A, r());
-      const d = hub * 0.95 + Math.max(0, d0 - 0.45) * 1.1, H = 50 + d * d * 460 * (0.55 + r() * 0.75);
+      const d = hub * 0.95 + Math.max(0, d0 - 0.45) * 1.1, H0 = 50 + d * d * 460 * (0.55 + r() * 0.75), H = H0 < 260 ? H0 : 260 + 270 * (1 - Math.exp((260 - H0) / 420)); // 폭이 60 안쪽이라 너무 가늘어지지 않게 누릅니다
       if (d < 0.16 + r() * 0.12) low(r, x, z, d, far); else tower(r, x, z, H, far);
     }
     // 고가 도로: 여섯 블록마다 한 줄
@@ -90,13 +90,19 @@
     for (let k = 1; k < 19; k++) { const z = -k * 6 * CELL; box(0, 46, z, (reach - z * slope) * 2, 4, 15, walls[2], K.DECK, B, hash(k, 9)); }
 
     // 상징물
-    const r = rng(seed + 77), ring = (y, R, t, h, col, kind, glow) => { for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283; box(mx + Math.cos(a) * R, y, mz + Math.sin(a) * R, t, h, t, col, kind, glow, 0.5); } };
+    const r = rng(seed + 77);
     if (w.landmark === 'elevator') {
-      for (let i = 0; i < 9; i++) round(mx, i * 46, mz, 150 * Math.pow(1 - i / 9.6, 0.8), 46, i % 3 === 2 ? glass : walls[0], i % 3 === 2 ? K.GLASS : K.BAND, A, 0.3); for (let i = 1; i < 9; i += 2) round(mx, i * 46, mz, 150 * Math.pow(1 - i / 9.6, 0.8) + 6, 5, A, K.GLOW, A);
-      box(mx, 400, mz, 17, 9000, 17, walls[0], K.PLAIN); [[-11, 0], [11, 0], [0, 11]].forEach(([a, b]) => box(mx + a, 400, mz + b, 4, 9000, 4, B, K.DECK, B, 1)); ring(760, 95, 14, 10, walls[3], K.PLAIN, B); ring(772, 95, 9, 3, B, K.GLOW, B);
+      // 네 날개가 돌아가며 한 단씩 물러나 가운데 첨탑으로 모입니다
+      const T = walls[0], S = walls[3], wing = (d, L, y, W) => { const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][d]; return (h, col, kind, glow, over = 0) => box(mx + a * L / 2, y, mz + b * L / 2, a ? L + over : W + over, h, b ? L + over : W + over, col, kind, glow, 0.35); };
+      [[210, 12], [180, 12]].forEach(([s, h], i) => { box(mx, i * 12, mz, s, h, s, S, K.BAND, A, 0.4); box(mx, i * 12 + h, mz, s - 4, 1.5, s - 4, leafs[i], K.LEAF); }); for (let k = 0; k < 60; k++) { const a = r() * 6.283, q = 74 + r() * 26; tree(r, mx + Math.cos(a) * q, mz + Math.sin(a) * q, q > 88 ? 13 : 25, 7 + r() * 6); }
+      [92, 72, 53].forEach((L, k) => { for (let d = 0; d < 4; d++) { const h = 90 + (k * 4 + d) * 28, W = 34 + k * 5; wing(d, L, 24, W)(h, glass, K.GLASS, B); wing(d, L, 24, W + 1.6)(0.1, T, K.PLAIN, A); wing(d, L, 24 + h, W)(5, T, K.PLAIN, A, 2); wing(d, L - 6, 29 + h, W - 6)(1.5, leafs[k], K.LEAF, A); for (let y = 90 + d * 14; y < h; y += 118) wing(d, L, 24 + y, W)(6, S, K.BAND, A, 1.6); } });
+      let y = 24; [[52, 420], [40, 70], [30, 46]].forEach(([s, h], i) => { box(mx, y, mz, s, h, s, i === 1 ? T : glass, i === 1 ? K.WIN : K.GLASS, B, 0.4); y += h; box(mx, y, mz, s + 3, 5, s + 3, T, K.PLAIN); y += 5; });
+      // 꼭대기 승강장과 하늘로 이어진 줄. 승강기는 아래 cars 에서 오르내립니다
+      [[30, 10], [44, 12], [50, 14], [42, 8]].forEach(([R, h], i) => { round(mx, y, mz, R, h, i === 2 ? glass : i % 2 ? S : T, i === 2 ? K.GLASS : K.BAND, A, 0.6); y += h; }); round(mx, y - 21, mz, 52, 3, A, K.GLOW, A); round(mx, y, mz, 32, 2, leafs[0], K.LEAF, A);
+      box(mx, y, mz, 8, 9000, 8, S, K.PLAIN); [-27, 27].forEach((o) => { box(mx + o, y, mz, 5, 9000, 5, B, K.DECK, B, 1); box(mx + o, y, mz, 13, 16, 13, T, K.PLAIN); });
     } else if (w.landmark === 'rings') {
       for (let i = 0; i < 12; i++) round(mx, i * 80, mz, 62 * Math.pow(1 - i / 12.6, 0.75) + 5, 80, i % 4 === 3 ? glass : walls[0], i % 4 === 3 ? K.GLASS : K.WIN, B, 0.4); box(mx, 960, mz, 5, 170, 5, walls[1], K.PLAIN);
-      [[330, 170], [560, 130], [760, 88]].forEach(([y, R]) => { ring(y, R, 19, 16, walls[3], K.BAND, A); ring(y + 16, R, 10, 4, A, K.GLOW, A); for (let i = 0; i < 4; i++) { const a = i * 1.5708; box(mx + Math.cos(a) * R / 2, y + 4, mz + Math.sin(a) * R / 2, Math.abs(Math.cos(a)) * R + 6, 6, Math.abs(Math.sin(a)) * R + 6, walls[1], K.PLAIN); } });
+      [[430, 78], [640, 58], [800, 38]].forEach(([y, R]) => { [0.62, 0.86, 1, 0.94, 0.7].forEach((k, i) => round(mx, y + i * 13, mz, R * k, 13, i === 2 ? glass : walls[i % 2 ? 3 : 0], i === 2 ? K.GLASS : K.BAND, A, 0.5)); round(mx, y + 25, mz, R + 2, 3, A, K.GLOW, A); round(mx, y + 65, mz, R * 0.6, 2, leafs[0], K.LEAF, A); });
     } else if (w.landmark === 'terrace') {
       for (let i = 0; i < 14; i++) { const s = 620 * (1 - i / 15); box(mx, i * 38, mz, s, 34, s, i % 2 ? walls[0] : walls[3], i % 2 ? K.BAND : K.WIN, A, 0.35); box(mx, i * 38 + 34, mz, s + 5, 4, s + 5, leafs[i % 3], K.LEAF); for (let k = 0; k < 46 - i * 2; k++) { const e = Math.floor(r() * 4), u = (r() - 0.5) * s, v = s / 2 - 8; tree(r, mx + (e < 2 ? u : e === 2 ? v : -v), mz + (e === 0 ? v : e === 1 ? -v : u), i * 38 + 37, 9 + r() * 8); } }
       box(mx, 532, mz, 34, 120, 34, glass, K.GLASS, B, 0.9); box(mx, 652, mz, 40, 6, 40, B, K.GLOW, B);
@@ -109,6 +115,7 @@
     const cars = [], rc = rng(seed + 5), lane = (dir, at, y, count, sp) => { for (let i = 0; i < count; i++) cars.push(at + (rc() - 0.5) * 9, y + (rc() - 0.5) * 12, rc() * 9000, sp * (0.85 + rc() * 0.3), dir, rc()); };
     for (let k = -9; k <= 9; k++) if (k) { const x = k * 3 * CELL; lane(0, x - 9, 170 + (hash(k, 1) * 5 | 0) * 34, 24, 26); lane(0, x + 9, 170 + (hash(k, 2) * 5 | 0) * 34, 24, -26); }
     for (let k = 3; k < 22; k++) { const z = -k * 4 * CELL; lane(1, z - 9, 150 + (hash(k, 5) * 6 | 0) * 34, 16, 28); lane(1, z + 9, 150 + (hash(k, 6) * 6 | 0) * 34, 16, -28); }
+    if (w.landmark === 'elevator') for (const o of [-27, 27]) for (let i = 0; i < 12; i++) for (const part of [0, 1]) cars.push(mx + o, mz, i * 300 + (o > 0 ? 130 : 0), o > 0 ? 64 : -64, 2, part); // 한 줄은 올라가고 한 줄은 내려옵니다
     return { world: w, boxes: f.slice(0, n * 6), looks: c.slice(0, n * 8), n, close, cars: new Float32Array(cars) };
   }
 
