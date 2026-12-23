@@ -156,23 +156,26 @@
   }
 
   /* ---- 시간 흐름 ---- */
-  // scene: { tiers, open(seed) -> 세계, render(dt, state), info() }
+  // scene: { tiers, open(seed) -> 세계, render(dt, state), info(), swift }
+  // swift: 빠르게 달리는 장면. PC 에서는 모니터 속도에 맞춰 그리고(60Hz 60장, 75Hz 75장, 120Hz 60장), 자주 밀리면 절반으로 낮췄다가 30초쯤 뒤 다시 올려 봅니다(세 번까지).
   // 30장이면 잔잔한 움직임에 충분하고, 하루 종일 띄워 두어도 전기를 덜 씁니다.
   function run(scene) {
     const st = { T: 0, intro: 0, tier: matchMedia('(pointer: coarse)').matches ? 1 : 0, W: null };
-    let busy = false, last = -1e6, raf = 0, slow = 0, count = 0, next = null, clock = () => Date.now();
+    let busy = false, last = -1e6, raf = 0, slow = 0, count = 0, late = 0, low = 1e3, bad = 0, wait = 0, falls = 0, every = scene.swift && !coarse ? 10.7 : 31, next = null, clock = () => Date.now();
     const frame = (dt) => { st.intro = clamp(st.intro + (next ? -dt / 0.7 : dt / 1.8), 0, 1); scene.render(dt, st); };
     function tick(t) {
       raf = requestAnimationFrame(tick);
-      const gap = t - last; if (gap < (calm.matches ? 10000 : 31)) return;
+      const gap = t - last; if (gap < (calm.matches ? 10000 : every)) return;
       last = t; const dt = Math.min(gap / 1000, 0.1);
       if (world.jump) { const j = world.jump; j.t = Math.min(1, j.t + dt / j.len); const e = j.t * j.t * (3 - 2 * j.t); world.ms = mix(j.from, clock(), e); if (j.t >= 1) world.jump = null; } else world.ms = clock();
       if (next && (st.intro === 0 || calm.matches)) { st.W = scene.open(st.seed = next.seed); next.done(st.W); next = null; }
       if (!calm.matches) st.T += dt; frame(calm.matches ? 10 : dt);
       // 버거운 기기에서는 조금씩 가볍게
-      if (gap < 400) { slow += gap; if (++count === 90) { if (slow / count > 47 && st.tier < scene.tiers - 1) st.tier++; slow = count = 0; } } else slow = count = 0;
+      if (every < 20) { if (gap < 400) { low = Math.min(low, gap); if (gap > low * 1.6) late++; if (++count === 90) { bad = late > 15 ? bad + 1 : 0; late = count = 0; if (bad > 1) { every = 24; bad = 0; wait = 900 << falls++; } } } }
+      else if (wait && falls < 4 && !--wait) { every = 10.7; slow = count = 0; }
+      else if (gap < 400) { slow += gap; if (++count === 90) { if (slow / count > 47 && st.tier < scene.tiers - 1) st.tier++; slow = count = 0; } } else slow = count = 0;
     }
-    const play = () => { cancelAnimationFrame(raf); if (!document.hidden && st.W && !busy) { slow = count = 0; last = -1e6; raf = requestAnimationFrame(tick); } };
+    const play = () => { cancelAnimationFrame(raf); if (!document.hidden && st.W && !busy) { slow = count = late = 0; last = -1e6; raf = requestAnimationFrame(tick); } };
     document.addEventListener('visibilitychange', play);
     new ResizeObserver(() => { if (calm.matches && st.W && !busy) frame(0); }).observe(canvas);
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; } });
@@ -200,7 +203,7 @@
       setClock(fn, len = 5) { world.jump = { t: 0, len, from: world.ms }; clock = fn; if (len === 0) { world.jump = null; world.ms = fn(); } last = -1e6; },
       setWeather(w, quick) { for (const k in goal) if (Number.isFinite(w[k])) { goal[k] = w[k]; if (quick) now[k] = w[k]; } last = -1e6; },
       advance(sec) { st.T += sec; }, still(dt = 0.0001) { cancelAnimationFrame(raf); st.intro = 1; st.T += dt; if (!world.jump) world.ms = clock(); frame(dt); }, // 지금 화면을 그림 파일로. 그린 직후에 읽어야 합니다.
-      photo: (type = 'image/jpeg', q = 0.94) => new Promise((done) => { const was = st.intro; st.intro = 1; frame(0.02); canvas.toBlob(done, type, q); st.intro = was; }), large, info: () => ({ tier: st.tier, samples, ...scene.info() }),
+      photo: (type = 'image/jpeg', q = 0.94) => new Promise((done) => { const was = st.intro; st.intro = 1; frame(0.02); canvas.toBlob(done, type, q); st.intro = was; }), large, info: () => ({ tier: st.tier, every, samples, ...scene.info() }),
     };
     document.documentElement.classList.add('live');
   }

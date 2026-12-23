@@ -273,7 +273,7 @@
     gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, v.main.f); gl.viewport(0, 0, w, h); bind(0, v.flat.t); bind(1, v.flat.z); bind(2, noise); use(prog('post', quadV, SH.postF)); set({ uA: 0, uDep: 1, uNoise: 2, uVP: cam.vp, uCam: cam.cam, uTan: cam.tan, uEye: cam.eye, uShift: mul3(carF, calm.matches ? 0 : W.v / 72), uCarP: carP, uCarF: carF, uGrade: W.P.grade, uNF: cam.nf, uFirst: first, uGlass: first ? now.rain : 0, uT: T, uAsp: asp, uWipe: T * 3.1, uTaps: calm.matches || tier > 2 ? 0 : tier > 1 ? 5 : 9, uTheme: W.t }); tri();
     finish({ ...v, msaa: null }, L.night, mix(0.10, 0.34, Math.max(L.night, lit * 0.6)), st.intro);
   }
-  run({ tiers: 4, open, render, info: () => ({ theme: W.P.id, s: Math.round(((W.S % LAP) + LAP) % LAP), v: W.v, size: view && [view.w, view.h] }) });
+  run({ tiers: 4, swift: true, open, render, info: () => ({ theme: W.P.id, s: Math.round(((W.S % LAP) + LAP) % LAP), v: W.v, size: view && [view.w, view.h] }) });
   /* 시점: 차 뒤(3인칭)와 운전석(1인칭). 단추, 둘러보기, V 키로 바꿉니다 */
   const seats = document.getElementById('seats'), swap = (k, keep = true) => { seat = k; if (keep) store.set('cam', k ? 'cabin' : 'chase'); if (seats) seats.querySelector(`input[value=${k ? 'cabin' : 'chase'}]`).checked = true; if (calm.matches && W) window.Sea.setWeather({}); };
   swap(seat, false); if (seats) seats.addEventListener('change', (e) => swap(e.target.value === 'cabin' ? 1 : 0)); const seatB = document.getElementById('seat'); if (seatB) seatB.addEventListener('click', () => swap(seat ? 0 : 1)); addEventListener('keydown', (e) => { if ((e.key === 'v' || e.key === 'V' || e.key === 'ㅍ') && !e.metaKey && !e.ctrlKey && !e.altKey) swap(seat ? 0 : 1); });
