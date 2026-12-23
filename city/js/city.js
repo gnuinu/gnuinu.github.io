@@ -75,7 +75,7 @@ void main(){
   bool away=iB.x<.5,lift=iB.x>1.5;float L=9000.,m=mod(iA.z+iA.w*uT2,L);vec3 c=away?vec3(iA.x,iA.y,-m+300.):vec3(m-L*.5,iA.y,iA.x);if(lift)c=vec3(iA.x,570.+mod(iA.z+iA.w*uT2,3600.),iA.y);
   float d=length(c-uEye),g=max(1.,d/2600.);vec3 s=(away?vec3(4.4,3.2,12.):vec3(12.,3.2,4.4))*g;if(lift)s=iB.y<.5?vec3(24.,50.,24.):vec3(32.,13.,32.);
   vec3 p=f==0?vec3(q.x,.5,q.y):f==1?vec3(q.x,q.y,.5):vec3(uEye.x>c.x?.5:-.5,q.y,q.x);
-  float head=away?(iA.w>0.?0.:1.):step(0.,(away?0.:p.x)*sign(iA.w));vC2=mix(vec3(1.,.28,.16),vec3(1.,.92,.78),head);vF=f==0?1.:f==1?.8:.7;vK=lift?(iB.y<.5?.45:1.):0.;if(lift)vC2=iA.w>0.?vec3(1.,.44,.12):vec3(.10,.46,.95);vD=d;gl_Position=uVP*vec4(c+p*s,1.);
+  float head=away?(iA.w>0.?0.:1.):step(0.,(away?0.:p.x)*sign(iA.w));vC2=mix(vec3(1.,.28,.16),vec3(1.,.92,.78),head);vF=f==0?1.:f==1?.8:.7;vK=lift?1.:0.;if(lift)vC2=iB.y<.5?vec3(.94,.96,1.):vec3(.20,.23,.28);vD=d;gl_Position=uVP*vec4(c+p*s,1.);
 }`;
   const carF = SH.HEAD + `in vec3 vC2;in float vF;flat in float vD,vK;uniform float uLit;uniform vec3 uAmbU,uKeyC,uHor;uniform float uHaze;out vec4 o;void main(){vec3 c=mix(vec3(.75,.78,.82),vC2,vK)*(uAmbU+uKeyC*.35)*vF+vC2*uLit*1.3*smoothstep(6500.,1500.,vD);o=vec4(mix(c,uHor,1.-exp(-vD*uHaze*(vK>0.?.3:1.))),1.);}`;
 

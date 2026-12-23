@@ -99,7 +99,7 @@
       let y = 24; [[52, 420], [40, 70], [30, 46]].forEach(([s, h], i) => { box(mx, y, mz, s, h, s, i === 1 ? T : glass, i === 1 ? K.WIN : K.GLASS, B, 0.4); y += h; box(mx, y, mz, s + 3, 5, s + 3, T, K.PLAIN); y += 5; });
       // 꼭대기 승강장과 하늘로 이어진 줄. 승강기는 아래 cars 에서 오르내립니다
       [[30, 10], [44, 12], [50, 14], [42, 8]].forEach(([R, h], i) => { round(mx, y, mz, R, h, i === 2 ? glass : i % 2 ? S : T, i === 2 ? K.GLASS : K.BAND, A, 0.6); y += h; }); round(mx, y - 21, mz, 52, 3, A, K.GLOW, A); round(mx, y, mz, 32, 2, leafs[0], K.LEAF, A);
-      box(mx, y, mz, 8, 9000, 8, S, K.PLAIN); [-27, 27].forEach((o) => { box(mx + o, y, mz, 5, 9000, 5, B, K.DECK, B, 1); box(mx + o, y, mz, 13, 16, 13, T, K.PLAIN); });
+      box(mx, y, mz, 8, 9000, 8, S, K.PLAIN); [-27, 27].forEach((o) => { box(mx + o, y, mz, 5, 9000, 5, S, K.DECK, [226, 232, 240], 1); box(mx + o, y, mz, 13, 16, 13, T, K.PLAIN); });
     } else if (w.landmark === 'rings') {
       for (let i = 0; i < 12; i++) round(mx, i * 80, mz, 62 * Math.pow(1 - i / 12.6, 0.75) + 5, 80, i % 4 === 3 ? glass : walls[0], i % 4 === 3 ? K.GLASS : K.WIN, B, 0.4); box(mx, 960, mz, 5, 170, 5, walls[1], K.PLAIN);
       [[430, 78], [640, 58], [800, 38]].forEach(([y, R]) => { [0.62, 0.86, 1, 0.94, 0.7].forEach((k, i) => round(mx, y + i * 13, mz, R * k, 13, i === 2 ? glass : walls[i % 2 ? 3 : 0], i === 2 ? K.GLASS : K.BAND, A, 0.5)); round(mx, y + 25, mz, R + 2, 3, A, K.GLOW, A); round(mx, y + 65, mz, R * 0.6, 2, leafs[0], K.LEAF, A); });
