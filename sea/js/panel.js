@@ -1,17 +1,17 @@
 (() => {
   'use strict';
-  const { Sea, SeaSky: Sky } = window;
+  const { Sea, SeaSky: Sky, Lang } = window, { t } = Lang;
   if (!Sea) return;
   const $ = (id) => document.getElementById(id), body = document.body, noun = body.dataset.noun, object = noun + ((noun.charCodeAt(noun.length - 1) - 0xac00) % 28 ? '을' : '를');
   const read = (k) => { try { return localStorage.getItem(`gnuinu:sea:${k}`); } catch { return null; } };
   const write = (k, v) => { try { v === null ? localStorage.removeItem(`gnuinu:sea:${k}`) : localStorage.setItem(`gnuinu:sea:${k}`, v); } catch {} };
   const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
-  const hm = (ms) => new Date(ms).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  const hm = (ms) => new Date(ms).toLocaleTimeString(Lang.locale(), { hour: 'numeric', minute: '2-digit' });
   const pick = (name) => document.querySelector(`input[name=${name}]:checked`).value;
   let live = null, failed = false, exact = false;
   // 단추의 그림을 상태(그리는 중, 끝남)에 맞춰 바꾸고, 결과는 한 줄로 알립니다.
   let hush = 0;
-  const say = (t, ms = 2800) => { $('said').textContent = t; clearTimeout(hush); if (t && ms) hush = setTimeout(() => { $('said').textContent = ''; }, ms); };
+  const say = (ko, ms = 2800) => { $('said').textContent = t(ko); clearTimeout(hush); if (ko && ms) hush = setTimeout(() => { $('said').textContent = ''; }, ms); };
   function mark(b, on) {
     const use = b.querySelector('use'), old = b.dataset.icon || (b.dataset.icon = use.getAttribute('href')); clearTimeout(b.timer);
     if (on) b.dataset.on = on; else delete b.dataset.on;
@@ -48,12 +48,22 @@
   /* 글자 */
   function show() {
     const time = pick('time'), sky = pick('sky'), name = { dawn: '해돋이', day: '한낮', dusk: '노을', night: '밤', fast: '빠른 하루' }[time];
-    $('clock').textContent = new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+    $('clock').textContent = hm(Date.now());
+    if (Lang.en) return english(time, sky, name);
     const weather = sky !== 'now' ? `${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} ${noun}` : live ? `${live.name}, ${Math.round(live.temp)}도` : failed ? `날씨를 받지 못해 맑은 ${object} 보여 드립니다` : '날씨를 확인하는 중입니다';
     $('state').textContent = name ? `${name}, ${weather}` : weather;
     const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = Date.now();
     const sun = !up.exact || !down.exact ? '' : n < up.ms ? `해돋이 ${hm(up.ms)}` : n < down.ms ? `해넘이 ${hm(down.ms)}` : `오늘 해는 ${hm(down.ms)}에 졌습니다`;
     const zone = Sky.zoneName(); $('where').textContent = [exact ? '내 위치 기준' : zone ? `${zone} 시간대 기준` : '', sun].filter(Boolean).join(', ');
+  }
+
+  function english(time, sky, name) {
+    const small = (s) => s[0].toLowerCase() + s.slice(1), deg = live && (Lang.us ? `${Math.round(live.temp * 1.8 + 32)}°F` : `${Math.round(live.temp)}°C`);
+    const weather = sky !== 'now' ? { clear: 'Clear skies', partly: 'Some clouds', rain: 'Rain', snow: 'Snow', fog: 'Fog' }[sky] : live ? `${t(live.name)}, ${deg}` : failed ? 'No weather data, showing clear skies' : t('날씨를 확인하는 중입니다');
+    $('state').textContent = name ? `${t(name)}, ${small(weather)}` : weather;
+    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = Date.now();
+    const sun = !up.exact || !down.exact ? '' : n < up.ms ? `sunrise ${hm(up.ms)}` : n < down.ms ? `sunset ${hm(down.ms)}` : `the sun set at ${hm(down.ms)}`;
+    const line = [exact ? 'Your location' : Sky.zoneName(Lang.locale()), sun].filter(Boolean).join(', '); $('where').textContent = line && line[0].toUpperCase() + line.slice(1);
   }
 
   /* 위치 */
@@ -73,12 +83,13 @@
   let lock = null;
   const awake = async () => { try { if (isFull() && !document.hidden) lock = lock && !lock.released ? lock : await navigator.wakeLock.request('screen'); else if (lock) { await lock.release(); lock = null; } } catch {} };
   const toggle = () => { const r = isFull() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (root.requestFullscreen || root.webkitRequestFullscreen).call(root); if (r && r.catch) r.catch(() => {}); };
+  const fullName = () => { full.textContent = t(isFull() ? '전체 화면 끝내기' : '전체 화면'); };
   full.addEventListener('click', toggle);
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach((n) => document.addEventListener(n, () => { full.textContent = isFull() ? '전체 화면 끝내기' : '전체 화면'; if (isFull()) open(false); awake(); wake(); }));
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach((n) => document.addEventListener(n, () => { fullName(); if (isFull()) open(false); awake(); wake(); }));
 
   /* 둘러보기 */
   const more = $('more'), panel = $('panel');
-  function open(on) { panel.hidden = !on; more.setAttribute('aria-expanded', on); more.textContent = on ? '닫기' : '둘러보기'; body.classList.toggle('open', on); wake(); }
+  function open(on) { panel.hidden = !on; more.setAttribute('aria-expanded', on); more.textContent = t(on ? '닫기' : '둘러보기'); body.classList.toggle('open', on); wake(); }
   more.addEventListener('click', () => open(panel.hidden));
   $('view').addEventListener('click', () => { if (!panel.hidden) open(false); });
   $('times').addEventListener('change', () => { write('time', pick('time') === 'now' ? null : pick('time')); applyTime(); });
@@ -92,8 +103,8 @@
   /* 풍경: 열 때마다 새로 정하고, 주소 끝의 값이 있으면 그 풍경을 엽니다 */
   const fromHash = () => { const m = /^#([0-9a-z]{1,6})$/.exec(location.hash); return m ? parseInt(m[1], 36) : 0; };
   const kinds = $('kinds'), sorts = Sea.kinds || [], roll = () => { const r = 1 + Math.floor(Math.random() * 2176782335 * 0.99), k = kinds ? sorts.indexOf(pick('kind')) : -1; return sorts.length ? r - (r % 64) + 64 + (k < 0 ? r % sorts.length : k) : r; }, view = $('view'), again = $('again'), share = $('share');
-  let seed = 0, born = Date.now(), busy = false, next = 0;
-  const fresh = [], named = (w) => { view.setAttribute('aria-label', w.label); fresh.forEach((f) => f()); };
+  let world = null, seed = 0, born = Date.now(), busy = false, next = 0;
+  const fresh = [], named = (w) => { world = w; view.setAttribute('aria-label', t(w.label)); view.removeAttribute('ko-aria-label'); fresh.forEach((f) => f()); };
   async function change(s) { if (busy) { next = s; return; } busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; if (next) { const n = next; next = 0; change(n); } }
   again.addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname); change(roll()); });
   // 고른 풍경은 다음에 열 때도 이어집니다.
@@ -136,6 +147,7 @@
   ['pointerdown', 'keydown', 'focusin'].forEach((n) => addEventListener(n, wake));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { open(false); more.focus(); } });
 
+  addEventListener('langchange', () => { say(''); show(); fullName(); more.textContent = t(panel.hidden ? '둘러보기' : '닫기'); if (world) { view.setAttribute('aria-label', t(world.label)); view.removeAttribute('ko-aria-label'); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); if (Date.now() - checked > 9e5) refresh(); show(); } });
   let checked = Date.now(), dayKey = midnight();
   function refresh() { checked = Date.now(); loadWeather(); }

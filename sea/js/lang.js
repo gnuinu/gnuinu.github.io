@@ -1,0 +1,67 @@
+// 배경화면의 언어. 화면의 한국어 문구를 열쇠로 영어를 찾아 바꿉니다. 문구를 고치면 여기의 왼쪽도 같이 고칩니다.
+// <head> 맨 앞에서 바로 실행해서, 글자가 그려지기 전에 바꿉니다. 자리마다 다른 영어가 필요하면 data-en 을 씁니다.
+(() => {
+  'use strict';
+  const EN = {
+    // 제목
+    'gnuinu: 지금 한국': 'gnuinu: Korea now', 'gnuinu: 지금 자연': 'gnuinu: Nature now', 'gnuinu: 지금 외계': 'gnuinu: Alien worlds now', 'gnuinu: 지금 바다': 'gnuinu: The sea now', 'gnuinu: 지금 미래 도시': 'gnuinu: Future city now', 'gnuinu 배경화면': 'gnuinu wallpapers',
+    '지금 한국': 'Korea now', '지금 자연': 'Nature now', '지금 외계': 'Alien worlds now', '지금 바다': 'The sea now', '지금 미래 도시': 'Future city now',
+    // 장면과 장소
+    '한국': 'Korea', '자연': 'Nature', '외계': 'Alien', '바다': 'Sea', '미래 도시': 'Future city',
+    '모두': 'All', '성산일출봉': 'Seongsan Ilchulbong', '백록담': 'Hallasan', '서울': 'Seoul', '부산': 'Busan', '울산바위': 'Ulsanbawi', '독도': 'Dokdo', '순천만': 'Suncheon Bay', '보성 녹차밭': 'Boseong tea fields',
+    '부산 광안대교': 'Gwangan Bridge, Busan', '한라산 백록담': 'Hallasan crater lake', '설악산 울산바위': 'Ulsanbawi, Seoraksan',
+    '설산': 'Snowy peaks', '협곡': 'Canyon', '구름 봉우리': 'Cloud peaks', '떠 있는 산': 'Floating mountains', '붉은 행성': 'Red planet', '꿈결 구름': 'Dream clouds',
+    '등대섬': 'Lighthouse island', '풍차섬': 'Windmill island', '고층 지구': 'Downtown', '강변': 'Riverside',
+    // 둘러보기
+    '둘러보기': 'Explore', '닫기': 'Close', '새 풍경': 'New view', '전체 화면': 'Full screen', '전체 화면 끝내기': 'Exit full screen',
+    '장면': 'Scene', '풍경': 'Place', '시간': 'Time', '날씨': 'Weather', '지금': 'Now', '해돋이': 'Sunrise', '한낮': 'Midday', '노을': 'Sunset', '밤': 'Night', '빠르게': 'Fast', '빠른 하루': 'Time-lapse',
+    '실시간': 'Live', '맑음': 'Clear', '구름': 'Cloudy', '비': 'Rain', '눈': 'Snow', '안개': 'Fog', '구름 조금': 'Partly cloudy', '흐림': 'Overcast', '이슬비': 'Drizzle', '천둥 비': 'Thunderstorm',
+    '저장': 'Save', '4K 저장': 'Save 4K', '공유': 'Share', '내 위치': 'Location', '모두 보기': 'Gallery',
+    '이미지로 저장': 'Save as image', '4K 이미지로 저장': 'Save as 4K image', '이 풍경 공유': 'Share this view', '내 위치의 해와 날씨에 맞추기': 'Location: match the sun and weather where I am', '배경화면 모두 보기': 'Gallery: see all wallpapers',
+    '시계와 날씨 늘 보기': 'Keep clock and weather on', '한 시간마다 새 풍경': 'New view every hour', 'gnuinu 홈으로': 'gnuinu home',
+    '날씨는 약 10km 단위로 줄인 위치로': 'Weather for a location rounded to about 10 km, from', '에서 받습니다(': ' (', '). Claude Opus 5.6 제작': '). Made by Claude Opus 5.6',
+    // 알림
+    '날씨를 확인하는 중입니다': 'Checking the weather', '풍경을 불러오는 중입니다.': 'Loading the view', '바다를 불러오는 중입니다.': 'Loading the sea', '도시를 불러오는 중입니다.': 'Loading the city',
+    '내 위치에 맞췄습니다': 'Matched to your location', '브라우저 설정에서 위치를 허용해 주세요': 'Allow location in your browser settings', '위치를 찾지 못했습니다': "Couldn't find your location",
+    '주소를 복사했습니다': 'Link copied', '주소창의 주소를 복사해 주세요': 'Copy the link from the address bar', '저장하지 못했습니다': "Couldn't save the image", '다 그렸습니다. 한 번 더 누르면 저장합니다': 'Ready. Tap once more to save', '저장했습니다': 'Saved',
+    // 화면 설명
+    '하늘에서 내려다본 한국': 'Korea seen from the sky', '높은 곳에서 바라본 산과 골짜기': 'Mountains and valleys from high above', '떠 있는 바위산과 거대한 행성': 'Floating mountains and a giant planet', '등대가 있는 작은 섬과 돛단배가 보이는 잔잔한 바다': 'A calm sea with a small lighthouse island and a sailboat', '높은 곳에서 내려다본 미래 도시': 'A future city from high above',
+    '하늘에서 본 제주 성산일출봉': 'Seongsan Ilchulbong on Jeju, seen from the sky', '하늘에서 본 한라산 백록담': 'The crater lake of Hallasan, seen from the sky', '하늘에서 본 서울 한강과 남산': 'The Han River and Namsan in Seoul, seen from the sky', '하늘에서 본 부산 광안대교와 마린시티': 'Gwangan Bridge and Marine City in Busan, seen from the sky', '하늘에서 본 설악산 울산바위': 'Ulsanbawi in Seoraksan, seen from the sky', '하늘에서 본 동해의 독도': 'Dokdo in the East Sea, seen from the sky', '하늘에서 본 순천만의 갈대밭과 물길': 'Reed beds and channels of Suncheon Bay, seen from the sky', '하늘에서 본 보성 녹차밭': 'The tea fields of Boseong, seen from the sky',
+    '높은 곳에서 내려다본 눈 덮인 산맥과 호수': 'Snowy mountains and lakes from high above', '높은 곳에서 내려다본 붉은 협곡과 강': 'A red canyon and its river from high above', '구름바다 위로 솟은 돌기둥 봉우리들': 'Stone pillars rising above a sea of clouds',
+    '폭포가 쏟아지는 떠 있는 바위산과 거대한 행성': 'Floating mountains with waterfalls and a giant planet', '고리 두른 행성이 뜬 붉은 사막과 떠 있는 바위': 'A red desert with floating rocks under a ringed planet', '분홍 구름바다 위에 떠 있는 섬과 거대한 바위 고리': 'Islands and a giant stone ring above pink clouds',
+    '등대가 있는 섬과 돛단배가 보이는 잔잔한 바다': 'A calm sea with a lighthouse island and a sailboat', '풍차가 도는 섬과 돛단배가 보이는 잔잔한 바다': 'A calm sea with a windmill island and a sailboat', '팔각정이 있는 섬과 돛단배가 보이는 잔잔한 바다': 'A calm sea with a pavilion island and a sailboat', '큰 나무가 선 섬과 돛단배가 보이는 잔잔한 바다': 'A calm sea with a great tree on an island and a sailboat', '돌기둥이 남은 섬과 돛단배가 보이는 잔잔한 바다': 'A calm sea with an island of old stone columns and a sailboat',
+    '높은 곳에서 내려다본 미래 도시. 멀리 하늘로 이어진 우주 엘리베이터가 보입니다': 'A future city from high above, with a space elevator in the distance', '높은 곳에서 내려다본 미래 도시. 멀리 전망대를 얹은 첨탑이 보입니다': 'A future city from high above, with an observation tower in the distance', '높은 곳에서 내려다본 미래 도시. 멀리 숲을 품은 계단 도시가 보입니다': 'A future city from high above, with forested terraces in the distance', '높은 곳에서 내려다본 미래 도시. 멀리 구름다리로 이어진 쌍둥이 탑이 보입니다': 'A future city from high above, with twin towers joined by sky bridges in the distance',
+    // 모음 페이지
+    '배경화면': 'Wallpapers', '지금 내 시간의 해와 날씨로 움직입니다. 전체 화면으로 띄우거나 4K 이미지로 저장하세요.': 'They follow the sun and weather where you are. Open one full screen or save it in 4K.', '미리보기 시간': 'Preview time', '낮': 'Day', '아무 풍경이나 열기': 'Surprise me',
+    '한국 풍경은 실제 높이와 크기를 참고해 빚은 모습이며, 지도처럼 정확하지는 않습니다.': 'The Korean scenes are modeled on real heights and sizes, but they are not map-accurate.', 'Claude Opus 5.6이 만들었습니다.': 'Made by Claude Opus 5.6.',
+  };
+  ['풍경', '바다', '도시'].forEach((n) => { EN[`이 브라우저에서는 3D ${n}${n === '풍경' ? '을' : '를'} 그릴 수 없습니다. 크롬, 사파리, 엣지의 최신 버전에서 열어 주세요.`] = "This browser can't draw the 3D scene. Please open it in the latest Chrome, Safari or Edge."; });
+
+  // 주소의 ?lang=en, 전에 고른 값, 브라우저 언어 순서로 정합니다. 검색 로봇에게는 늘 한국어를 보여 줍니다.
+  const saved = () => { try { return localStorage.getItem('gnuinu:lang'); } catch { return null; } }, ok = (l) => (l === 'ko' || l === 'en' ? l : null), langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'ko'];
+  let lang = ok(new URLSearchParams(location.search).get('lang')) || ok(saved()) || (/bot|crawl|spider|yeti/i.test(navigator.userAgent) || langs.some((l) => /^ko/i.test(l)) ? 'ko' : 'en');
+  const locale = () => (lang === 'ko' ? 'ko-KR' : langs.find((l) => /^en/i.test(l)) || 'en-US');
+  const t = (ko) => (lang === 'en' && EN[ko]) || ko;
+
+  const texts = new WeakMap(), ATTR = ['aria-label', 'title'], root = document.documentElement;
+  function text(n) {
+    const now = n.data, old = texts.get(n), ko = old && now === old.en ? old.ko : now, key = ko.trim(); if (!key) return;
+    if (lang === 'ko') { if (ko !== now) n.data = ko; return; }
+    const own = n.parentElement && n.parentElement.dataset && n.parentElement.dataset.en, to = own || EN[key]; if (!to) return;
+    const en = ko.replace(key, () => to).replace(/ {2,}/g, ' '); texts.set(n, { ko, en }); if (now !== en) n.data = en;
+  }
+  function element(e) {
+    if (e.dataset && 'lang' in e.dataset) { e.textContent = lang === 'ko' ? 'English' : '한국어'; e.lang = lang === 'ko' ? 'en' : 'ko'; }
+    for (const a of ATTR) { const v = e.getAttribute(a), k = `ko-${a}`; if (v === null) continue; const ko = e.getAttribute(k) || v; if (lang === 'en' && EN[ko]) { if (v !== EN[ko]) { e.setAttribute(k, ko); e.setAttribute(a, EN[ko]); } } else if (e.hasAttribute(k)) { e.setAttribute(a, ko); e.removeAttribute(k); } }
+  }
+  function walk(n) {
+    if (n.nodeType === 3) return text(n); if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
+    element(n); for (let c = n.firstChild; c; c = c.nextSibling) walk(c);
+  }
+  root.lang = lang;
+  const eye = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(walk))); eye.observe(root, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => { eye.disconnect(); walk(root); });
+  addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-lang]')) set(lang === 'ko' ? 'en' : 'ko'); });
+  function set(l) { lang = l; root.lang = l; try { localStorage.setItem('gnuinu:lang', l); } catch {} walk(root); dispatchEvent(new Event('langchange')); }
+  window.Lang = { t, set, locale, get en() { return lang === 'en'; }, us: /-US$/i.test(langs[0]) };
+})();

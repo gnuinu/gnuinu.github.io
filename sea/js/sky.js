@@ -52,8 +52,8 @@
     if (zone && row) { const [lat, lon] = row.split('|')[0].split(',').map(Number); return { lat, lon, exact: false }; }
     return { lat: 36, lon: -new Date().getTimezoneOffset() / 4, exact: false };
   }
-  function zoneName() {
-    try { return new Intl.DateTimeFormat('ko-KR', { timeZoneName: 'longGeneric' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName').value.replace(/\s*(하계\s*)?(표준\s*)?시(간)?$/, ''); } catch { return ''; }
+  function zoneName(locale = 'ko-KR') {
+    try { return new Intl.DateTimeFormat(locale, { timeZoneName: 'longGeneric' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName').value.replace(/\s*(하계\s*)?(표준\s*)?시(간)?$/, ''); } catch { return ''; }
   }
 
   /* 날씨 */
