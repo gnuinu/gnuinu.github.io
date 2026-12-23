@@ -170,7 +170,7 @@
     b.addEventListener('click', () => { won.value = String(value); count(); b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); });
     return b;
   }));
-  chips([['아메리카노', 4500], ['영화 티켓', 15000], ['에어팟 프로 3', 359000], ['맥 미니', 890000]]);
+  chips([['아메리카노', 4700], ['영화 티켓', 15000], ['에어팟 프로 3', 369000], ['맥 미니', 1499000]]);
   count();
   fetch(`${site}/mac-per-mac/data/prices.json`).then((r) => r.json()).then((d) => {
     const kr = d.markets.find((m) => m.id === 'KR'), of = (id) => d.catalog.find((c) => c.id === id)?.priceKRW;
