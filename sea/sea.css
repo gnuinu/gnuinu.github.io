@@ -24,7 +24,7 @@ html:not(.live) :is(.now,.menu){display:none}
 .now{position:fixed;left:var(--in);bottom:max(24px,env(safe-area-inset-bottom));text-shadow:0 0 14px rgb(8 14 34/.7),0 1px 3px rgb(8 14 34/.75);pointer-events:none}
 #clock{font-size:clamp(2.5rem,4.6vw,4rem);line-height:1.1;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 #state{font-size:1.25rem;font-weight:600}
-#where{margin-top:2px;font-size:.8125rem;color:rgb(255 255 255/.78)}
+#where{margin-top:2px;font-size:.8125rem;font-weight:600;text-shadow:0 0 2px rgb(8 14 34/.8),0 0 8px rgb(8 14 34/.8),0 0 16px rgb(8 14 34/.6)}
 
 .menu{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:grid;justify-items:end;gap:12px}
 .bar{display:flex;gap:8px}

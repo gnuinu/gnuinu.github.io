@@ -167,7 +167,7 @@
   won.addEventListener('focus', () => won.select());
   const chips = (list) => $('chips').replaceChildren(...list.map(([name, value]) => {
     const b = el('button', name, { type: 'button', value });
-    b.addEventListener('click', () => { won.value = String(value); count(); });
+    b.addEventListener('click', () => { won.value = String(value); count(); b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); });
     return b;
   }));
   chips([['아메리카노', 4500], ['영화 티켓', 15000], ['에어팟 프로 3', 359000], ['맥 미니', 890000]]);
