@@ -9,6 +9,15 @@
   const hm = (ms) => new Date(ms).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
   const pick = (name) => document.querySelector(`input[name=${name}]:checked`).value;
   let live = null, failed = false, exact = false;
+  // 단추의 그림을 상태(그리는 중, 끝남)에 맞춰 바꾸고, 결과는 한 줄로 알립니다.
+  let hush = 0;
+  const say = (t, ms = 2800) => { $('said').textContent = t; clearTimeout(hush); if (t && ms) hush = setTimeout(() => { $('said').textContent = ''; }, ms); };
+  function mark(b, on) {
+    const use = b.querySelector('use'), old = b.dataset.icon || (b.dataset.icon = use.getAttribute('href')); clearTimeout(b.timer);
+    if (on) b.dataset.on = on; else delete b.dataset.on;
+    use.setAttribute('href', on === 'busy' || on === 'done' ? old.replace(/#.*/, `#${on}`) : old);
+    if (on === 'done') b.timer = setTimeout(() => mark(b), 2000);
+  }
 
   /* 시간: '지금'이 아니면 오늘의 그 순간에 머뭅니다 */
   function moment(kind) {
@@ -49,11 +58,11 @@
 
   /* 위치 */
   const locate = $('locate');
-  function whenLocated(p) { Sea.world.place = { lat: Math.round(p.coords.latitude * 10) / 10, lon: Math.round(p.coords.longitude * 10) / 10, exact: true }; exact = true; locate.textContent = '내 위치에 맞췄습니다'; applyTime(3); loadWeather(); }
+  function whenLocated(p) { Sea.world.place = { lat: Math.round(p.coords.latitude * 10) / 10, lon: Math.round(p.coords.longitude * 10) / 10, exact: true }; exact = true; mark(locate, 'set'); applyTime(3); loadWeather(); }
   if (!navigator.geolocation) locate.hidden = true;
   locate.addEventListener('click', () => {
-    locate.textContent = '위치를 확인하는 중입니다';
-    navigator.geolocation.getCurrentPosition((p) => { write('here', '1'); whenLocated(p); }, (e) => { locate.textContent = e.code === 1 ? '브라우저에서 위치를 허용해 주세요' : '위치를 찾지 못했습니다. 다시 누르기'; }, { timeout: 15000, maximumAge: 36e5 });
+    mark(locate, 'busy');
+    navigator.geolocation.getCurrentPosition((p) => { write('here', '1'); whenLocated(p); say('내 위치에 맞췄습니다'); }, (e) => { mark(locate, exact ? 'set' : ''); say(e.code === 1 ? '브라우저 설정에서 위치를 허용해 주세요' : '위치를 찾지 못했습니다', 4000); }, { timeout: 15000, maximumAge: 36e5 });
   });
   // 전에 허용한 사람은 다시 묻지 않고 맞춥니다.
   if (read('here') && navigator.permissions) navigator.permissions.query({ name: 'geolocation' }).then((s) => { if (s.state === 'granted') navigator.geolocation.getCurrentPosition(whenLocated, () => {}, { timeout: 15000, maximumAge: 36e5 }); }).catch(() => {});
@@ -84,7 +93,7 @@
   const fromHash = () => { const m = /^#([0-9a-z]{1,6})$/.exec(location.hash); return m ? parseInt(m[1], 36) : 0; };
   const kinds = $('kinds'), sorts = Sea.kinds || [], roll = () => { const r = 1 + Math.floor(Math.random() * 2176782335 * 0.99), k = kinds ? sorts.indexOf(pick('kind')) : -1; return sorts.length ? r - (r % 64) + 64 + (k < 0 ? r % sorts.length : k) : r; }, view = $('view'), again = $('again'), share = $('share');
   let seed = 0, born = Date.now(), busy = false, next = 0;
-  const named = (w) => { view.setAttribute('aria-label', w.label); share.textContent = '이 풍경 주소 복사'; };
+  const fresh = [], named = (w) => { view.setAttribute('aria-label', w.label); fresh.forEach((f) => f()); };
   async function change(s) { if (busy) { next = s; return; } busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; if (next) { const n = next; next = 0; change(n); } }
   again.addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname); change(roll()); });
   // 고른 풍경은 다음에 열 때도 이어집니다.
@@ -93,22 +102,27 @@
     kinds.addEventListener('change', () => { const k = pick('kind'); write(name, k === 'all' ? null : k); if (k !== 'all' && sorts[(seed % 64) % sorts.length] !== k) again.click(); });
   }
   addEventListener('hashchange', () => { if (fromHash()) change(fromHash()); });
-  share.addEventListener('click', async () => { const url = `${location.origin}${location.pathname}#${seed.toString(36)}`; try { await navigator.clipboard.writeText(url); share.textContent = '주소를 복사했습니다'; } catch { location.hash = seed.toString(36); share.textContent = '주소창의 주소를 복사해 주세요'; } });
+  // 공유: 휴대폰은 공유 창, 컴퓨터는 주소 복사
+  const phone = matchMedia('(pointer: coarse)');
+  share.addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}#${seed.toString(36)}`;
+    if (phone.matches && navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); mark(share, 'done'); say('주소를 복사했습니다'); } catch { location.hash = seed.toString(36); say('주소창의 주소를 복사해 주세요', 4000); }
+  });
   // 그림으로 저장: 휴대폰은 공유 창(사진에 저장), 컴퓨터는 파일로 내려받습니다.
   const saver = (button, tag, draw) => {
-    if (!button) return; const label = button.textContent; let ready = null, timer = 0;
-    const say = (t, ms = 2600) => { button.textContent = t; clearTimeout(timer); if (ms) timer = setTimeout(() => { button.textContent = label; ready = null; }, ms); };
+    if (!button) return; let ready = null, busy = false; fresh.push(() => { if (ready) { ready = null; mark(button); say(''); } });
     button.addEventListener('click', async () => {
-      if (button.disabled) return; let file = ready; ready = null;
+      if (busy) return; let file = ready; ready = null;
       if (!file) {
-        button.disabled = true; say('그리는 중', 0); await new Promise((r) => setTimeout(r, 60));
-        const d = new Date(), two = (n) => String(n).padStart(2, '0'), blob = await draw().catch(() => null); button.disabled = false; if (!blob) return say('저장하지 못했습니다');
+        busy = true; mark(button, 'busy'); await new Promise((r) => setTimeout(r, 60));
+        const d = new Date(), two = (n) => String(n).padStart(2, '0'), blob = await draw().catch(() => null); busy = false; if (!blob) { mark(button); return say('저장하지 못했습니다'); }
         file = new File([blob], `gnuinu-${location.pathname.split('/')[1]}${tag}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.jpg`, { type: 'image/jpeg' });
       }
-      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); return say(label, 1); } catch (err) { if (err.name === 'AbortError') return say(label, 1); if (err.name === 'NotAllowedError') { say('눌러서 저장하기', 60000); ready = file; return; } } // 그리는 데 오래 걸리면 한 번 더 눌러야 공유 창이 열립니다
+      if (phone.matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); say(''); return mark(button, 'done'); } catch (err) { if (err.name === 'AbortError') { say(''); return mark(button); } if (err.name === 'NotAllowedError') { mark(button, 'ready'); say('다 그렸습니다. 한 번 더 누르면 저장합니다', 8000); ready = file; return; } } // 그리는 데 오래 걸리면 한 번 더 눌러야 공유 창이 열립니다
       }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); say('저장했습니다');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); mark(button, 'done'); say('저장했습니다');
     });
   };
   saver($('photo'), '', () => Sea.photo()); saver($('photo4k'), '-4k', async () => { const r = await Sea.large(); return r && r.blob; });
