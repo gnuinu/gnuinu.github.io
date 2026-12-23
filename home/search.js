@@ -41,8 +41,7 @@
     ['시각화 라이브러리', '#patterns', '차트 모음,그래프'], ['차트 읽는 법', '#guide', '노트,설명'],
   ].forEach(([title, to, words]) => fixed.push(item(title, 'Viz Atlas', `${site}/viz-atlas/${to}`, icon('viz-atlas'), words)));
   [
-    ['로또 당첨 번호', '#lotto', '로또 번호,복권,지난 회차,추첨'], ['오늘의 질문', '#ask', '밸런스'], ['달력', '#cal', '날짜,음력,일정'],
-    ['메모', '#memo', '노트,적기'], ['내 기록', '#mine', '최고 점수,엽전,출석'], ['새 소식', '#news', '공지,업데이트'],
+    ['로또 당첨 번호', '#lotto', '로또 번호,복권,지난 회차,추첨'], ['오늘의 질문', '#ask', '밸런스'], ['달력', '#cal', '날짜,음력,일정'], ['내 기록', '#mine', '최고 점수,엽전,출석'], ['새 소식', '#news', '공지,업데이트'],
     ['Claude 무료 이용권', '/#beg', '클로드,쿠폰,깡통'],
   ].forEach(([title, href, words]) => fixed.push(item(title, href[0] === '#' ? '이 화면' : '알갱이 체험', href, '../favicon.svg', words)));
 
@@ -95,10 +94,7 @@
     const goods = data.catalog.map((c) => item(c.name, `빅맥 ${burgers(c.priceKRW)}개`, `${site}/mac-per-mac/?q=${encodeURIComponent(c.name)}`, icon('mac-per-mac'), `${c.category},가격`));
     const shown = fixed.filter((x) => x.href !== '#mine' || !$('mine').hidden);
     const found = [...shown, ...goods].map((x) => [score(x), x]).filter(([s]) => s >= 0).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
-    const low = text.trim().toLowerCase();
-    const notes = low.length < 2 ? [] : $('note').value.split('\n').filter((l) => l.toLowerCase().includes(low)).slice(0, 2)
-      .map((l) => ({ title: l.trim(), note: '내 메모', href: '#memo', img: '../favicon.svg' }));
-    return [...computed(text), ...notes, ...found].slice(0, 7);
+    return [...computed(text), ...found].slice(0, 7);
   }
 
   /* 화면 */

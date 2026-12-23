@@ -216,15 +216,6 @@
     $('ask-out').textContent = all[today] ? before || '내일은 다른 걸 물어볼게요.' : '';
   }
 
-  /* 메모 */
-  const note = $('note');
-  let timer;
-  note.addEventListener('input', () => {
-    clearTimeout(timer);
-    const ok = write('gnuinu:memo', note.value || null);
-    timer = setTimeout(() => { $('saved').textContent = ok ? '저장했습니다' : '이 브라우저에서는 저장할 수 없습니다'; }, 400);
-  });
-
   /* 내 기록: 같은 주소에 있는 앱들이 이 기기에 남긴 값을 읽기만 합니다. */
   function drawRecords() {
     const rows = [], best = +read('refinery.best.v1'), coins = parse('saju_coins_v1')?.amount, picks = parse('lottogak:v1:history');
@@ -252,7 +243,6 @@
       drawCalendar(); drawQuestion();
     }
     drawNext(); drawRecords();
-    if (document.activeElement !== note) note.value = read('gnuinu:memo') || '';
     start.checked = read('gnuinu:start') === 'home';
   }
   refresh();

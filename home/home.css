@@ -169,8 +169,7 @@ td[aria-current] span{display:inline-grid;place-items:center;width:36px;height:3
 #holidays{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:10px;color:var(--soft)}
 #holidays:empty{display:none}
 #holidays b{color:var(--red);font-weight:600}
-textarea{display:block;width:100%;min-height:116px;padding:12px 14px;border:0;border-radius:10px;background:var(--fill);resize:none;field-sizing:content}
-textarea::placeholder,#q::placeholder{color:var(--soft);opacity:1}
+#q::placeholder{color:var(--soft);opacity:1}
 dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
 dl>div:last-child{border:0}
 dd{font-weight:700;text-align:right}
