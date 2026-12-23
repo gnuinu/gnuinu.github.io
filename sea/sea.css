@@ -33,7 +33,7 @@ html:not(.live) :is(.now,.menu){display:none}
 #full:hover{background:#e9edf6}
 #panel{width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 120px);overflow:auto;padding:20px;border-radius:18px;background:rgb(12 18 36/.86);display:grid;gap:16px}
 #panel nav{display:flex;gap:6px}
-#panel nav a{flex:1;display:grid;place-items:center;min-height:48px;border-radius:12px;background:rgb(255 255 255/.13);font-weight:600;text-decoration:none}
+#panel nav a{flex:1 1 auto;white-space:nowrap;display:grid;place-items:center;min-height:48px;border-radius:12px;background:rgb(255 255 255/.13);font-weight:600;text-decoration:none}
 #panel nav a:hover{background:rgb(255 255 255/.22)}
 #panel nav [aria-current]{background:#fff;color:#141722;font-weight:700}
 fieldset{margin:0;padding:0;border:0;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
@@ -58,6 +58,7 @@ fieldset :focus-visible+span{outline:3px solid #fff;outline-offset:2px}
   #panel{width:auto}
   fieldset span{padding:0 9px;justify-content:center}
   fieldset label{flex:1 0 auto}
+  #times label:last-child{flex:0 0 auto}
   body.open .now{opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.ui,.now{transition:none}}

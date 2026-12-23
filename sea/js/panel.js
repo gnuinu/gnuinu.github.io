@@ -2,7 +2,7 @@
   'use strict';
   const { Sea, SeaSky: Sky } = window;
   if (!Sea) return;
-  const $ = (id) => document.getElementById(id), body = document.body, noun = body.dataset.noun;
+  const $ = (id) => document.getElementById(id), body = document.body, noun = body.dataset.noun, object = noun + ((noun.charCodeAt(noun.length - 1) - 0xac00) % 28 ? '을' : '를');
   const read = (k) => { try { return localStorage.getItem(`gnuinu:sea:${k}`); } catch { return null; } };
   const write = (k, v) => { try { v === null ? localStorage.removeItem(`gnuinu:sea:${k}`) : localStorage.setItem(`gnuinu:sea:${k}`, v); } catch {} };
   const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
@@ -18,7 +18,11 @@
     if (kind === 'day') return (at(-0.8, false) + at(-0.8, true)) / 2;
     return at(-0.8, true) + 3.2 * 36e5;
   }
-  function applyTime(len = 5) { const k = pick('time'), ms = k === 'now' ? 0 : moment(k); Sea.setClock(k === 'now' ? () => Date.now() : () => ms, len); show(); }
+  // 빠른 하루: 지금 보이는 시각에서 이어서 6분에 하루가 지나갑니다.
+  function applyTime(len = 5) {
+    const k = pick('time'), t0 = Date.now(), from = Sea.world.ms, ms = k === 'now' || k === 'fast' ? 0 : moment(k);
+    Sea.setClock(k === 'now' ? () => Date.now() : k === 'fast' ? () => from + (Date.now() - t0) * 240 : () => ms, k === 'fast' ? 0 : len); show();
+  }
 
   /* 날씨 */
   function applySky(quick) {
@@ -34,9 +38,9 @@
 
   /* 글자 */
   function show() {
-    const time = pick('time'), sky = pick('sky'), name = { dawn: '해돋이', day: '한낮', dusk: '노을', night: '밤' }[time];
+    const time = pick('time'), sky = pick('sky'), name = { dawn: '해돋이', day: '한낮', dusk: '노을', night: '밤', fast: '빠른 하루' }[time];
     $('clock').textContent = new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-    const weather = sky !== 'now' ? `${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} ${noun}` : live ? `${live.name}, ${Math.round(live.temp)}도` : failed ? `날씨를 받지 못해 맑은 ${noun}를 보여 드립니다` : '날씨를 확인하는 중입니다';
+    const weather = sky !== 'now' ? `${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} ${noun}` : live ? `${live.name}, ${Math.round(live.temp)}도` : failed ? `날씨를 받지 못해 맑은 ${object} 보여 드립니다` : '날씨를 확인하는 중입니다';
     $('state').textContent = name ? `${name}, ${weather}` : weather;
     const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = Date.now();
     const sun = !up.exact || !down.exact ? '' : n < up.ms ? `해돋이 ${hm(up.ms)}` : n < down.ms ? `해넘이 ${hm(down.ms)}` : `오늘 해는 ${hm(down.ms)}에 졌습니다`;
@@ -76,17 +80,22 @@
 
   /* 풍경: 열 때마다 새로 정하고, 주소 끝의 값이 있으면 그 풍경을 엽니다 */
   const fromHash = () => { const m = /^#([0-9a-z]{1,6})$/.exec(location.hash); return m ? parseInt(m[1], 36) : 0; };
-  const roll = () => 1 + Math.floor(Math.random() * 2176782335 * 0.99), view = $('view'), again = $('again'), share = $('share');
-  let seed = 0, born = Date.now(), busy = false;
+  const kinds = $('kinds'), sorts = Sea.kinds || [], roll = () => { const r = 1 + Math.floor(Math.random() * 2176782335 * 0.99), k = kinds ? sorts.indexOf(pick('kind')) : -1; return sorts.length ? r - (r % 64) + 64 + (k < 0 ? r % sorts.length : k) : r; }, view = $('view'), again = $('again'), share = $('share');
+  let seed = 0, born = Date.now(), busy = false, next = 0;
   const named = (w) => { view.setAttribute('aria-label', w.label); share.textContent = '이 풍경 주소 복사'; };
-  async function change(s) { if (busy) return; busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; }
+  async function change(s) { if (busy) { next = s; return; } busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; if (next) { const n = next; next = 0; change(n); } }
   again.addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname); change(roll()); });
+  // 고른 풍경은 다음에 열 때도 이어집니다.
+  if (kinds) {
+    const name = `kind:${body.dataset.world}`, el = read(name) && kinds.querySelector(`input[value="${CSS.escape(read(name))}"]`); if (el) el.checked = true;
+    kinds.addEventListener('change', () => { const k = pick('kind'); write(name, k === 'all' ? null : k); if (k !== 'all' && sorts[(seed % 64) % sorts.length] !== k) again.click(); });
+  }
   addEventListener('hashchange', () => { if (fromHash()) change(fromHash()); });
   share.addEventListener('click', async () => { const url = `${location.origin}${location.pathname}#${seed.toString(36)}`; try { await navigator.clipboard.writeText(url); share.textContent = '주소를 복사했습니다'; } catch { location.hash = seed.toString(36); share.textContent = '주소창의 주소를 복사해 주세요'; } });
   const hourly = $('hourly'); hourly.checked = read('hourly') === '1'; hourly.addEventListener('change', () => { write('hourly', hourly.checked ? '1' : null); born = Date.now(); });
   setInterval(() => { if (hourly.checked && !document.hidden && Date.now() - born > 36e5) change(roll()); }, 20000);
 
-  /* 가만히 두면 바다만 남습니다 */
+  /* 가만히 두면 풍경만 남습니다 */
   let timer, px = -1, py = -1;
   function wake() { body.classList.remove('idle'); clearTimeout(timer); timer = setTimeout(() => { if (panel.hidden && !document.querySelector('.ui:focus-visible, .ui :focus-visible')) body.classList.add('idle'); else wake(); }, 4500); }
   addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - px) + Math.abs(e.clientY - py) > 2) wake(); px = e.clientX; py = e.clientY; });
@@ -96,7 +105,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); if (Date.now() - checked > 9e5) refresh(); show(); } });
   let checked = Date.now(), dayKey = midnight();
   function refresh() { checked = Date.now(); loadWeather(); }
-  setInterval(() => { show(); if (midnight() !== dayKey) { dayKey = midnight(); if (pick('time') !== 'now') applyTime(3); } if (!document.hidden && Date.now() - checked > (failed ? 12e4 : 9e5)) refresh(); }, 10000);
+  setInterval(() => { show(); if (midnight() !== dayKey) { dayKey = midnight(); if (!['now', 'fast'].includes(pick('time'))) applyTime(3); } if (!document.hidden && Date.now() - checked > (failed ? 12e4 : 9e5)) refresh(); }, 10000);
 
   seed = fromHash() || roll(); named(Sea.start(seed)); applyTime(0); applySky(true); loadWeather(true); wake();
 })();
