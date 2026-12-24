@@ -38,16 +38,16 @@ html:not(.live) :is(.now,.menu){display:none}
 /* 장면: 작은 풍경 사진 */
 #panel nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;align-items:start}
 #panel nav a{display:grid;gap:6px;text-align:center;font-weight:600;text-decoration:none;color:#cfd6e6}
-#panel nav a:not(.all)::before{content:"";aspect-ratio:1.5;border-radius:12px;background:url(scenes.webp?v=3) 0/800% 100%}
-#panel nav a:nth-child(2)::before{background-position:14.286%}
-#panel nav a:nth-child(3)::before{background-position:28.571%}
-#panel nav a:nth-child(4)::before{background-position:42.857%}
-#panel nav a:nth-child(5)::before{background-position:57.143%}
-#panel nav a:nth-child(6)::before{background-position:71.429%}
-#panel nav a:nth-child(7)::before{background-position:85.714%}
-#panel nav a:nth-child(8)::before{background-position:100%}
-#panel nav .all{grid-column:span 2}
-#panel nav .all svg{width:100%;height:auto;aspect-ratio:3.2;padding:8px;border-radius:12px;background:rgb(255 255 255/.09)}
+#panel nav a:not(.all)::before{content:"";aspect-ratio:1.5;border-radius:12px;background:url(scenes.webp?v=4) 0/900% 100%}
+#panel nav a:nth-child(2)::before{background-position:12.5%}
+#panel nav a:nth-child(3)::before{background-position:25%}
+#panel nav a:nth-child(4)::before{background-position:37.5%}
+#panel nav a:nth-child(5)::before{background-position:50%}
+#panel nav a:nth-child(6)::before{background-position:62.5%}
+#panel nav a:nth-child(7)::before{background-position:75%}
+#panel nav a:nth-child(8)::before{background-position:87.5%}
+#panel nav a:nth-child(9)::before{background-position:100%}
+#panel nav .all svg{width:100%;height:auto;aspect-ratio:1.5;padding:8px;border-radius:12px;background:rgb(255 255 255/.09)}
 #panel nav .all:hover svg{background:rgb(255 255 255/.16)}
 #panel nav a:hover{color:#fff}
 #panel nav [aria-current]{color:#fff;font-weight:700}

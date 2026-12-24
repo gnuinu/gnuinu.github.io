@@ -4,10 +4,10 @@
   'use strict';
   const EN = {
     // 제목
-    'gnuinu: 지금 한국': 'gnuinu: Korea now', 'gnuinu: 지금 세계': 'gnuinu: The world now', 'gnuinu: 지금 드라이브': 'gnuinu: On the road now', 'gnuinu: 지금 자연': 'gnuinu: Nature now', 'gnuinu: 지금 외계': 'gnuinu: Alien worlds now', 'gnuinu: 지금 우주': 'gnuinu: Space now', 'gnuinu: 지금 바다': 'gnuinu: The sea now', 'gnuinu: 지금 미래 도시': 'gnuinu: Future city now', 'gnuinu 배경화면': 'gnuinu wallpapers',
-    '지금 한국': 'Korea now', '지금 세계': 'The world now', '지금 드라이브': 'On the road now', '지금 자연': 'Nature now', '지금 외계': 'Alien worlds now', '지금 우주': 'Space now', '지금 바다': 'The sea now', '지금 미래 도시': 'Future city now',
+    'gnuinu: 지금 한국': 'gnuinu: Korea now', 'gnuinu: 지금 세계': 'gnuinu: The world now', 'gnuinu: 지금 드라이브': 'gnuinu: On the road now', 'gnuinu: 지금 자연': 'gnuinu: Nature now', 'gnuinu: 지금 외계': 'gnuinu: Alien worlds now', 'gnuinu: 지금 우주': 'gnuinu: Space now', 'gnuinu: 중세 판타지': 'gnuinu: Medieval fantasy', 'gnuinu: 지금 바다': 'gnuinu: The sea now', 'gnuinu: 지금 미래 도시': 'gnuinu: Future city now', 'gnuinu 배경화면': 'gnuinu wallpapers',
+    '지금 한국': 'Korea now', '지금 세계': 'The world now', '지금 드라이브': 'On the road now', '지금 자연': 'Nature now', '지금 외계': 'Alien worlds now', '지금 우주': 'Space now', '중세 판타지': 'Medieval fantasy', '지금 바다': 'The sea now', '지금 미래 도시': 'Future city now',
     // 장면과 장소
-    '한국': 'Korea', '세계': 'World', '드라이브': 'Drive', '자연': 'Nature', '외계': 'Alien', '우주': 'Space', '바다': 'Sea', '미래 도시': 'Future city',
+    '한국': 'Korea', '세계': 'World', '드라이브': 'Drive', '자연': 'Nature', '외계': 'Alien', '우주': 'Space', '판타지': 'Fantasy', '바다': 'Sea', '미래 도시': 'Future city',
     '모두': 'All', '성산일출봉': 'Seongsan Ilchulbong', '백록담': 'Hallasan', '서울': 'Seoul', '부산': 'Busan', '울산바위': 'Ulsanbawi', '독도': 'Dokdo', '순천만': 'Suncheon Bay', '보성 녹차밭': 'Boseong tea fields',
     '부산 광안대교': 'Gwangan Bridge, Busan', '한라산 백록담': 'Hallasan crater lake', '설악산 울산바위': 'Ulsanbawi, Seoraksan',
     '뉴욕': 'New York', '파리': 'Paris', '산토리니': 'Santorini', '리우': 'Rio', '리우데자네이루': 'Rio de Janeiro', '후지산': 'Mount Fuji', '피라미드': 'Pyramids', '기자의 피라미드': 'Pyramids of Giza', '시드니': 'Sydney', '금문교': 'Golden Gate',
@@ -15,6 +15,7 @@
     '설산': 'Snowy peaks', '협곡': 'Canyon', '구름 봉우리': 'Cloud peaks', '떠 있는 산': 'Floating mountains', '붉은 행성': 'Red planet', '꿈결 구름': 'Dream clouds',
     '등대섬': 'Lighthouse island', '풍차섬': 'Windmill island', '고층 지구': 'Downtown', '강변': 'Riverside',
     '지구': 'Earth', '달': 'Moon', '목성': 'Jupiter', '토성': 'Saturn', '태양': 'Sun', '성운': 'Nebula', '은하': 'Galaxy', '블랙홀': 'Black hole',
+    '꽃 언덕의 성': 'Castle above the poppies', '달빛 항구': 'Moonlit harbor', '구름 위의 성': 'Castle above the clouds',
     // 둘러보기
     '둘러보기': 'Explore', '닫기': 'Close', '새 풍경': 'New view', '전체 화면': 'Full screen', '전체 화면 끝내기': 'Exit full screen',
     '장면': 'Scene', '풍경': 'Place', '시간': 'Time', '날씨': 'Weather', '지금': 'Now', '해돋이': 'Sunrise', '한낮': 'Midday', '노을': 'Sunset', '밤': 'Night', '빠르게': 'Fast', '빠른 하루': 'Time-lapse',
@@ -24,7 +25,7 @@
     '시점': 'View', '3인칭': 'Behind the car', '1인칭': "Driver's seat", '시점 바꾸기': 'View: switch camera',
     '시계와 날씨 늘 보기': 'Keep clock and weather on', '시계 늘 보기': 'Keep clock on', '한 시간마다 새 풍경': 'New view every hour', 'gnuinu 홈으로': 'gnuinu home',
     '날씨는 약 10km 단위로 줄인 위치로': 'Weather for a location rounded to about 10 km, from', '에서 받습니다(': ' (', '). Claude Opus 5.6 제작': '). Made by Claude Opus 5.6',
-    '내 위치 위에서 보기': 'Location: look down on where I am', '화면을 끌면 돌려 볼 수 있습니다. 지구 사진은': 'Drag to look around. Earth images:', '. Claude Opus 5.6 제작': '. Made by Claude Opus 5.6',
+    '내 위치 위에서 보기': 'Location: look down on where I am', '내 위치의 해에 맞추기': 'Location: match the sun where I am', '블렌더로 직접 지은 상상 속 풍경입니다. Claude Opus 5.6 제작': 'An imagined place, modeled in Blender. Made by Claude Opus 5.6', '화면을 끌면 돌려 볼 수 있습니다. 지구 사진은': 'Drag to look around. Earth images:', '. Claude Opus 5.6 제작': '. Made by Claude Opus 5.6',
     // 알림
     '날씨를 확인하는 중입니다': 'Checking the weather', '풍경을 불러오는 중입니다.': 'Loading the view', '바다를 불러오는 중입니다.': 'Loading the sea', '도시를 불러오는 중입니다.': 'Loading the city',
     '내 위치에 맞췄습니다': 'Matched to your location', '브라우저 설정에서 위치를 허용해 주세요': 'Allow location in your browser settings', '위치를 찾지 못했습니다': "Couldn't find your location",
@@ -40,6 +41,7 @@
     '높은 곳에서 내려다본 미래 도시. 멀리 하늘로 이어진 우주 엘리베이터가 보입니다': 'A future city from high above, with a space elevator in the distance', '높은 곳에서 내려다본 미래 도시. 멀리 전망대를 얹은 첨탑이 보입니다': 'A future city from high above, with an observation tower in the distance', '높은 곳에서 내려다본 미래 도시. 멀리 숲을 품은 계단 도시가 보입니다': 'A future city from high above, with forested terraces in the distance', '높은 곳에서 내려다본 미래 도시. 멀리 구름다리로 이어진 쌍둥이 탑이 보입니다': 'A future city from high above, with twin towers joined by sky bridges in the distance',
     '우주에서 본 지구': 'Earth seen from space', '우주에서 내려다본 지구': 'Earth seen from space', '달의 땅 위로 떠 있는 지구': 'Earth above the surface of the Moon', '줄무늬 구름과 대적점이 보이는 목성': 'Jupiter with its cloud bands and Great Red Spot', '고리를 두른 토성': 'Saturn and its rings', '불길이 솟는 태양 표면': 'The surface of the Sun with flames rising from it', '별이 태어나는 빛나는 성운': 'A glowing nebula where stars are born', '별과 먼지가 감긴 나선 은하': 'A spiral galaxy of stars and dust', '빛이 휘어 보이는 블랙홀과 뜨거운 원반': 'A black hole bending the light of its hot disk',
     '상상으로 그린 성운입니다': 'An imagined nebula', '상상으로 그린 나선 은하입니다': 'An imagined spiral galaxy', '중력에 휘는 빛의 길을 계산해 그렸습니다': 'Drawn by tracing how gravity bends light',
+    '중세 판타지 풍경': 'A medieval fantasy landscape', '붉은 꽃이 핀 언덕 너머 바위 위에 선 성과 마을': 'A castle and its town on a crag beyond a hill of red poppies', '등불 켜진 골목 끝에 돛배가 떠 있는 항구 마을': 'A harbor town with a lantern-lit lane leading down to sailing ships', '구름바다 위로 솟은 바위산의 성과 긴 돌다리': 'A castle on a rock above a sea of clouds, reached by a long stone bridge',
     // 모음 페이지
     '지구의 땅과 도시 불빛은': 'Earth\'s land and city lights are', '사진입니다.': 'images.',
     '배경화면': 'Wallpapers', '지금 내 시간의 해와 날씨로 움직입니다. 전체 화면으로 띄우거나 4K 이미지로 저장하세요.': 'They follow the sun and weather where you are. Open one full screen or save it in 4K.', '미리보기 시간': 'Preview time', '낮': 'Day', '아무 풍경이나 열기': 'Surprise me',

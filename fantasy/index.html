@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="../sea/js/lang.js?v=1225a"></script>
+<title>gnuinu: 중세 판타지</title>
+<meta name="description" content="꽃 언덕 너머의 성, 달빛 비치는 항구 마을, 구름 위로 솟은 성입니다. 지금 내 시간의 해와 달에 맞춰 빛이 바뀝니다. 전체 화면으로 띄워 두세요.">
+<meta name="theme-color" content="#0a0f1e">
+<link rel="canonical" href="https://www.gnuinu.com/fantasy/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="gnuinu">
+<meta property="og:url" content="https://www.gnuinu.com/fantasy/">
+<meta property="og:title" content="중세 판타지">
+<meta property="og:description" content="꽃 언덕의 성, 달빛 항구, 구름 위의 성.">
+<meta property="og:image" content="https://www.gnuinu.com/og/fantasy.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-title" content="중세 판타지">
+<link rel="stylesheet" href="../sea/sea.css?v=1225a">
+<script src="../sea/js/zones.js?v=1223g" defer></script>
+<script src="../sea/js/sky.js?v=1223g" defer></script>
+<script src="../sea/js/shaders.js?v=1223g" defer></script>
+<script src="../sea/js/engine.js?v=1224c" defer></script>
+<script src="js/glsl.js?v=1225a" defer></script>
+<script src="js/fantasy.js?v=1225a" defer></script>
+<script src="../sea/js/panel.js?v=1225a" defer></script>
+</head>
+<body data-noun="풍경" data-world="fantasy">
+<canvas id="view" role="img" aria-label="중세 판타지 풍경"></canvas>
+
+<a class="home ui" href="../home/" aria-label="gnuinu 홈으로" title="gnuinu 홈으로"><img src="../favicon.svg" alt="" width="26" height="26"></a>
+
+<h1 class="sr">중세 판타지</h1>
+<div class="now" id="now">
+  <p id="clock"></p>
+  <p id="state" aria-live="polite">풍경을 불러오는 중입니다.</p>
+  <p id="where" class="ui"></p>
+</div>
+
+<div class="menu ui">
+  <p id="said" role="status"></p>
+  <section id="panel" aria-label="둘러보기" hidden>
+    <nav aria-label="장면">
+      <a href="../korea/">한국</a>
+      <a href="../world/">세계</a>
+      <a href="../drive/">드라이브</a>
+      <a href="../land/">자연</a>
+      <a href="../alien/">외계</a>
+      <a href="../space/">우주</a>
+      <a href="./" aria-current="page">판타지</a>
+      <a href="../sea/">바다</a>
+      <a href="../city/" data-en="City">미래 도시</a>
+      <a href="../wallpaper/" class="all" aria-label="배경화면 모두 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#all"/></svg><span>모두 보기</span></a>
+    </nav>
+    <fieldset id="kinds"><legend class="sr">풍경</legend>
+      <label><input type="radio" name="kind" value="all" checked><span>모두</span></label>
+      <label><input type="radio" name="kind" value="poppy"><span>꽃 언덕의 성</span></label>
+      <label><input type="radio" name="kind" value="harbor"><span>달빛 항구</span></label>
+      <label><input type="radio" name="kind" value="skycastle"><span>구름 위의 성</span></label>
+    </fieldset>
+    <fieldset id="times" class="row"><legend class="sr">시간</legend>
+      <label><input type="radio" name="time" value="now" checked><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#now"/></svg>지금</span></label>
+      <label><input type="radio" name="time" value="dawn"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#dawn"/></svg>해돋이</span></label>
+      <label><input type="radio" name="time" value="day"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#day"/></svg>한낮</span></label>
+      <label><input type="radio" name="time" value="dusk"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#dusk"/></svg>노을</span></label>
+      <label><input type="radio" name="time" value="night"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#night"/></svg>밤</span></label>
+      <label><input type="radio" name="time" value="fast"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#fast"/></svg>빠르게</span></label>
+    </fieldset>
+    <div class="acts">
+      <button type="button" id="photo" aria-label="이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#save"/></svg><span>저장</span></button>
+      <button type="button" id="photo4k" aria-label="4K 이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#4k"/></svg><span>4K 저장</span></button>
+      <button type="button" id="share" aria-label="이 풍경 공유"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#share"/></svg><span>공유</span></button>
+      <button type="button" id="locate" aria-label="내 위치의 해에 맞추기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#place"/></svg><span>내 위치</span></button>
+    </div>
+    <div class="keeps">
+      <label class="keep">시계 늘 보기<input type="checkbox" role="switch" id="keep"></label>
+      <label class="keep">한 시간마다 새 풍경<input type="checkbox" role="switch" id="hourly"></label>
+    </div>
+    <div class="foot">
+      <p id="note">블렌더로 직접 지은 상상 속 풍경입니다. Claude Opus 5.6 제작</p>
+      <button type="button" data-lang lang="en">English</button>
+    </div>
+  </section>
+  <div class="bar">
+    <button type="button" id="more" aria-expanded="false" aria-controls="panel">둘러보기</button>
+    <button type="button" id="again">새 풍경</button>
+    <button type="button" id="full" hidden>전체 화면</button>
+  </div>
+</div>
+
+<p id="sorry">이 브라우저에서는 3D 풍경을 그릴 수 없습니다. 크롬, 사파리, 엣지의 최신 버전에서 열어 주세요. <a href="../home/">gnuinu 홈으로</a></p>
+</body>
+</html>

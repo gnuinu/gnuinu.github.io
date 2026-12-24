@@ -2,7 +2,7 @@
    clips/이름-l.webp(큰 창문), 이름-w(가로), 이름-p(세로) 그림과 영상을 함께 넣습니다. */
 (() => {
   'use strict';
-  const WORLDS = { korea: '한국', world: '세계', drive: '드라이브', land: '자연', alien: '외계', space: '우주', sea: '바다', city: '미래 도시' };
+  const WORLDS = { korea: '한국', world: '세계', drive: '드라이브', land: '자연', alien: '외계', space: '우주', fantasy: '판타지', sea: '바다', city: '미래 도시' };
   // 이름 | 주소 뒤 | 영상의 시간 | 제목 | 한 줄 | 찾는 말(메모용) | 드라이브 시점
   const SCENES = {
     korea: `seoul|1u|night|서울|남산 너머로 불 켜진 한강|한강,남산타워,북한산,롯데타워,야경
@@ -39,6 +39,9 @@
       nebula|79|day|성운|별이 태어나는 구름|별구름,가스
       galaxy|3q|day|은하|별 수천억 개의 소용돌이|은하수,별
       blackhole|3r|day|블랙홀|빛까지 휘어 감기는 곳|인터스텔라,중력`,
+    fantasy: `poppy|5c|dusk|꽃 언덕의 성|붉은 꽃밭 너머로 불이 켜지는 성|중세,판타지,성,양귀비,노을,마을
+      harbor|5d|night|달빛 항구|등불 켜진 골목 끝의 돛배들|중세,판타지,등대,보름달,바다,야경
+      skycastle|5e|dusk|구름 위의 성|구름바다를 건너는 긴 돌다리|중세,판타지,성,구름,다리`,
     sea: `lighthouse|2t|dusk|등대섬|노을 진 바다의 작은 등대|섬,노을,블록
       windmill|b8|day|풍차섬|풍차가 도는 한낮의 섬|섬,블록`,
     city: `downtown|e1|night|고층 지구|구름 위까지 올라간 밤의 빌딩|미래 도시,빌딩,야경

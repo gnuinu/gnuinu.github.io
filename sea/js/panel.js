@@ -118,7 +118,8 @@
 
   /* 풍경: 열 때마다 새로 정하고, 주소 끝의 값이 있으면 그 풍경을 엽니다 */
   const fromHash = () => { const m = /^#([0-9a-z]{1,6})$/.exec(location.hash); return m ? parseInt(m[1], 36) : 0; };
-  const kinds = $('kinds'), sorts = Sea.kinds || [], roll = () => { const r = 1 + Math.floor(Math.random() * 2176782335 * 0.99), k = kinds ? sorts.indexOf(pick('kind')) : -1; return sorts.length ? r - (r % 64) + 64 + (k < 0 ? r % sorts.length : k) : r; }, view = $('view'), again = $('again'), share = $('share');
+  // 모두 볼 때는 방금 본 곳이 잇달아 나오지 않게 고릅니다
+  const kinds = $('kinds'), sorts = Sea.kinds || [], roll = () => { const r = 1 + Math.floor(Math.random() * 2176782335 * 0.99), k = kinds ? sorts.indexOf(pick('kind')) : -1, n = sorts.length; return n ? r - (r % 64) + 64 + (k >= 0 ? k : seed && n > 1 ? ((seed % 64) % n + 1 + r % (n - 1)) % n : r % n) : r; }, view = $('view'), again = $('again'), share = $('share');
   let seed = 0, born = Date.now(), busy = false, next = 0;
   const fresh = [], named = (w) => { world = w; if (airless) { $('times').hidden = !w.time; if (navigator.geolocation) locate.hidden = !w.here; show(); } view.setAttribute('aria-label', t(w.label)); view.removeAttribute('ko-aria-label'); fresh.forEach((f) => f()); };
   async function change(s) { if (busy) { next = s; return; } busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; if (next) { const n = next; next = 0; change(n); } }
