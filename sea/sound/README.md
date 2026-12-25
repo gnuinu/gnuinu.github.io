@@ -1,12 +1,12 @@
 # 배경 소리 만들기
 
-배경화면(`/sea/`, `/korea/`, `/world/`, `/drive/`, `/land/`, `/alien/`, `/space/`, `/fantasy/`, `/city/`)에 넣을 소리를 만드는 지시서입니다. 지금 소리는 `sea/js/sound.js`가 합성하는데 기계음처럼 들려서, 여기서 만든 소리로 바꾸려고 합니다.
+배경화면(`/sea/`, `/korea/`, `/world/`, `/drive/`, `/land/`, `/alien/`, `/space/`, `/fantasy/`, `/city/`)에 넣을 소리를 만드는 지시서입니다. `rain`과 `waves`는 골라서 넣었고, **나머지 열 개가 남았습니다.** 아직 소리가 없는 장면에서는 소리 단추가 나오지 않습니다.
 
 ## 할 일
 
-1. 아래 프롬프트로 영상을 만들고, 소리만 뽑아 이 폴더에 넣습니다.
-2. **먼저 `rain`과 `waves`만** 만들어 올립니다. 사람이 들어 보고 좋다고 하면 나머지 열 개를 만듭니다.
-3. 소리마다 서로 다른 결과를 **세 개**(`a`, `b`, `c`) 만듭니다. 사람이 듣고 고릅니다.
+1. 아래 프롬프트 가운데 `rain`과 `waves`를 뺀 열 개로 영상을 만들고, 소리만 뽑아 이 폴더에 넣습니다. 비와 파도는 더 만들지 않습니다.
+2. 소리마다 서로 다른 결과를 **두 개**(`a`, `b`) 만듭니다. 사람이 듣고 고릅니다.
+3. 여러 장면에 쓰이는 것부터 만듭니다: `wind`, `forest`, `city`, `lapping`, `space`, `night`, `stream`, `car`, `alien`, `future`. 한도에 걸리면 거기까지 올리고, 다음에 이어서 만듭니다.
 
 ## 만드는 조건
 
@@ -17,11 +17,11 @@
 
 ## 파일
 
-- 이름은 `이름-a.m4a`, `이름-b.m4a`, `이름-c.m4a`입니다. 예: `rain-a.m4a`
+- 이름은 `이름-a.m4a`, `이름-b.m4a`입니다. 예: `wind-a.m4a`
 - 영상에서 소리를 다시 압축하지 않고 그대로 꺼냅니다.
 
 ```bash
-ffmpeg -i rain-a.mp4 -vn -c:a copy rain-a.m4a
+ffmpeg -i wind-a.mp4 -vn -c:a copy wind-a.m4a
 ```
 
 - 영상(mp4)은 저장소에 올리지 않습니다. 용량이 크고 기록에 계속 남습니다.
@@ -29,21 +29,31 @@ ffmpeg -i rain-a.mp4 -vn -c:a copy rain-a.m4a
 
 ## 올리는 방법
 
-- `main`에서 `sound-takes` 브랜치를 만들어 올리고 PR을 엽니다. **`main`에 바로 올리거나 PR을 합치지 않습니다.** `main`은 올리는 즉시 www.gnuinu.com에 공개됩니다.
-- 이 폴더에 `.m4a` 파일만 더합니다. `sea/js/sound.js`를 비롯한 다른 파일은 고치지 않습니다.
+- 이미 열려 있는 PR의 `sound-takes` 브랜치에 이어서 올립니다. 브랜치가 없으면 `main`에서 새로 만들어 PR을 엽니다. **`main`에 바로 올리거나 PR을 합치지 않습니다.** `main`은 올리는 즉시 www.gnuinu.com에 공개됩니다.
+- 이 폴더에 `.m4a` 파일만 더합니다. `rain.m4a`처럼 `-a`, `-b`가 없는 파일은 사이트가 쓰는 것이니 건드리지 않습니다. `sea/js/sound.js`를 비롯한 다른 파일은 고치지 않습니다.
 - PR 설명에 파일마다 쓴 프롬프트와, 아래 기준에 맞지 않는 점을 적습니다. 직접 듣지 못했다면 듣지 못했다고 적습니다.
 
 ## 좋은 소리의 기준
 
 - 부드럽고 낮으며, 날카로운 "쉬" 소리나 금속성 소리가 없습니다.
 - 처음부터 끝까지 크기가 고르고, 시작과 끝에 소리가 작아지거나 끊기지 않습니다.
-- 갑자기 튀는 소리, 똑같이 되풀이되는 소리가 없습니다.
+- 갑자기 튀는 소리, 똑같이 되풀이되는 소리가 없습니다. 특히 끝부분에서 소리가 커지지 않습니다. 30초를 되풀이해 틀기 때문에 그때마다 크게 들립니다.
 - 말소리가 없고, `space`와 `alien`을 뺀 나머지에는 음악도 없습니다.
 - 오래 틀어 두어도 거슬리지 않습니다.
 
+## 고른 소리를 사이트에 넣기
+
+여기는 소리를 고른 뒤의 일이라 만드는 쪽에서는 하지 않습니다.
+
+```bash
+python3 sea/sound/make.py wind 고른파일.m4a
+```
+
+튀는 소리와 높은 소리를 다듬고 크기를 맞춰 `sea/sound/wind.m4a`를 만듭니다. 그다음 `sea/js/sound.js`의 `READY`에 `'wind'`를 더하고 `VERSION`을 올리면, `MIX`에 적힌 장면에서 바로 들립니다.
+
 ## 프롬프트
 
-### rain
+### rain (완료)
 
 모든 배경의 비 오는 날
 
@@ -51,7 +61,7 @@ ffmpeg -i rain-a.mp4 -vn -c:a copy rain-a.m4a
 One continuous 30-second static shot from under a wooden porch at night, looking at a dark garden in gentle rain. Natural field recording: soft, steady rain on broad leaves and wet soil, with a few round drops falling from the eaves nearby. Warm, low and slightly muffled, with even loudness from the first second to the last. No music. No speech.
 ```
 
-### waves
+### waves (완료)
 
 바다, 성산일출봉, 독도, 부산, 산토리니, 리우, 금문교
 
