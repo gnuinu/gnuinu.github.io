@@ -64,7 +64,7 @@
     ['바다', '../sea/', 'lighthouse', '지금 바다'],
     ['등대섬', '../sea/#2t', 'lighthouse', '바다,섬,노을'], ['풍차섬', '../sea/#b8', 'windmill', '바다,섬,노을'],
     ['미래 도시', '../city/', 'downtown', '지금 미래 도시'],
-    ['고층 지구', '../city/#e1', 'downtown', '미래 도시,빌딩,야경'], ['강변', '../city/#8f', 'riverside', '미래 도시,빌딩,야경'],
+    ['고층 지구', '../city/#e1', 'downtown', '미래 도시,빌딩,야경'], ['우주 엘리베이터', '../city/#e2', 'elevator', '미래 도시,승강기,야경'], ['강변', '../city/#8f', 'riverside', '미래 도시,빌딩,야경,산책로'],
   ].forEach(([title, href, img, words, still]) => fixed.push(item(title, '배경화면', href, `../wallpaper/img/${img}${still ? '' : '-day'}.webp`, `월페이퍼,풍경,${words}`)));
 
   const UNIT = { 만: 1e4, 억: 1e8 };

@@ -38,7 +38,7 @@ html:not(.live) :is(.now,.menu){display:none}
 /* 장면: 작은 풍경 사진 */
 #panel nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;align-items:start}
 #panel nav a{display:grid;gap:6px;text-align:center;font-weight:600;text-decoration:none;color:#cfd6e6}
-#panel nav a:not(.all)::before{content:"";aspect-ratio:1.5;border-radius:12px;background:url(scenes.webp?v=4) 0/900% 100%}
+#panel nav a:not(.all)::before{content:"";aspect-ratio:1.5;border-radius:12px;background:url(scenes.webp?v=5) 0/900% 100%}
 #panel nav a:nth-child(2)::before{background-position:12.5%}
 #panel nav a:nth-child(3)::before{background-position:25%}
 #panel nav a:nth-child(4)::before{background-position:37.5%}

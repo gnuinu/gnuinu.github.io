@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="../sea/js/lang.js?v=1225a"></script>
+<script src="../sea/js/lang.js?v=1225b"></script>
 <title>gnuinu: 지금 미래 도시</title>
-<meta name="description" content="아주 높은 곳에서 내려다보는 복셀 미래 도시입니다. 지금 내 시간의 해와 날씨를 담았습니다. 전체 화면으로 띄워 두세요.">
+<meta name="description" content="유리 빌딩 사이로 차가 날고, 하늘로 이어진 우주 엘리베이터가 오르내리는 미래 도시입니다. 지금 내 시간의 해와 날씨에 맞춰 빛이 바뀝니다. 전체 화면으로 띄워 두세요.">
 <meta name="theme-color" content="#0b1430">
 <link rel="canonical" href="https://www.gnuinu.com/city/">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="gnuinu">
 <meta property="og:url" content="https://www.gnuinu.com/city/">
 <meta property="og:title" content="지금 미래 도시">
-<meta property="og:description" content="지금 내 시간의 해와 날씨를 담은, 높은 곳에서 내려다보는 복셀 도시.">
+<meta property="og:description" content="고층 지구, 우주 엘리베이터, 강변. 지금 내 시간의 해와 날씨를 담았습니다.">
 <meta property="og:image" content="https://www.gnuinu.com/og/city.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,18 +21,19 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="지금 미래 도시">
-<link rel="stylesheet" href="../sea/sea.css?v=1225a">
+<link rel="stylesheet" href="../sea/sea.css?v=1225b">
 <script src="../sea/js/zones.js?v=1223g" defer></script>
 <script src="../sea/js/sky.js?v=1223g" defer></script>
-<script src="../sea/js/models.js?v=1223g" defer></script>
 <script src="../sea/js/shaders.js?v=1223g" defer></script>
 <script src="../sea/js/engine.js?v=1224c" defer></script>
-<script src="js/build.js?v=1223g" defer></script>
-<script src="js/city.js?v=1223g" defer></script>
+<script src="js/lanes.js?v=1225b" defer></script>
+<script src="js/city.js?v=1225b" defer></script>
+<script src="../fantasy/js/glsl.js?v=1225b" defer></script>
+<script src="../fantasy/js/fantasy.js?v=1225b" defer></script>
 <script src="../sea/js/panel.js?v=1225a" defer></script>
 </head>
-<body data-noun="도시">
-<canvas id="view" role="img" aria-label="높은 곳에서 내려다본 미래 도시"></canvas>
+<body data-noun="도시" data-world="city">
+<canvas id="view" role="img" aria-label="미래 도시 풍경"></canvas>
 
 <a class="home ui" href="../home/" aria-label="gnuinu 홈으로" title="gnuinu 홈으로"><img src="../favicon.svg" alt="" width="26" height="26"></a>
 
@@ -58,6 +59,12 @@
       <a href="./" aria-current="page" data-en="City">미래 도시</a>
       <a href="../wallpaper/" class="all" aria-label="배경화면 모두 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#all"/></svg><span>모두 보기</span></a>
     </nav>
+    <fieldset id="kinds"><legend class="sr">풍경</legend>
+      <label><input type="radio" name="kind" value="all" checked><span>모두</span></label>
+      <label><input type="radio" name="kind" value="downtown"><span>고층 지구</span></label>
+      <label><input type="radio" name="kind" value="elevator"><span>우주 엘리베이터</span></label>
+      <label><input type="radio" name="kind" value="riverside"><span>강변</span></label>
+    </fieldset>
     <fieldset id="times" class="row"><legend class="sr">시간</legend>
       <label><input type="radio" name="time" value="now" checked><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#now"/></svg>지금</span></label>
       <label><input type="radio" name="time" value="dawn"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#dawn"/></svg>해돋이</span></label>

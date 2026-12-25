@@ -1,10 +1,10 @@
-// 중세 판타지 배경: 꽃 언덕의 성, 달빛 항구, 구름 위의 성.
-// 성과 마을은 블렌더에서 빛을 넷으로 나눠 찍은 그림입니다(fantasy/bake). 시간에 맞춰 빛을 섞고, 하늘과 구름과 물은 바로 그립니다.
+// 중세 판타지 배경: 꽃 언덕의 성, 달빛 항구, 구름 위의 성. 미래 도시도 장면만 바꿔(city/js/city.js 의 PlateWorld) 이 코드로 그립니다.
+// 성과 마을, 도시는 블렌더에서 빛을 넷으로 나눠 찍은 그림입니다(fantasy/bake). 시간에 맞춰 빛을 섞고, 하늘과 구름과 물은 바로 그립니다.
 (() => {
   'use strict';
   const { SeaEngine: E, SeaSky: Sky, FantasyShaders: SH } = window; if (!E) return;
-  const { gl, canvas, calm, clamp, mix, step, mix3, mul3, lin, program, use, set, bind, target, none, world, pointer, finish, fit, run } = E;
-  const R = Math.PI / 180, { sin, cos, tan, min, max, exp, round } = Math, small = matchMedia('(pointer: coarse)').matches, base = document.currentScript.src.replace(/js\/[^/]*$/, 'img/'), ver = (document.currentScript.src.match(/\?.*$/) || [''])[0];
+  const { gl, canvas, calm, clamp, mix, step, mix3, mul3, lin, program, use, set, bind, target, none, world, now, goal, pointer, finish, fit, run } = E;
+  const R = Math.PI / 180, { sin, cos, tan, min, max, exp, round } = Math, small = matchMedia('(pointer: coarse)').matches, CFG = window.PlateWorld || {}, src = CFG.src || document.currentScript.src, base = src.replace(/js\/[^/]*$/, 'img/'), ver = (src.match(/\?.*$/) || [''])[0];
   const rng = (s) => { let a = (s ^ 0x9e3779b9) >>> 0; const f = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; for (let i = 0; i < 4; i++) f(); return f; };
   const progs = {}, prog = (n, vs = SH.quadV) => progs[n] || (progs[n] = program(vs, SH[n + 'F'])), tri = () => { gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 
@@ -19,10 +19,10 @@
   /* ---- 장면 ---- */
   // eye: 시점. low: 낮은 해와 달이 뜨는 쪽(방위, 높이). wide, tall: 그림에 담긴 각도(왼쪽, 오른쪽, 아래, 위의 탄젠트). focus: 화면이 좁을 때 가운데 둘 곳
   // fog: 옅은 안개, 높이에 따라 옅어지는 정도, 낮게 깔린 안개
-  const SCENES = [
+  const SCENES = CFG.scenes || [
     { id: 'poppy', name: '꽃 언덕의 성', label: '붉은 꽃이 핀 언덕 너머 바위 위에 선 성과 마을', eye: [0, 0, 97.3], az: 15.5, el: 6.5, wide: [-0.56, 0.56, -0.33, 0.30], tall: [-0.35, 0.13, -0.54, 0.42], focus: [-0.12, 0.0], fog: [0.00016, 0.030, 0.0016], cover: 0.80, sway: 0.03, disc: 0.034, shift: 0.016, deep: [0.05, 0.08, 0.08], wet: 0.6 },
     { id: 'harbor', name: '달빛 항구', label: '등불 켜진 골목 끝에 돛배가 떠 있는 항구 마을', eye: [0, 0, 60], az: 8, el: 8.5, wide: [-0.56, 0.56, -0.40, 0.23], tall: [-0.25, 0.23, -0.55, 0.41], focus: [0.06, -0.07], fog: [0.00012, 0.045, 0.0012], cover: 0.62, sway: 0, disc: 0.050, shift: 0.03, deep: [0.03, 0.06, 0.09], wet: 1, beam: [-100, 476] },
-    { id: 'skycastle', name: '구름 위의 성', labmoonEl: 15.5, el: '구름바다 위로 솟은 바위산의 성과 긴 돌다리', eye: [0, 0, 31], az: -15, el: 8, wide: [-0.56, 0.56, -0.27, 0.36], tall: [-0.17, 0.31, -0.46, 0.50], focus: [0.06, 0.04], fog: [0.00012, 0.02, 0.0002], cover: 0.60, sway: 0, disc: 0.036, shift: 0.05, deep: [0, 0, 0], wet: 0, sea: 1 },
+    { id: 'skycastle', name: '구름 위의 성', label: '구름바다 위로 솟은 바위산의 성과 긴 돌다리', eye: [0, 0, 31], az: -15, moonEl: 15.5, el: 8, wide: [-0.56, 0.56, -0.27, 0.36], tall: [-0.17, 0.31, -0.46, 0.50], focus: [0.06, 0.04], fog: [0.00012, 0.02, 0.0002], cover: 0.60, sway: 0, disc: 0.036, shift: 0.05, deep: [0, 0, 0], wet: 0, sea: 1 },
   ];
 
   /* ---- 그림 ---- */
@@ -62,11 +62,32 @@
     skycastle: [{ kind: 1, f: flock(18, 2.4, 0.12), box: [[30, 360, 96], [95, 70, 14]], go: [46, 46, 22], day: 1 }, { kind: -1, f: flock(110, 0.055), box: [[-8, 4, 27], [26, 26, 11]], go: [0.10, 0.03, 0.12], night: 1, dusk: 0.8, cols: ['#ffb860', '#ffe0a0'] }],
   };
 
+  /* ---- 차와 승강기: 길을 따라 이어 달립니다 ---- */
+  // 길 하나: [종류(0 땅, 1 하늘, 2 승강기, 3 하늘로 가는 승강기), [x, y, z, ...]]
+  const POD = [{ gap: 42, speed: 13, axes: [2.5, 1.0, 1.05], side: 4.6, glow: 1 }, { gap: 290, speed: 40, axes: [4.4, 1.8, 1.9], side: 9, glow: 1.25 }, { gap: 230, speed: 15, axes: [4.2, 4.2, 6.4], side: 0, glow: 0.6 }, { gap: 520, speed: 42, axes: [6.5, 6.5, 10.5], side: 0, glow: 0.8 }], podBuf = gl.createBuffer(), podVao = gl.createVertexArray();
+  gl.bindVertexArray(podVao); gl.bindBuffer(gl.ARRAY_BUFFER, podBuf); [0, 1, 2].forEach((i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null);
+  function traffic(id, shape, eye) {
+    const r = rng(77), pods = []; for (const [kind, q] of (CFG.lanes || {})[`${id}-${shape}`] || []) {
+      const P = [], S = [0], K = POD[kind]; for (let i = 0; i < q.length; i += 3) { P.push([q[i], q[i + 1], q[i + 2]]); const n = P.length; if (n > 1) S.push(S[n - 2] + Math.hypot(P[n - 1][0] - P[n - 2][0], P[n - 1][1] - P[n - 2][1], P[n - 1][2] - P[n - 2][2])); }
+      const len = S[S.length - 1]; if (!(len > 1)) continue; for (const way of [1, -1]) { let n = max(kind > 1 ? 1 : 2, round(len / K.gap)); for (let i = 0; i < n; i++) pods.push({ K, kind, P, S, len, way, at: (i + r() * 0.7) / n * len, v: K.speed * (kind ? mix(0.94, 1.06, 0.5) : 1), tone: kind > 1 ? 0.1 : r(), big: kind > 1 ? 1 : mix(0.9, 1.25, r()), far: Math.hypot(P[0][0] - eye[0], P[0][1] - eye[1]) }); } }
+    const cap = small ? 520 : 1000; if (pods.length > cap) { pods.forEach((p) => { p.rank = p.kind > 1 ? 0 : p.far * (0.6 + r()); }); pods.sort((a, b) => a.rank - b.rank); pods.length = cap; } return { pods, data: new Float32Array(pods.length * 12) };
+  }
+  function drive(tr, T, lit) {
+    let k = 0; const d = tr.data; for (const p of tr.pods) {
+      let s = (p.at + p.v * T) % p.len; if (p.way < 0) s = p.len - s; let i = 1; while (i < p.S.length - 1 && p.S[i] < s) i++; const a = p.P[i - 1], b = p.P[i], L = p.S[i] - p.S[i - 1] || 1, u = (s - p.S[i - 1]) / L; let fx = (b[0] - a[0]) / L * p.way, fy = (b[1] - a[1]) / L * p.way, fz = (b[2] - a[2]) / L * p.way;
+      const fade = clamp(min(s, p.len - s) / (p.kind ? 60 : 14), 0, 1), h = Math.hypot(fx, fy) || 1, sd = p.K.side, X = p.K.axes; let x = mix(a[0], b[0], u) + fy / h * sd, y = mix(a[1], b[1], u) - fx / h * sd, z = mix(a[2], b[2], u) + (p.kind === 1 ? sin(T * 0.5 + p.at) * 1.2 : 0); if (p.kind > 1) { fx = 1; fy = 0; fz = 0; }
+      d.set([x, y, z, p.tone, fx, fy, fz, p.K.glow * lit * (p.kind > 1 ? -1 : 1), X[0] * p.big, X[1] * p.big, X[2] * p.big, fade], k); k += 12; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, podBuf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); return tr.pods.length;
+  }
+  // 흐린 날: 하늘빛이 잿빛으로 모이고 해가 가려집니다
+  const lum = (c) => c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15;
+  function cloudy(L, g, night) { if (g < 0.01) return L; const base = lum(L.mid) * 0.62 + lum(L.hor) * 0.40, to = (c, k, q) => mix3(c, [base * k * 0.93, base * k * 0.98, base * k * 1.05], g * q); return { ...L, zen: to(L.zen, 0.72, 0.95), mid: to(L.mid, 0.86, 0.95), hor: to(L.hor, 1.0, 0.92), glow: mul3(L.glow, 1 - g), sun: mul3(L.sun, 1 - g * 0.95), amb: mul3(mix3(L.amb, Array(3).fill(lum(L.amb)), g * 0.6), 1 + g * mix(0.75, 0.05, night)), fog: to(L.fog, 0.9, 0.9) }; }
+
   let W = null, view = null, keys = null; const cam = { x: 0, y: 0 };
   function open(seed) {
     if (W && W.from === seed) return W; // 4K 저장처럼 같은 풍경을 다시 펼칠 때는 받아 둔 그림을 그대로 씁니다
     const k = seed % 64 % SCENES.length, s = SCENES[k], r = rng(Math.floor(seed / 64) + 1); if (W && W.pic) W.pic.free(); if (keys) { keys.a.free(); keys.b.free(); keys = null; }
-    W = { ...s, from: seed, time: true, here: true, km: () => 0, up: 0, pic: null, seed: [r(), r(), r()], bias: mix(-0.08, 0.10, r()) }; return W;
+    W = { ...s, from: seed, ...(CFG.weather ? {} : { time: true, here: true, km: () => 0 }), up: 0, pic: null, seed: [r(), r(), r()], bias: mix(-0.08, 0.10, r()) }; return W;
   }
 
   /* ---- 구름: 한 장을 여러 번에 나눠 그리고, 다 되면 앞의 장과 천천히 바꿉니다 ---- */
@@ -89,8 +110,9 @@
     if (!view || view.w !== w || view.h !== h) { if (view) view.all.forEach((t) => t.free()); const q = (n) => target(max(1, w >> n), max(1, h >> n)), main = target(w, h, { count: 2 }), r1 = q(3), r2 = q(3), b1 = q(2), b1t = q(2), b2 = q(4), b2t = q(4); view = { w, h, asp, msaa: null, main, b1, b1t, b2, b2t, r1, r2, all: [main, b1, b1t, b2, b2t, r1, r2] }; canvas.width = w; canvas.height = h; }
 
     // 시간: 해가 지면 같은 쪽에서 달이 떠오릅니다
-    const { lat, lon } = world.place, s = Sky.sun(world.ms, lat, lon), alt = s.alt, L = light(alt, s.hour < 0 ? 1 : 0), night = step(-3, -11, alt), moon = alt < -7, moonUp = step(-7, -13, alt), el = moon ? mix(-4, W.moonEl || W.el, moonUp) : alt < 9 ? alt * W.el / 7.5 : 9 * W.el / 7.5 + (alt - 9), dir = [sin(W.az * R) * cos(el * R), cos(W.az * R) * cos(el * R), sin(el * R)];
-    const low = moon ? moonUp : step(-2.2, 1.6, alt) * step(26, 11, alt), high = step(9, 26, alt), lamp = max(step(4, -3, alt), step(12, 3, alt) * 0.45);
+    const { lat, lon } = world.place, s = Sky.sun(world.ms, lat, lon), alt = s.alt, wx = CFG.weather ? now : null, ease = dt > 1 || st.still ? 1 : 1 - exp(-dt * 0.9); if (wx) for (const n in goal) now[n] += (goal[n] - now[n]) * ease;
+    const gray = wx ? step(0.55, 0.9, now.cover) * 0.92 : 0, L = cloudy(light(alt, s.hour < 0 ? 1 : 0), gray, step(-3, -11, alt)), night = step(-3, -11, alt), moon = alt < -7, moonUp = step(-7, -13, alt), el = moon ? mix(-4, W.moonEl || W.el, moonUp) : alt < 9 ? alt * W.el / 7.5 : 9 * W.el / 7.5 + (alt - 9), dir = [sin(W.az * R) * cos(el * R), cos(W.az * R) * cos(el * R), sin(el * R)];
+    const low = moon ? moonUp : step(-2.2, 1.6, alt) * step(26, 11, alt), high = step(9, 26, alt), lamp = max(step(4, -3, alt), step(12, 3, alt) * 0.45, gray * 0.4);
 
     // 화면에 담는 범위
     const tall = asp < 0.82, need = tall ? 'tall' : 'wide', want = ['data', 'sky', low > 0.001 && 'low', high > 0.001 && 'high', lamp > 0.001 && 'lamp'].filter(Boolean);
@@ -102,21 +124,27 @@
     if (ok) W.up = dt > 1 || st.still ? 1 : clamp(W.up + dt / 1.4, 0, 1);
 
     const k = dt > 1 ? 1 : 1 - exp(-dt * 1.6); cam.x += (pointer.x - cam.x) * k; cam.y += (pointer.y - cam.y) * k; const sway = calm.matches ? 0 : 1, shift = [W.shift * (cam.x * 0.8 + sin(T * 0.11) * 0.6 * sway), W.shift * 0.35 * (-cam.y * 0.8 + sin(T * 0.083 + 1) * 0.6 * sway), 0];
-    const cov = clamp(W.cover + W.bias - high * 0.08 - night * 0.16, 0, 1), env = { uN: 8, uRect: rect, uEye: W.eye, uSun: dir, uSunC: moon ? mul3(L.sun, moonUp * 0.9) : mul3(L.sun, step(-6, 0, alt)), uZen: L.zen, uMid: L.mid, uHor: L.hor, uGlow: moon ? mul3(L.glow, moonUp) : L.glow, uAmb: L.amb, uSeed: W.seed, uT: T, uNight: night, uSea: W.sea || 0, uCover: cov, uPix: 2 * hh / h };
+    const cov = clamp(W.cover + W.bias - high * 0.08 - night * 0.16, 0, 1), full = wx ? (now.cover < 0.5 ? mix(0.30, 0.78, now.cover / 0.5) : mix(0.78, 1.35, (now.cover - 0.5) * 2)) + W.bias : cov, env = { uN: 8, uRect: rect, uEye: W.eye, uSun: dir, uSunC: moon ? mul3(L.sun, moonUp * 0.9) : mul3(L.sun, step(-6, 0, alt)), uZen: L.zen, uMid: W.dome ? L.mid.map((v, i) => v + W.dome[i] * night * gray * 0.45) : L.mid, uHor: W.dome ? L.hor.map((v, i) => v + W.dome[i] * night * (0.45 + gray * 0.7)) : L.hor, uGlow: moon ? mul3(L.glow, moonUp) : L.glow, uAmb: L.amb, uSeed: W.seed, uT: T, uNight: night, uSea: W.sea || 0, uCover: full, uPix: 2 * hh / h };
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_3D, noise);
     const q = CLOUD[tier], cap = min(1, 1100 / max(w, h) / q), blend = clouds(T, env, w * q * cap, h * q * cap, dt > 1 || st.still, st.still ? 110 : STEPS[tier]);
 
+    const top = W.noon ? mul3([L.sun[0] * W.noon[0], L.sun[1] * W.noon[1], L.sun[2] * W.noon[2]], high) : mul3(L.sun, high * 0.92); // noon: 한낮 햇빛의 세기와 빛깔
+    const F = W.fog, M = W.mist, thick = wx ? now.fog + now.rain * 0.10 + now.snow * 0.12 : 0, fog = M ? [F[0] + M[0] * thick, mix(F[1], M[1], min(1, now.fog)), F[2] + M[2] * thick, 0] : [F[0] * 0.8, F[1], F[2] * 0.6, 0], fogC = W.dome ? L.fog.map((v, i) => v + W.dome[i] * night * (1 + thick)) : L.fog;
     gl.bindFramebuffer(gl.FRAMEBUFFER, view.main.f); gl.viewport(0, 0, w, h); use(prog('main')); LIGHTS.forEach((n, i) => bind(i, pic.t[n] || blank)); bind(9, keys.a.tex[0]); bind(10, keys.b.tex[0]); bind(11, keys.a.tex[1]); bind(12, keys.b.tex[1]);
-    set({ ...env, uLow: 0, uHigh: 1, uSky: 2, uLamp: 3, uData: 4, uCa: 9, uCb: 10, uDa: 11, uDb: 12, uBlend: blend, uPhase: [T - keys.ta, T - keys.tb], uWind: wind, uCloudZ: 4 - W.eye[2], uPic: [l, b, pw, ph], uMix: [low, high, 1, lamp], uKey: mul3(L.sun, low), uTop: mul3(L.sun, high * 0.92), uFire: mul3([1, 0.92, 0.82], lamp * mix(0.9, 1.25, night)), uFog: [W.fog[0] * 0.8, W.fog[1], W.fog[2] * 0.6, 0], uFogC: L.fog, uShift: shift, uMoonC: mul3([0.80, 0.90, 1.12], moon ? 1.15 : 0), uMoon: moon ? 1 : 0, uDisc: W.disc * (moon ? 1 : 0.62), uStars: step(-6, -13, alt), uSway: W.sway * sway, uWet: W.wet, uDeep: W.deep, uKindle: 0, uBeam: W.beam ? [...W.beam, 60.5, step(1, -6, alt) * 0.9] : [0, 0, 0, 0] }); tri();
+    set({ ...env, uLow: 0, uHigh: 1, uSky: 2, uLamp: 3, uData: 4, uCa: 9, uCb: 10, uDa: 11, uDb: 12, uBlend: blend, uPhase: [T - keys.ta, T - keys.tb], uWind: wind, uCloudZ: 4 - W.eye[2], uPic: [l, b, pw, ph], uMix: [low, high, 1, lamp], uKey: mul3(L.sun, low), uTop: top, uHot: W.hot || [2.6, 1.45, 0.62], uFlick: wx ? 0 : 1, uWx: wx ? [step(0.05, 0.6, now.snow) * step(4, 0, now.temp), now.rain, now.snow, gray] : [0, 0, 0, 0], uFire: mul3([1, 0.92, 0.82], lamp * mix(0.9, 1.25, night)), uFog: fog, uFogC: fogC, uShift: shift, uMoonC: mul3([0.80, 0.90, 1.12], moon ? 1.15 * (1 - step(0.05, 0.6, gray)) : 0), uMoon: moon ? 1 : 0, uDisc: W.disc * (moon ? 1 : 0.62), uStars: step(-6, -13, alt) * (1 - gray), uSway: W.sway * sway, uWet: W.wet, uDeep: W.deep, uKindle: 0, uBeam: W.beam ? [...W.beam, 60.5, step(1, -6, alt) * 0.9] : [0, 0, 0, 0] }); tri();
+
+    // 차와 승강기
+    if (ok && CFG.lanes) { if (W.shape !== pic.shape) { W.shape = pic.shape; W.traffic = traffic(W.id, pic.shape, W.eye); }
+      const lit = max(step(9, -2, alt), gray * 0.5, now.fog * 0.6), n = drive(W.traffic, T, lit); if (n) { const u = [-0.6, -0.5, 0.65]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); use(prog('pod', SH.podV)); bind(4, pic.t.data || blank); set({ ...env, uData: 4, uPic: [l, b, pw, ph], uKey: mul3(L.sun, low), uTop: top, uFog: fog, uFogC: fogC, uShift: shift, uHi: u, uLit: lit }); gl.bindVertexArray(podVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); } }
 
     // 새와 꽃잎
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); use(prog('bit', SH.bitV)); bind(4, pic.t.data || blank);
     const dusk = step(-9, -2, alt) * step(14, 4, alt), day = step(-5, 1, alt);
-    if (ok) for (const x of BITS[W.id]) { const f = (x.day || 0) * day + (x.night || 0) * night + (x.dusk || 0) * dusk; if (f < 0.01) continue; const [c1, c2] = (x.cols || ['#141414', '#141414']).map(lin), glow = x.kind < 0 ? 2.4 : 1, lum = max(0.02, (L.amb[0] + L.amb[1]) * 0.5 + (L.sun[0] + L.sun[1]) * 0.12); set({ uData: 4, uRect: rect, uPic: [l, b, pw, ph], uEye: W.eye, uBox0: x.box[0], uBox1: x.box[1], uGo: x.go, uT: T, uH: h, uKind: x.kind, uCol: x.kind > 0 ? mul3(L.fog, 0.28) : mul3(c1, x.kind < 0 ? glow : lum * 1.6), uCol2: mul3(c2, x.kind < 0 ? glow : lum * 1.6), uFade: min(1, f) }); gl.bindVertexArray(x.f.vao); gl.drawArrays(gl.POINTS, 0, x.f.n); }
+    if (ok) for (const x of BITS[W.id] || []) { const f = (x.day || 0) * day + (x.night || 0) * night + (x.dusk || 0) * dusk; if (f < 0.01) continue; const [c1, c2] = (x.cols || ['#141414', '#141414']).map(lin), glow = x.kind < 0 ? 2.4 : 1, lum = max(0.02, (L.amb[0] + L.amb[1]) * 0.5 + (L.sun[0] + L.sun[1]) * 0.12); set({ uData: 4, uRect: rect, uPic: [l, b, pw, ph], uEye: W.eye, uBox0: x.box[0], uBox1: x.box[1], uGo: x.go, uT: T, uH: h, uKind: x.kind, uCol: x.kind > 0 ? mul3(L.fog, 0.28) : mul3(c1, x.kind < 0 ? glow : lum * 1.6), uCol2: mul3(c2, x.kind < 0 ? glow : lum * 1.6), uFade: min(1, f) }); gl.bindVertexArray(x.f.vao); gl.drawArrays(gl.POINTS, 0, x.f.n); }
     gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
 
     // 햇살
-    const at = [(dir[0] / dir[1] - cx) / hw * 0.5 + 0.5, (dir[2] / dir[1] - cy) / hh * 0.5 + 0.5], beam = (moon ? 0.25 * moonUp : step(-3, 1, alt) * step(24, 9, alt) * 0.32);
+    const at = [(dir[0] / dir[1] - cx) / hw * 0.5 + 0.5, (dir[2] / dir[1] - cy) / hh * 0.5 + 0.5], beam = (moon ? 0.25 * moonUp : step(-3, 1, alt) * step(24, 9, alt) * 0.32) * (1 - gray);
     if (beam > 0.01) { use(prog('ray')); [[view.main.tex[1], view.r1, 0.75], [view.r1.tex[0], view.r2, 0.24], [view.r2.tex[0], view.r1, 0.08]].forEach(([src, dst, len]) => { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, dst.w, dst.h); bind(0, src); set({ uA: 0, uAt: at, uLen: len, uAsp: asp }); tri(); });
       gl.bindFramebuffer(gl.FRAMEBUFFER, view.main.f); gl.viewport(0, 0, w, h); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.enable(gl.BLEND); gl.blendColor(beam, beam, beam, 1); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); use(prog('copy')); bind(0, view.r1.tex[0]); set({ uA: 0 }); tri(); gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
     finish(view, night, 0.55, min(st.intro, W.up));

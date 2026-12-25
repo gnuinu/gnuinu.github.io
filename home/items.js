@@ -44,8 +44,9 @@
       skycastle|5e|dusk|구름 위의 성|구름바다를 건너는 긴 돌다리|중세,판타지,성,구름,다리`,
     sea: `lighthouse|2t|dusk|등대섬|노을 진 바다의 작은 등대|섬,노을,블록
       windmill|b8|day|풍차섬|풍차가 도는 한낮의 섬|섬,블록`,
-    city: `downtown|e1|night|고층 지구|구름 위까지 올라간 밤의 빌딩|미래 도시,빌딩,야경
-      riverside|8f|dusk|강변|우주 엘리베이터가 보이는 강가|미래 도시,우주 엘리베이터`,
+    city: `downtown|e1|dusk|고층 지구|유리 빌딩 사이로 차가 나는 도심|미래 도시,빌딩,야경,노을,강
+      elevator|e2|night|우주 엘리베이터|강 위의 섬에서 하늘로 오르는 길|미래 도시,보름달,야경,강
+      riverside|8f|dusk|강변|산책로에서 건너다본 유리 탑들|미래 도시,빌딩,노을,강,산책로`,
   };
   const scenes = [];
   for (const [w, text] of Object.entries(SCENES)) text.split('\n').forEach((l) => {
