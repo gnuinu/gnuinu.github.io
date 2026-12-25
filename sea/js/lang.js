@@ -29,6 +29,7 @@
     // 알림
     '날씨를 확인하는 중입니다': 'Checking the weather', '풍경을 불러오는 중입니다.': 'Loading the view', '바다를 불러오는 중입니다.': 'Loading the sea', '도시를 불러오는 중입니다.': 'Loading the city',
     '내 위치에 맞췄습니다': 'Matched to your location', '브라우저 설정에서 위치를 허용해 주세요': 'Allow location in your browser settings', '위치를 찾지 못했습니다': "Couldn't find your location",
+    '등대지기를 만났습니다': 'You found the lighthouse keeper', '새해 첫 해돋이': 'First sunrise of the year', '새해 복 많이 받으세요': 'Happy New Year', '설날입니다. 새해 복 많이 받으세요': 'Happy Lunar New Year', '풍성한 한가위 보내세요': 'Happy Chuseok', '메리 크리스마스': 'Merry Christmas',
     '주소를 복사했습니다': 'Link copied', '주소창의 주소를 복사해 주세요': 'Copy the link from the address bar', '저장하지 못했습니다': "Couldn't save the image", '다 그렸습니다. 한 번 더 누르면 저장합니다': 'Ready. Tap once more to save', '저장했습니다': 'Saved',
     // 화면 설명
     '하늘에서 내려다본 한국': 'Korea seen from the sky', '하늘에서 내려다본 세계': 'The world seen from the sky', '달리는 차에서 본 풍경': 'The view from a moving car',
