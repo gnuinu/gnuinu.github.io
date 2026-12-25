@@ -23,7 +23,7 @@
     '저장': 'Save', '4K 저장': 'Save 4K', '공유': 'Share', '내 위치': 'Location', '모두 보기': 'Gallery',
     '이미지로 저장': 'Save as image', '4K 이미지로 저장': 'Save as 4K image', '이 풍경 공유': 'Share this view', '내 위치의 해와 날씨에 맞추기': 'Location: match the sun and weather where I am', '배경화면 모두 보기': 'Gallery: see all wallpapers',
     '시점': 'View', '3인칭': 'Behind the car', '1인칭': "Driver's seat", '시점 바꾸기': 'View: switch camera',
-    '시계와 날씨 늘 보기': 'Keep clock and weather on', '시계 늘 보기': 'Keep clock on', '한 시간마다 새 풍경': 'New view every hour', 'gnuinu 홈으로': 'gnuinu home',
+    '시계와 날씨 늘 보기': 'Keep clock and weather on', '시계 늘 보기': 'Keep clock on', '한 시간마다 새 풍경': 'New view every hour', 'gnuinu 홈으로': 'gnuinu home', '소리 켜기': 'Turn sound on', '소리 끄기': 'Turn sound off',
     '날씨는 약 10km 단위로 줄인 위치로': 'Weather for a location rounded to about 10 km, from', '에서 받습니다(': ' (', '). Claude Opus 5.6 제작': '). Made by Claude Opus 5.6',
     '내 위치 위에서 보기': 'Location: look down on where I am', '내 위치의 해에 맞추기': 'Location: match the sun where I am', '블렌더로 직접 지은 상상 속 풍경입니다. Claude Opus 5.6 제작': 'An imagined place, modeled in Blender. Made by Claude Opus 5.6', '화면을 끌면 돌려 볼 수 있습니다. 지구 사진은': 'Drag to look around. Earth images:', '. Claude Opus 5.6 제작': '. Made by Claude Opus 5.6',
     // 알림

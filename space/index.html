@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="../sea/js/lang.js?v=1225b"></script>
+<script src="../sea/js/lang.js?v=1225c"></script>
 <title>gnuinu: 지금 우주</title>
 <meta name="description" content="우주에서 본 지구와 달, 목성, 토성, 태양, 성운, 은하, 블랙홀입니다. 지구는 지금 이 순간의 낮과 밤 그대로 보입니다. 전체 화면으로 띄워 두세요.">
 <meta name="theme-color" content="#030407">
@@ -21,19 +21,21 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="지금 우주">
-<link rel="stylesheet" href="../sea/sea.css?v=1225b">
+<link rel="stylesheet" href="../sea/sea.css?v=1225c">
 <script src="../sea/js/zones.js?v=1223g" defer></script>
 <script src="../sea/js/sky.js?v=1223g" defer></script>
-<script src="../sea/js/shaders.js?v=1223g" defer></script>
+<script src="../sea/js/shaders.js?v=1225c" defer></script>
 <script src="../sea/js/engine.js?v=1224c" defer></script>
 <script src="js/glsl.js?v=1223k" defer></script>
 <script src="js/space.js?v=1223k" defer></script>
-<script src="../sea/js/panel.js?v=1225a" defer></script>
+<script src="../sea/js/sound.js?v=1225c" defer></script>
+<script src="../sea/js/panel.js?v=1225c" defer></script>
 </head>
 <body data-noun="풍경" data-world="space">
 <canvas id="view" role="img" aria-label="우주에서 본 지구"></canvas>
 
 <a class="home ui" href="../home/" aria-label="gnuinu 홈으로" title="gnuinu 홈으로"><img src="../favicon.svg" alt="" width="26" height="26"></a>
+<button type="button" id="sound" class="sound ui" aria-label="소리 켜기" title="소리 켜기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#mute"/></svg></button>
 
 <h1 class="sr">지금 우주</h1>
 <div class="now" id="now">
@@ -55,7 +57,7 @@
       <a href="../fantasy/">판타지</a>
       <a href="../sea/">바다</a>
       <a href="../city/" data-en="City">미래 도시</a>
-      <a href="../wallpaper/" class="all" aria-label="배경화면 모두 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#all"/></svg><span>모두 보기</span></a>
+      <a href="../wallpaper/" class="all" aria-label="배경화면 모두 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#all"/></svg><span>모두 보기</span></a>
     </nav>
     <fieldset id="kinds"><legend class="sr">풍경</legend>
       <label><input type="radio" name="kind" value="all" checked><span>모두</span></label>
@@ -69,18 +71,18 @@
       <label><input type="radio" name="kind" value="blackhole"><span>블랙홀</span></label>
     </fieldset>
     <fieldset id="times" class="row"><legend class="sr">시간</legend>
-      <label><input type="radio" name="time" value="now" checked><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#now"/></svg>지금</span></label>
-      <label><input type="radio" name="time" value="dawn"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#dawn"/></svg>해돋이</span></label>
-      <label><input type="radio" name="time" value="day"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#day"/></svg>한낮</span></label>
-      <label><input type="radio" name="time" value="dusk"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#dusk"/></svg>노을</span></label>
-      <label><input type="radio" name="time" value="night"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#night"/></svg>밤</span></label>
-      <label><input type="radio" name="time" value="fast"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#fast"/></svg>빠르게</span></label>
+      <label><input type="radio" name="time" value="now" checked><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#now"/></svg>지금</span></label>
+      <label><input type="radio" name="time" value="dawn"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#dawn"/></svg>해돋이</span></label>
+      <label><input type="radio" name="time" value="day"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#day"/></svg>한낮</span></label>
+      <label><input type="radio" name="time" value="dusk"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#dusk"/></svg>노을</span></label>
+      <label><input type="radio" name="time" value="night"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#night"/></svg>밤</span></label>
+      <label><input type="radio" name="time" value="fast"><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#fast"/></svg>빠르게</span></label>
     </fieldset>
     <div class="acts">
-      <button type="button" id="photo" aria-label="이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#save"/></svg><span>저장</span></button>
-      <button type="button" id="photo4k" aria-label="4K 이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#4k"/></svg><span>4K 저장</span></button>
-      <button type="button" id="share" aria-label="이 풍경 공유"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#share"/></svg><span>공유</span></button>
-      <button type="button" id="locate" aria-label="내 위치 위에서 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1223g#place"/></svg><span>내 위치</span></button>
+      <button type="button" id="photo" aria-label="이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#save"/></svg><span>저장</span></button>
+      <button type="button" id="photo4k" aria-label="4K 이미지로 저장"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#4k"/></svg><span>4K 저장</span></button>
+      <button type="button" id="share" aria-label="이 풍경 공유"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#share"/></svg><span>공유</span></button>
+      <button type="button" id="locate" aria-label="내 위치 위에서 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#place"/></svg><span>내 위치</span></button>
     </div>
     <div class="keeps">
       <label class="keep">시계 늘 보기<input type="checkbox" role="switch" id="keep"></label>

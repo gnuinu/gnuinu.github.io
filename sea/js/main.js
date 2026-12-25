@@ -1,37 +1,50 @@
+// 바다: 물과 하늘은 매 순간 그리고, 섬과 배, 구름은 블렌더로 빛을 나눠 찍은 그림(sea/img)에 지금의 빛을 입혀 세웁니다.
 (() => {
   'use strict';
   if (!window.SeaEngine) return;
-  const { SeaModels: Models, SeaShaders: SH } = window;
-  const { canvas, gl, clamp, mix, step, mix3, mul3, add3, mul, place, look, program, use, set, bind, texture, target, none, upload, SHN, shadowTex, shadowF, goal, now, world, pointer, solar, grade, finish, screen, fit, run } = window.SeaEngine;
+  const { SeaPlan: Plan, SeaPlates: PL, SeaGL: SH } = window;
+  const { canvas, gl, calm, clamp, mix, step, mix3, mul3, add3, mul, place, look, program, use, set, bind, target, none, goal, now, world, pointer, solar, grade, finish, fit, run } = window.SeaEngine;
+  const base = new URL('../img/', document.currentScript.src).href, ver = (document.currentScript.src.match(/\?.*/) || [''])[0];
 
   /* ---- 준비 ---- */
-  const P = { sky: program(SH.quadV, SH.skyF), cell: program(SH.quadV, SH.cellF), sea: program(SH.seaV, SH.seaF), vox: program(SH.voxV, SH.voxF), depth: program(SH.voxV, SH.depthF), beam: program(SH.beamV, SH.beamF), fall: program(SH.fallV, SH.fallF) };
-  const ISL = [-17, 0, -92];
-  let M, G, shoreTex, W; // 지금 펼쳐진 세계
-  function open(seed) {
-    if (G) { Object.values(G).flat().forEach((g) => g.free()); gl.deleteTexture(shoreTex); }
-    M = Models.build(seed); W = M.world; G = {};
-    for (const k in M) if (M[k] && M[k].idx) G[k] = upload(M[k]); else if (Array.isArray(M[k]) && M[k][0] && M[k][0].idx) G[k] = M[k].map(upload);
-    shoreTex = texture(M.shore.w, M.shore.h, gl.R8, gl.LINEAR, M.shore.data, [gl.RED, gl.UNSIGNED_BYTE]);
-    for (const k in M) if (M[k] && M[k].idx) M[k] = 1; // 그래픽 카드로 옮긴 모형은 비웁니다
-    ISL[0] = -17 + W.dx; ISL[2] = -92 + W.dz;
-    return W;
+  const P = { sky: program(SH.quadV, SH.skyF), sea: program(SH.quadV, SH.seaF), plate: program(SH.plateV, SH.plateF), gull: program(SH.gullV, SH.gullF), mist: program(SH.plateV, SH.mistF), beam: program(SH.beamV, SH.beamF), fall: program(SH.fallV, SH.fallF) };
+  const soft = (mip, wrap = gl.CLAMP_TO_EDGE) => [[gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  const ripple = (() => { // 잔물결의 결은 처음에 한 번만 굽습니다
+    const n = 512, t = gl.createTexture(), f = gl.createFramebuffer(), p = program(SH.quadV, SH.rippleF); bind(0, t); gl.texStorage2D(gl.TEXTURE_2D, 10, gl.RGBA16F, n, n); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.viewport(0, 0, n, n); use(p); gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 3); bind(0, t); gl.generateMipmap(gl.TEXTURE_2D); soft(true, gl.REPEAT); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8); gl.deleteFramebuffer(f); gl.deleteProgram(p.p); return t;
+  })();
+  const far = (() => { const t = gl.createTexture(); bind(0, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); return t; })(); // 섬 그림이 오기 전의 물가 지도: 모두 먼바다
+
+  /* ---- 그림 ---- */
+  // a: 색, b: 낮은 해와 비스듬한 해와 높은 해, c: 하늘빛과 등불과 빛나는 곳, d: 윗면과 잎과 물에서의 높이, e: 투명도
+  function pictures(name, parts) {
+    const t = {}; let dead = false, left = parts.length;
+    const get = (k) => { const img = new Image(); img.decoding = 'async'; img.src = `${base}${name}-${k}.webp${ver}`; img.decode().then(() => {
+      if (dead || gl.isContextLost()) return; const x = gl.createTexture(); bind(0, x); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, k === 'a' ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); if (k !== 'shore') gl.generateMipmap(gl.TEXTURE_2D); soft(k !== 'shore'); t[k] = x; left--; if (calm.matches) window.Sea.setWeather({}); // 움직임을 줄인 화면은 10초에 한 번만 그리므로 바로 다시 그리게 합니다
+    }).catch(() => { if (!dead) setTimeout(() => get(k), 4000); }); }; parts.forEach(get);
+    return { t, ready: () => !left, free() { dead = true; Object.values(t).forEach((x) => gl.deleteTexture(x)); } };
   }
+  const things = pictures('things', ['a', 'b', 'c', 'd', 'e']), skies = pictures('sky', ['b', 'c', 'e']);
+  const item = (sheet, name) => ({ pic: sheet === 'sky' ? skies : things, size: PL.sheets[sheet].size, ...PL.sheets[sheet].items[name] });
+  const G = Object.fromEntries(['yacht', 'trawler', 'buoy', 'float', 'whale', 'sails'].map((n) => [n, item('things', n)])); G.balloons = ['balloon-a', 'balloon-b'].map((n) => item('things', n)); G.far = Object.fromEntries(['hills', 'cone', 'mesa', 'pillars'].map((n) => [n, item('things', `far-${n}`)])); G.farFlip = Object.fromEntries(Object.entries(G.far).map(([k, g]) => [k, { ...g, box: [g.box[1], g.box[0], g.box[2], g.box[3]] }])); G.clouds = [1, 2, 3, 4, 5, 6].map((n) => item('sky', `cloud-${n}`));
+
+  const EYE = [0, 7.4, 0], FAR = 92, SIDE = 17, ISL = [-SIDE, 0, -FAR]; // 섬은 이 거리에서 찍었습니다
+  let W = null, view = null;
+  function open(seed) {
+    if (W && W.seed === seed) return W; if (W) W.pic.free();
+    W = Plan.plan(seed); const warm = Plan.season(world.ms, world.place.lat) > 17, name = `${W.landmark}-${warm && W.warm ? 'b' : W.other ? 'a' : 'c'}`, I = PL.isles[name], [l, r, b, t] = I.view;
+    W.pic = pictures(name, ['a', 'b', 'c', 'd', 'e', 'shore']); W.up = 0; W.wait = 0; W.isle = { pic: W.pic, size: [1, 1], at: [0, 0, 1, 1], box: [SIDE + l * FAR, SIDE + r * FAR, EYE[1] + b * FAR, EYE[1] + t * FAR] }; W.theme = name;
+    const at = (p) => p && [p[0], p[2], -p[1]]; W.lamp = at(I.lamp); W.hub = at(I.hub); W.pier = at(I.pier); W.cabin = at(I.fire) || at(I.hub && [I.hub[0], I.hub[1] - 1, 7]) || [W.pier[0] - 6, 5, -2];
+    ISL[0] = -SIDE + W.dx; ISL[2] = -FAR + W.dz; return W;
+  }
+
   /* ---- 화면 크기와 품질 ---- */
-  const TIER = [{ px: 4.2e6, cell: 0.0082, bloom: 1 }, { px: 2.2e6, cell: 0.0105, bloom: 1 }, { px: 1.2e6, cell: 0.014, bloom: 1 }, { px: 0.7e6, cell: 0.019, bloom: 0 }];
-  let tier = 0, view = null;
-  const EYE = [0, 7.4, 0];
-  function resize() {
-    const T = TIER[tier], [w, h] = fit(T.px); if (!w) return;
-    if (view && view.w === w && view.h === h && view.tier === tier) return;
-    if (view) view.all.forEach((t) => t.free());
-    canvas.width = w; canvas.height = h;
+  const PX = [3.6e6, 2.2e6, 1.2e6, 0.7e6];
+  function resize(tier) {
+    const [w, h] = fit(PX[tier]); if (!w) return; if (view && view.w === w && view.h === h) return; if (view) view.all.forEach((t) => t.free()); canvas.width = w; canvas.height = h;
     const asp = w / h, fov = (asp > 1.2 ? 38 : mix(50, 38, clamp((asp - 0.45) / 0.75, 0, 1))) * Math.PI / 180, tan = Math.tan(fov / 2), pitch = asp > 1.2 ? 0.035 : 0.02;
-    const near = EYE[1] / Math.tan(fov / 2 - pitch) * 0.9, unit = near * T.cell * (tan / 0.344), rows = Math.round(near / unit), s0 = near / rows;
-    let cols = Math.ceil((2 * tan * asp * near * 2 * 1.12 + 3) / s0); cols = Math.min(cols + (cols & 1), 2048);
-    const bands = 6, cell = target(cols, rows * bands, { count: 2, filter: gl.NEAREST });
-    const scr = screen(w, h), refl = target(Math.ceil(w / 2), Math.ceil(h / 2), { depth: true });
-    view = { ...scr, tier, tan, pitch, near, s0, cols, rows, bands, cell, refl, all: [...scr.all, cell, refl] };
+    const q = (n) => target(Math.max(1, w >> n), Math.max(1, h >> n)), main = target(w, h), refl = q(1), b1 = q(2), b1t = q(2), b2 = q(4), b2t = q(4); view = { w, h, asp, tan, pitch, msaa: null, main, refl, b1, b1t, b2, b2t, all: [main, refl, b1, b1t, b2, b2t] };
   }
 
   /* ---- 지금 세계의 상태 ---- */
@@ -40,104 +53,91 @@
     .map(([x, z, L, A]) => { const l = Math.hypot(x, z), k = 6.28318 / L; return { x: x / l, z: z / l, k, A, w: Math.sqrt(9.8 * k) * 0.62, ph: L * 1.7 }; });
   const waveU = new Float32Array(waves.flatMap((w) => [w.x, w.z, w.k, w.A])), phase = new Float32Array(waves.length);
   const seaAt = (x, z, swell) => waves.slice(0, 5).reduce((s, w, i) => s + w.A * swell * (2 * Math.exp(Math.sin((w.x * x + w.z * z) * w.k + phase[i]) - 1) - 0.92), 0);
+  const beamStart = Math.random() * 6, lift = (p, o) => p.map((v, i) => v + o[i]);
+  const CLOUDS = Array.from({ length: 30 }, (_, i) => { const h = (n) => { const s = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return s - Math.floor(s); }; return { x: h(1) * 1700, y: 62 + h(2) * 190 + (i % 3) * 26, z: -700 - h(3) * 460, s: 2.1 + h(4) * 2.3, need: (i + 0.5) / 30, m: i % 6, v: 0.8 + h(5) * 0.5 }; });
 
-  const beamStart = Math.random() * 6;
-  const lift = (p, o) => p.map((v, i) => v + o[i]);
-  const CLOUDS = Array.from({ length: 30 }, (_, i) => { const h = (n) => { const s = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return s - Math.floor(s); }; return { x: h(1) * 1500, y: 86 + h(2) * 150 + (i % 3) * 22, z: -620 - h(3) * 420, s: 0.55 + h(4) * 0.75, need: (i + 0.5) / 30, m: i % 7, v: 0.8 + h(5) * 0.5 }; });
-
-  function objects(sw, night) {
-    const list = [], bob = (x, z, y0 = 0) => y0 + seaAt(x, z, sw), tilt = (x, z, d) => [Math.atan((seaAt(x, z + d, sw) - seaAt(x, z - d, sw)) / (2 * d)) * -0.7, Math.atan((seaAt(x + d, z, sw) - seaAt(x - d, z, sw)) / (2 * d)) * 0.7];
-    list.push({ g: G.island, m: place(...ISL), shadow: 1, still: 1 });
-    const hot = now.temp >= 23, cold = now.temp < 6;
-    list.push({ g: hot ? G.palm : cold ? G.pine : G.leaf, m: place(...ISL), shadow: 1, still: 1 });
-    // 멀리 있는 섬들
-    W.far.forEach((f, i) => { const u = ((i + 0.15 + f.at * 0.7) / W.far.length) * 2 - 1; list.push({ g: G.far[i], m: place(-u * f.z * 0.56, -1.5, f.z, 0, f.s) }); });
-    if (M.hub) list.push({ g: G.blades, m: place(...lift(M.hub, ISL), 0, 1, 0, -T * (0.12 + now.wind * 0.05)), still: 1 });
+  // 그릴 것들. z 가 먼 것부터 그립니다. kind: 0 섬, 1 물에 뜬 것과 먼 섬, 2 구름
+  function objects(sw, night, narrow) {
+    const list = [], tilt = (x, z, d) => Math.atan((seaAt(x + d, z, sw) - seaAt(x - d, z, sw)) / (2 * d)) * 0.7, add = (g, x, y, z, s = 1, rz = 0, o = {}) => list.push({ g, z, m: place(x, y, z, 0, s, 0, rz), x: [x, y, s, rz], kind: 1, level: -50, ...o });
+    const float = (g, x, z, s, sink, roll, d, o = {}) => { const h = seaAt(x, z, sw); add(g, x, h - sink, z, s, tilt(x, z, d) * roll + (o.sway || 0), { level: h, ...o }); };
+    add(W.isle, ...ISL, 1, 0, { kind: 0 });
+    if (W.hub) { const [x, y, z] = lift(W.hub, ISL); add(G.sails, x, y, z, 1, -T * (0.12 + now.wind * 0.05), { z: z + 6 }); }
+    W.far.forEach((f, i) => { const u = ((i + 0.15 + f.at * 0.7) / W.far.length) * 2 - 1; add(i % 2 ? G.farFlip[f.kind] : G.far[f.kind], -u * f.z * 0.56, -1.5, f.z, f.s, 0, { level: 0 }); });
     // 돛단배: 왼쪽에서 오른쪽으로 아주 천천히
-    for (let i = 0; i < W.sails; i++) {
-      const run = 330, sx = ((T * (0.55 - i * 0.09) + 205 + W.shift * 0.2 + i * 103) % run) - 150, sz = -168 - i * 46 + Math.sin(sx * 0.02 + i) * 12, ts = tilt(sx, sz, 3);
-      list.push({ g: G.sail, m: place(sx, bob(sx, sz) - 0.1, sz, -Math.cos(sx * 0.02 + i) * 0.2, 1.15, ts[0] + 0.05 * Math.sin(T * 0.5 + i), ts[1]) });
-    }
-    const near = clamp((view.asp - 0.45) / 0.75, 0, 1), fx = mix(9, 34, near) + Math.sin(T * 0.021) * 5, fz = -118 + Math.cos(T * 0.017) * 5, tf = tilt(fx, fz, 2);
-    if (W.fishing) list.push({ g: G.fishing, m: place(fx, bob(fx, fz) - 0.12, fz, 0.35 + Math.sin(T * 0.03) * 0.25, 1, tf[0], tf[1] + 0.03 * Math.sin(T * 0.8)) });
-    world.boat = [fx, 5, fz];
-    // 열기구, 물에 띄운 등불은 어떤 세계에만 있습니다
-    if (W.balloons && now.rain < 0.4 && now.wind < 9) for (let i = 0; i < W.balloons; i++) { const x = ((T * 0.7 + W.shift + i * 137) % 420) - 210, z = -230 - ((i * 71 + W.shift) % 160); list.push({ g: G.balloons[i % 2], m: place(x, 52 + ((i * 29 + W.shift) % 38) + Math.sin(T * 0.12 + i * 2) * 3, z, i + T * 0.02, 1) }); }
-    if (W.lanterns && night > 0.02 && now.rain < 0.4) for (let i = 0; i < 16; i++) { const u = i * 2.399 + W.shift, x = mix(3, 13, near) + Math.cos(u) * Math.sqrt(i + 1) * mix(2.2, 5, near) + Math.sin(T * 0.05 + i) * 1.2, z = -62 + Math.sin(u) * Math.sqrt(i + 1) * 4.6 + Math.cos(T * 0.04 + i * 3) * 1.2, t = tilt(x, z, 0.6); list.push({ g: G.float, m: place(x, bob(x, z), z, i + T * 0.03, 1.4 * night, t[0], t[1]) }); }
-    const bx = mix(2.6, 14.5, near), bz = -47, tb = tilt(bx, bz, 1);
-    list.push({ g: G.buoy, m: place(bx, bob(bx, bz) - 0.15, bz, 0.4, 1, tb[0] * 1.6 + 0.05 * Math.sin(T * 0.9), tb[1] * 1.6 + 0.06 * Math.sin(T * 0.7)), blink: 0.5 + 0.5 * Math.sin(T * 1.05) });
+    for (let i = 0; i < W.sails; i++) { const run = 330, x = ((T * (0.55 - i * 0.09) + 205 + W.shift * 0.2 + i * 103) % run) - 150, z = -168 - i * 46 + Math.sin(x * 0.02 + i) * 12; float(G.yacht, x, z, 1.12, 0.05, 1, 3, { sway: 0.035 * Math.sin(T * 0.5 + i) - 0.035, fade: step(0, 12, Math.min(x + 150, 180 - x)) }); }
+    const near = narrow, fx = mix(9, 34, near) + Math.sin(T * 0.021) * 5, fz = -118 + Math.cos(T * 0.017) * 5; if (W.fishing) float(G.trawler, fx, fz, 1, 0.02, 1, 2, { sway: 0.02 * Math.sin(T * 0.8) }); world.boat = [fx - 1.4, 3, fz];
+    // 열기구와 물에 띄운 등불은 어떤 세계에만 있습니다
+    if (W.balloons && now.rain < 0.4 && now.wind < 9) for (let i = 0; i < W.balloons; i++) { const x = ((T * 0.7 + W.shift + i * 137) % 420) - 210, z = -230 - ((i * 71 + W.shift) % 160); add(G.balloons[i % 2], x, 50 + ((i * 29 + W.shift) % 38) + Math.sin(T * 0.12 + i * 2) * 3, z, 1.1, 0.02 * Math.sin(T * 0.2 + i), { fade: step(0, 14, Math.min(x + 210, 210 - x)) }); }
+    if (W.lanterns && night > 0.02 && now.rain < 0.4) for (let i = 0; i < 16; i++) { const u = i * 2.399 + W.shift, x = mix(3, 13, near) + Math.cos(u) * Math.sqrt(i + 1) * mix(2.2, 5, near) + Math.sin(T * 0.05 + i) * 1.2, z = -62 + Math.sin(u) * Math.sqrt(i + 1) * 4.6 + Math.cos(T * 0.04 + i * 3) * 1.2; float(G.float, x, z, 1.35, 0.02, 1, 0.6, { fade: step(0.02, 0.5, night), blink: 0.85 + 0.15 * Math.sin(T * 3.1 + i * 7) }); }
+    float(G.buoy, mix(2.6, 14.5, near), -47, 0.92, 0.02, 1.8, 1, { sway: 0.07 * Math.sin(T * 0.7), blink: Math.pow(0.5 + 0.5 * Math.sin(T * 1.05), 3) * 1.6 });
     // 갈매기: 비바람이 세거나 밤이면 쉽니다
-    if (night < 0.6 && now.rain < 0.5 && now.snow < 0.5) for (let i = 0; i < 7; i++) {
-      const g = i < 4 ? 0 : 1, a = T * (g ? 0.045 : 0.06) + i * 0.42 + g * 2, R = g ? 34 : 24, x = (g ? 26 : ISL[0] + 4) + Math.cos(a) * R + Math.sin(i * 9) * 3, z = (g ? -120 : ISL[2] + 6) + Math.sin(a) * R * 0.6 + Math.cos(i * 7) * 3, y = (g ? 17 : 25) + Math.sin(T * 0.23 + i * 1.7) * 2.2 + i * 0.5;
-      const glide = step(-0.1, 0.5, Math.sin(T * 0.31 + i * 2.1)), fl = Math.sin(T * 5.2 + i) * 0.62 * (1 - glide) + 0.13;
-      list.push({ g: G.gull, m: place(x, y, z, -a, 1.25, 0, 0.22), flap: fl });
+    const awake = (1 - step(0.3, 0.6, night)) * (1 - step(0.2, 0.5, Math.max(now.rain, now.snow))); if (awake > 0.01) for (let i = 0; i < 7; i++) {
+      const g = i < 4 ? 0 : 1, a = T * (g ? 0.045 : 0.06) + i * 0.42 + g * 2, R = g ? 34 : 24, x = (g ? 26 : ISL[0] + 4) + Math.cos(a) * R + Math.sin(i * 9) * 3, z = (g ? -120 : ISL[2] + 6) + Math.sin(a) * R * 0.6 + Math.cos(i * 7) * 3, y = (g ? 17 : 25) + Math.sin(T * 0.23 + i * 1.7) * 2.2 + i * 0.5, glide = step(-0.1, 0.5, Math.sin(T * 0.31 + i * 2.1));
+      list.push({ gull: [Math.sin(T * 5.2 + i) * 0.55 * (1 - glide) + 0.16, Math.sin(a) * 0.30 + 0.08, 1.35, 0], at: [x, y, z], z, fade: awake });
     }
     // 고래: 1분 반에 한 번쯤 등을 보이고 숨을 내쉽니다
     const cyc = 92, n = Math.floor((T + 62) / cyc), t = ((T + 62) % cyc) / 15;
-    if (t < 1) { const wx = mix(4, 40, near) + ((n * 37) % 6) * near + t * 7, wz = -92 - ((n * 53) % 20), up = Math.sin(Math.PI * t); list.push({ g: G.whale, m: place(wx, -2.2 + up * 2.1, wz, 0.12, 0.72, 0, 0.3 * Math.cos(Math.PI * t)) }); const sp = step(0.36, 0.44, t) * (1 - step(0.52, 0.68, t)); if (sp > 0.02) { const q = place(wx + 2.65, 0.9, wz, T * 0.2, 0.7); for (let k = 4; k < 7; k++) q[k] *= sp; list.push({ g: G.spout, m: q }); } }
-    // 구름
-    const wide = 1500; CLOUDS.forEach((c) => { const f = step(c.need - 0.02, c.need + 0.1, now.cover * 1.05); if (f <= 0.01) return; const x = ((c.x + T * c.v * (0.7 + now.wind * 0.12)) % wide) - wide / 2, ed = step(0, 90, Math.min(x + wide / 2, wide / 2 - x)); list.push({ g: G.clouds[c.m], m: place(x, c.y, c.z, 0, c.s * (0.75 + 0.25 * f)), cloud: 1, fade: f * ed }); });
-    return list;
+    if (t < 1) { const x = mix(4, 40, near) + ((n * 37) % 6) * near + t * 7, z = -92 - ((n * 53) % 20), up = Math.sin(Math.PI * t), h = seaAt(x, z, sw); add(G.whale, x, -1.75 + up * 1.65, z, 0.8, 0.24 * Math.cos(Math.PI * t), { level: h }); const p = clamp((t - 0.34) / 0.34, 0, 1); if (p > 0 && p < 1) list.push({ mist: p, m: place(x + 3.6, h + 0.55, z, 0, 1), z: z + 0.1, fade: step(0, 0.08, p) * (1 - step(0.45, 1, p)) }); }
+    const wide = 1700; CLOUDS.forEach((c) => { const f = step(c.need - 0.02, c.need + 0.1, now.cover * 1.05) * (1 - 0.92 * step(0.62, 0.92, now.cover)) * (1 - 0.45 * night); if (f <= 0.01) return; const x = ((c.x + W.shift * 4.25 + T * c.v * (0.7 + now.wind * 0.12)) % wide) - wide / 2, ed = step(0, 110, Math.min(x + wide / 2, wide / 2 - x)); add(G.clouds[c.m], x, c.y, c.z, c.s * (0.75 + 0.25 * f), 0, { kind: 2, fade: f * ed }); });
+    return list.sort((a, b) => a.z - b.z);
   }
 
-  function draw(list, pass) {
+  const tri = () => { gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  function draw(list, env, mirror) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(none); let on = null, sheet = null;
+    const turn = (p) => { if (on !== p) { on = p; sheet = null; use(p); set(env); } };
     for (const o of list) {
-      if (pass === 'shadow' && !o.shadow) continue;
-      set({ uM: o.m, uAt: o.g.at, uSize: o.g.size, uFlap: o.flap || 0 });
-      if (pass !== 'shadow') set({ uCloud: o.cloud || 0, uFade: o.fade ?? 1, uUseShadow: o.still ? 1 : 0, uGlowN: (o.blink ?? 1) * frameU.glowN });
-      gl.bindVertexArray(o.g.vao); gl.drawElements(gl.TRIANGLES, o.g.n, gl.UNSIGNED_INT, 0);
+      const fade = o.fade ?? 1; if (fade < 0.004) continue;
+      if (o.gull) { turn(P.gull); set({ uAt: o.at, uF: o.gull, uFade: fade }); }
+      else if (o.mist) { if (mirror) continue; turn(P.mist); set({ uM: o.m, uBox: [-2.2, 2.2, 0, 5.2], uAt: [0, 0, 1, 1], uSheet: [1, 1], uLevel: o.mist, uFade: fade }); }
+      else {
+        const { pic, size, at, box } = o.g; if (!pic.ready()) continue; turn(P.plate);
+        if (sheet !== pic) { sheet = pic; ['a', 'b', 'c', 'd', 'e'].forEach((k, i) => bind(i, pic.t[k] || far)); set({ uA: 0, uB: 1, uC: 2, uD: 3, uE: 4 }); }
+        // 물에 비친 섬은 앞쪽 물가에 맞춰 세워야 섬과 떨어져 보이지 않습니다
+        const k = 0.9, m = mirror && !o.kind ? place(ISL[0] + SIDE * (1 - k), EYE[1] * (1 - k), ISL[2] + FAR * (1 - k), 0, k) : o.m;
+        set({ uM: m, uBox: box, uAt: at, uSheet: size, uKind: o.kind, uLevel: o.level, uFade: fade, uGlowN: (o.blink ?? 1) * env.lampOn });
+      }
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
 
-  const frameU = { glowN: 0 };
   function render(dt, st) {
-    T = st.T; tier = st.tier; resize(); if (!view) return;
-    const v = view, ease = 1 - Math.exp(-dt / 1.6);
-    for (const k in goal) now[k] = mix(now[k], goal[k], ease);
+    T = st.T; resize(st.tier); if (!view || !W) return;
+    const v = view, ease = 1 - Math.exp(-dt / 1.6), narrow = clamp((v.asp - 0.45) / 0.75, 0, 1); for (const k in goal) now[k] = mix(now[k], goal[k], ease);
+    // 그림이 다 오면 밝힙니다. 7초가 지나도 오지 않으면 물과 하늘부터 보여 줍니다
+    W.wait += Math.min(dt, 0.1); const got = W.pic.ready() && things.ready() && skies.ready(); if (got || W.wait > 7) W.up = dt > 1 || st.still ? 1 : clamp(W.up + dt / 0.9, 0, 1);
     waves.forEach((w, i) => { w.ph = (w.ph + w.w * dt) % 6.283185307; phase[i] = w.ph; });
-    const s = solar(clamp((v.asp - 0.45) / 0.75, 0, 1)), L = grade(s, W.dusk), { zen, mid, hor, glow, sunC, sunCol, ambU, ambD, gray, night, moonUp, moonC, lum, fogC, open, key, keyC, lampOn } = L, swell = clamp(0.62 + now.wind * 0.085, 0.6, 1.5) * (1 + now.rain * 0.12);
-    frameU.glowN = lampOn;
+    const s = solar(narrow), L = grade(s, W.dusk), { zen, mid, hor, glow, sunC, sunCol, ambU, ambD, gray, night, moonUp, moonC, lum, fogC, open: clear, moonKey, keyC, lampOn } = L, swell = clamp(0.62 + now.wind * 0.085, 0.6, 1.5) * (1 + now.rain * 0.12);
     // 기온에 따른 물빛: 추우면 짙은 청록, 따뜻하면 맑은 옥빛
-    const warm = clamp((now.temp - 2) / 26, 0, 1), light = Math.max(0.018, lum(ambU) * 1.25) * mix(1, 0.75, gray);
-    const deep = mul3(mix3([0.05, 0.115, 0.15], [0.02, 0.17, 0.235], warm), light * 1.5).map((v, i) => v * W.water[i]), shal = mul3(mix3([0.16, 0.36, 0.38], [0.12, 0.6, 0.56], warm), light * 1.35).map((v, i) => v * W.water[i]);
+    const warm = clamp((now.temp - 2) / 26, 0, 1), high = step(4, 26, s.alt), light = Math.max(0.018, lum(ambU) * 1.25) * mix(1, 0.75, gray);
+    const deep = mul3(mix3([0.05, 0.115, 0.15], [0.02, 0.17, 0.235], warm), light * mix(1.0, 1.9, high)).map((c, i) => c * W.water[i]), shal = mul3(mix3([0.16, 0.36, 0.38], [0.12, 0.6, 0.56], warm), light * mix(0.8, 1.6, high)).map((c, i) => c * W.water[i]);
     const hazeK = 0.00042 + now.fog * 0.0075 + now.rain * 0.0011 + now.snow * 0.0018 + gray * 0.0003;
 
     /* 카메라: 숨 쉬듯 아주 조금 흔들립니다 */
     pointer.sx = mix(pointer.sx, pointer.x * W.mirror, 1 - Math.exp(-dt / 0.9)); pointer.sy = mix(pointer.sy, pointer.y, 1 - Math.exp(-dt / 0.9));
-    const narrow = v.asp < 1 ? (1 - v.asp) * 0.16 : 0, eye = [EYE[0] + pointer.sx * 0.5 + Math.sin(T * 0.05) * 0.25, EYE[1] + Math.sin(T * 0.21) * 0.07, 0];
-    const yaw = pointer.sx * 0.012 - narrow, pit = v.pitch - pointer.sy * 0.006, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
+    const lean = v.asp < 1 ? (1 - v.asp) * 0.2 : 0, eye = [EYE[0] + pointer.sx * 0.5 + Math.sin(T * 0.05) * 0.25, EYE[1] + Math.sin(T * 0.21) * 0.07, 0], yaw = pointer.sx * 0.012 - lean, pit = v.pitch - pointer.sy * 0.006, f = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
     const nz = 2, fz = 3000, proj = new Float32Array([W.mirror / (v.tan * v.asp), 0, 0, 0, 0, 1 / v.tan, 0, 0, 0, 0, -(fz + nz) / (fz - nz), -1, 0, 0, (-2 * fz * nz) / (fz - nz), 0]);
-    const V0 = look(eye, f, [0, 1, 0]), VP = mul(proj, V0), flip = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), VPR = mul(VP, flip), cam3 = new Float32Array([V0[0], V0[4], V0[8], V0[1], V0[5], V0[9], V0[2], V0[6], V0[10]]);
-    /* 그림자: 섬만 */
-    const C0 = [ISL[0], 8, ISL[2]], ext = 30, lv = look(add3(C0, mul3(key, 70)), mul3(key, -1), Math.abs(key[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0]), lp = new Float32Array([1 / ext, 0, 0, 0, 0, 1 / ext, 0, 0, 0, 0, -1 / 65, 0, 0, 0, -70 / 65, 1]), SM = mul(lp, lv);
-    const list = objects(swell, night);
-    gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowF); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT);
-    if (Math.max(...keyC) > 0.004) { use(P.depth); set({ uVP: SM }); draw(list, 'shadow'); }
+    const V0 = look(eye, f, [0, 1, 0]), VP = mul(proj, V0), VPR = mul(VP, new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])), cam = new Float32Array([V0[0], V0[4], V0[8], V0[1], V0[5], V0[9], V0[2], V0[6], V0[10]]), tan = [v.tan * v.asp * W.mirror, v.tan], pix = 2 * v.tan / v.h;
 
-    const sky = { uZen: zen, uMid: mid, uHor: hor, uGlow: mul3(glow, open * 0.8 + 0.2), uSun: s.sun, uSunC: mul3(sunCol.some((x) => x > 0) ? sunCol : sunC, 1), uMoon: s.moon, uMoonC: moonC, uMoonV: s.mshow, uFogC: fogC, uCover: now.cover * (now.cover > 0.5 ? 1 : 0.4), uHaze: hazeK, uNight: night, uT: T % 3600, uAur: W.aurora * night * (1 - now.cover * 0.8) * (1 - now.fog) };
-    const beacon = !!M.lamp, lamp = lift(M.lamp || [0, 9, 0], ISL), pier = lift(M.pier, ISL), cabin = lift(M.cabin, ISL), ang = T * 0.42 + beamStart;
-    const face = [0, Math.PI].reduce((m, k) => Math.max(m, Math.cos(ang + k - Math.atan2(eye[0] - lamp[0], eye[2] - lamp[2]))), 0);
-    const vox = { ...sky, uKey: key, uKeyC: keyC, uAmbU: mul3(mix3(ambU, Array(3).fill(lum(ambU)), gray * 0.8), mix(1.05, 0.95, gray)), uAmbD: mul3(ambD, 0.75), uPier: pier, uCabin: cabin, uPierI: lampOn, uSnowCap: clamp(now.snow * 1.2 + step(1, -6, now.temp) * 0.75, 0, 1), uTempT: warm, uBeam: 9 * Math.pow(face, 24) * night, uSM: SM, uShadow: 2 };
+    // 해의 높이에 따라 세 방향에서 찍은 빛을 섞습니다. 달빛은 높은 해의 그림을 빌려 씁니다
+    const t = step(9, 42, s.alt), sunMix = moonKey ? [0, 0, 1] : t < 0.5 ? [1 - 2 * t, 2 * t, 0] : [0, 2 - 2 * t, 2 * t - 1], list = objects(swell, night, narrow);
+    const sky = { uZen: zen, uMid: mid, uHor: hor, uGlow: mul3(glow, clear * 0.8 + 0.2), uSun: s.sun, uSunC: sunCol.some((x) => x > 0) ? sunCol : sunC, uMoon: s.moon, uMoonC: moonC, uMoonV: s.mshow, uFogC: fogC, uCover: now.cover * (now.cover > 0.5 ? 1 : 0.4), uHaze: hazeK, uNight: night, uT: T % 3600, uAur: W.aurora * night * (1 - now.cover * 0.8) * (1 - now.fog), uCam: cam, uTan: tan, uPix: pix };
+    const beacon = !!W.lamp, lamp = lift(W.lamp || [0, 9, 0], ISL), ang = T * 0.42 + beamStart, face = [0, Math.PI].reduce((m, k) => Math.max(m, Math.cos(ang + k - Math.atan2(eye[0] - lamp[0], eye[2] - lamp[2]))), 0);
+    const env = { ...sky, uVP: VP, uEye: eye, uKeyC: keyC, uAmbU: mul3(mix3(mix3(ambU, mul3(hor, lum(ambU) / Math.max(0.01, lum(hor))), 0.45 * step(16, 4, s.alt) * (1 - night)), Array(3).fill(lum(ambU)), gray * 0.8), mix(1.05, 0.95, gray)), uAmbD: mul3(ambD, 0.75), uSunMix: sunMix, uLeaf: W.leaf || [0, 0, 0], uLeafOn: W.leaf ? 1 : 0, uLampOn: lampOn, lampOn, uSnowCap: clamp(now.snow * 1.2 + step(1, -8, now.temp) * 0.42, 0, 1), uRain: now.rain, uTempT: warm, uBeam: 9 * Math.pow(face, 24) * night, uMirror: 0, uSunGain: moonKey ? 1 : mix(1.15, 1.5, step(4, 20, s.alt)) };
 
+    gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
     /* 물에 비칠 모습 */
-    gl.bindFramebuffer(gl.FRAMEBUFFER, v.refl.f); gl.viewport(0, 0, v.refl.w, v.refl.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    use(P.vox); bind(2, shadowTex); set({ ...vox, uVP: VPR, uEye: [eye[0], -eye[1], eye[2]], uMirror: 1 }); draw(list);
-    /* 바다 칸 계산 */
-    gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, v.cell.f); gl.viewport(0, 0, v.cell.w, v.cell.h); use(P.cell); bind(0, v.refl.tex[0]); bind(1, shoreTex); gl.bindVertexArray(none);
-    set({ ...sky, uW: waveU, uPh: phase, uSwell: swell, uS0: v.s0, uD0: v.near, uGrid: [v.cols, v.rows], uEye: eye, uDeep: deep, uShal: shal, uKeyC: add3(keyC, mul3(ambU, 0.5)), uLamp: lamp, uPier: pier, uBoat: world.boat, uLampI: beacon * night * (0.5 + 1.8 * Math.pow(face, 10)), uPierI: lampOn, uBoatI: W.fishing ? lampOn : 0, uVP: VP, uRef: 0, uShore: 1, uShoreR: [M.shore.x0, M.shore.z0, M.shore.sx, M.shore.sz], uIsl: [ISL[0], ISL[2]], uRain: now.rain, uSnow: now.snow, uIce: step(0.5, -5, now.temp) });
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, v.refl.f); gl.viewport(0, 0, v.refl.w, v.refl.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); draw(list, { ...env, uVP: VPR, uEye: [eye[0], -eye[1], eye[2]], uMirror: 1 }, true);
     /* 본 화면 */
-    gl.bindFramebuffer(gl.FRAMEBUFFER, v.msaa ? v.msaa.f : v.main.f); gl.viewport(0, 0, v.w, v.h); gl.clear(gl.DEPTH_BUFFER_BIT);
-    use(P.sky); set({ ...sky, uCam: cam3, uTan: [v.tan * v.asp * W.mirror, v.tan], uStrat: step(0.35, 0.95, now.cover) * (1 - now.fog * 0.6), uDrift: T * (1.5 + now.wind * 0.35), uPhase: s.mphase, uFlip: (world.place.lat < 0 ? -1 : 1) * W.mirror, uStars: night * (1 - step(0.25, 0.8, now.cover)) * (1 - moonUp * 0.45) * (1 - now.fog) }); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.enable(gl.DEPTH_TEST);
-    use(P.vox); bind(2, shadowTex); set({ ...vox, uVP: VP, uEye: eye, uMirror: 0 }); draw(list);
-    use(P.sea); bind(0, v.cell.tex[0]); bind(1, v.cell.tex[1]); gl.bindVertexArray(none); set({ uVP: VP, uS0: v.s0, uD0: v.near, uGrid: [v.cols, v.rows], uCol: 0, uHgt: 1 }); gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, v.cols * v.rows * v.bands);
-    gl.enable(gl.BLEND); gl.depthMask(false);
-    if (beacon && night > 0.01) { gl.blendFunc(gl.ONE, gl.ONE); use(P.beam); set({ uVP: VP, uLamp: lamp, uEye: eye, uAng: ang, uI: night * (0.1 + now.fog * 0.16 + (now.rain + now.snow) * 0.08) }); gl.drawArrays(gl.TRIANGLES, 0, 12); }
-    [[1, now.rain, 2600], [0, now.snow, 1500]].forEach(([rainy, k, n]) => { if (k < 0.03) return; gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); use(P.fall); const c = add3(mul3(hor, rainy ? 0.75 : 0.9), rainy ? [0.02, 0.022, 0.026] : add3(mul3(ambU, 0.35), [0.03, 0.033, 0.04])); set({ uVP: VP, uT: T % 3600, uRainy: rainy, uWind: clamp(now.wind, 0, 8), uEye: eye, uC: [...c, (rainy ? 0.34 : 0.92) * Math.min(1, k * 2)] }); gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, Math.round(n * k)); });
-    finish(v, night, TIER[tier].bloom, st.intro);
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, v.main.f); gl.viewport(0, 0, v.w, v.h);
+    use(P.sky); bind(2, ripple); set({ ...sky, uRip: 2, uStrat: step(0.35, 0.95, now.cover) * (1 - now.fog * 0.6), uDrift: T * (1.5 + now.wind * 0.35), uPhase: s.mphase, uFlip: (world.place.lat < 0 ? -1 : 1) * W.mirror, uStars: night * (1 - step(0.25, 0.8, now.cover)) * (1 - moonUp * 0.45) * (1 - now.fog) }); tri();
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    use(P.sea); bind(0, v.refl.tex[0]); bind(1, W.pic.t.shore || far); bind(2, ripple); set({ ...env, uW: waveU, uPh: phase, uSwell: swell, uDeep: deep, uShal: shal, uKeyC: add3(keyC, mul3(ambU, 0.5)), uLamp: lamp, uPier: lift(W.pier, ISL), uCabin: lift(W.cabin, ISL), uBoat: world.boat, uLampI: beacon * night * (0.5 + 1.8 * Math.pow(face, 10)), uPierI: lampOn, uBoatI: W.fishing ? lampOn : 0, uRef: 0, uShore: 1, uRip: 2, uShoreR: [-32, 24, 64, -48], uIsl: [ISL[0], ISL[2]], uIce: step(-3, -14, now.temp) }); tri();
+    draw(list, env, false);
+    if (beacon && night > 0.01) { gl.blendFunc(gl.ONE, gl.ONE); use(P.beam); set({ uVP: VP, uLamp: lamp, uEye: eye, uAng: ang, uI: night * (0.1 + now.fog * 0.16 + (now.rain + now.snow) * 0.08) }); gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, 12); }
+    [[1, now.rain, 2600], [0, now.snow, 1500]].forEach(([rainy, k, n]) => { if (k < 0.03) return; gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); use(P.fall); const c = add3(mul3(hor, rainy ? 0.75 : 0.9), rainy ? [0.02, 0.022, 0.026] : add3(mul3(ambU, 0.35), [0.03, 0.033, 0.04])); set({ uVP: VP, uT: T % 3600, uRainy: rainy, uWind: clamp(now.wind, 0, 8), uEye: eye, uC: [...c, (rainy ? 0.42 : 0.95) * Math.min(1, k * 2)] }); gl.bindVertexArray(none); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(n * k)); });
+    finish(v, night, st.tier < 3 ? 1 : 0, Math.min(st.intro, W.up));
   }
 
-  run({ tiers: TIER.length, open, render, info: () => ({ w: view && view.w, h: view && view.h, cells: view && view.cols * view.rows * view.bands }) });
+  run({ tiers: PX.length, open, render, info: () => ({ w: view && view.w, h: view && view.h, theme: W && W.theme, up: W && W.up, ready: !!(W && W.pic.ready() && things.ready() && skies.ready()) }) });
 })();

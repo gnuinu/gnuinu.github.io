@@ -121,7 +121,7 @@
   // 모두 볼 때는 방금 본 곳이 잇달아 나오지 않게 고릅니다
   const kinds = $('kinds'), sorts = Sea.kinds || [], roll = () => { const r = 1 + Math.floor(Math.random() * 2176782335 * 0.99), k = kinds ? sorts.indexOf(pick('kind')) : -1, n = sorts.length; return n ? r - (r % 64) + 64 + (k >= 0 ? k : seed && n > 1 ? ((seed % 64) % n + 1 + r % (n - 1)) % n : r % n) : r; }, view = $('view'), again = $('again'), share = $('share');
   let seed = 0, born = Date.now(), busy = false, next = 0;
-  const fresh = [], named = (w) => { world = w; if (airless) { $('times').hidden = !w.time; if (navigator.geolocation) locate.hidden = !w.here; show(); } view.setAttribute('aria-label', t(w.label)); view.removeAttribute('ko-aria-label'); fresh.forEach((f) => f()); };
+  const fresh = [], named = (w) => { world = w; if (airless) { $('times').hidden = !w.time; if (navigator.geolocation) locate.hidden = !w.here; show(); } view.setAttribute('aria-label', t(w.label)); view.removeAttribute('ko-aria-label'); fresh.forEach((f) => f()); if (window.SeaSound && window.SeaSound.scene) window.SeaSound.scene(sorts.length ? sorts[(seed % 64) % sorts.length] : 'sea'); };
   async function change(s) { if (busy) { next = s; return; } busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; if (next) { const n = next; next = 0; change(n); } }
   again.addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname); change(roll()); });
   // 고른 풍경은 다음에 열 때도 이어집니다.
