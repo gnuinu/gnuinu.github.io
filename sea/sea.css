@@ -103,6 +103,7 @@ fieldset :checked+span{background:#fff;color:#141722;font-weight:700}
   #panel{width:auto}
   #said{right:auto;left:50%;transform:translateX(-50%);width:max-content}
   body.open .now{opacity:0}
+  body:not(.open) #said{bottom:184px}
 }
 @media(max-width:359px){
   .bar{gap:6px}.bar button{flex:1 1 auto;padding:0 5px;font-size:.875rem}

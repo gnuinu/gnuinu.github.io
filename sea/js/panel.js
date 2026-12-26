@@ -28,15 +28,24 @@
     if (kind === 'day') return (at(-0.8, false) + at(-0.8, true)) / 2;
     return at(-0.8, true) + 3.2 * 36e5;
   }
+  // 1월 1일: 먼저 새해 첫 해가 뜨는 것을 보고 나서 지금 시각으로 옮겨 갑니다. 시간이나 날씨를 고르면 바로 끝냅니다
+  let dawning = 0;
+  function firstSun() {
+    const { lat, lon } = Sea.world.place, day = midnight(), a = Sky.crossing(day, lat, lon, -3.5, false).ms, b = Sky.crossing(day, lat, lon, 5, false).ms, from = dawning ? 0 : Date.now();
+    if (from) { firstSun.at = from; Sea.setWeather({ ...Sky.KINDS.clear, cover: 0.3, wind: 2 }, true); dawning = setTimeout(() => { settle(); applyTime(7); applySky(); }, 34000); }
+    Sea.setClock(() => a + (b - a) * Math.min(1, (Date.now() - firstSun.at) / 30000), 0); show();
+  }
+  const settle = () => { clearTimeout(dawning); dawning = 0; };
   // 빠른 하루: 지금 보이는 시각에서 이어서 6분에 하루가 지나갑니다.
   function applyTime(len = 5) {
+    if (dawning) return show();
     const k = pick('time'), t0 = Date.now(), from = Sea.world.ms, ms = k === 'now' || k === 'fast' ? 0 : moment(k);
     Sea.setClock(k === 'now' ? () => Date.now() : k === 'fast' ? () => from + (Date.now() - t0) * 240 : () => ms, k === 'fast' ? 0 : len); show();
   }
 
   /* 날씨 */
   function applySky(quick) {
-    if (airless) return show();
+    if (airless || dawning) return show();
     const k = pick('sky'), temp = live ? live.temp : 15;
     if (k === 'now') Sea.setWeather(live || { ...Sky.KINDS.clear, wind: 2, temp }, quick);
     else Sea.setWeather({ ...Sky.KINDS[k], wind: k === 'rain' ? 3.5 : 2, temp: k === 'snow' ? Math.min(temp, -2) : k === 'rain' ? Math.max(temp, 4) : temp }, quick);
@@ -55,8 +64,8 @@
     if (airless) return spaceText(name);
     if (Lang.en) return english(time, sky, name);
     const weather = sky !== 'now' ? `${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} ${noun}` : live ? `${live.name}, ${Math.round(live.temp)}도` : failed ? `날씨를 받지 못해 맑은 ${object} 보여 드립니다` : '날씨를 확인하는 중입니다';
-    $('state').textContent = name ? `${name}, ${weather}` : weather;
-    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = Date.now();
+    $('state').textContent = dawning ? '새해 첫 해돋이' : name ? `${name}, ${weather}` : weather;
+    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = dawning ? 0 : Date.now();
     const sun = !up.exact || !down.exact ? '' : n < up.ms ? `해돋이 ${hm(up.ms)}` : n < down.ms ? `해넘이 ${hm(down.ms)}` : `오늘 해는 ${hm(down.ms)}에 졌습니다`;
     const zone = Sky.zoneName(); $('where').textContent = [exact ? '내 위치 기준' : zone ? `${zone} 시간대 기준` : '', sun].filter(Boolean).join(', ');
   }
@@ -76,15 +85,15 @@
   function english(time, sky, name) {
     const small = (s) => s[0].toLowerCase() + s.slice(1), deg = live && (Lang.us ? `${Math.round(live.temp * 1.8 + 32)}°F` : `${Math.round(live.temp)}°C`);
     const weather = sky !== 'now' ? { clear: 'Clear skies', partly: 'Some clouds', rain: 'Rain', snow: 'Snow', fog: 'Fog' }[sky] : live ? `${t(live.name)}, ${deg}` : failed ? 'No weather data, showing clear skies' : t('날씨를 확인하는 중입니다');
-    $('state').textContent = name ? `${t(name)}, ${small(weather)}` : weather;
-    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = Date.now();
+    $('state').textContent = dawning ? t('새해 첫 해돋이') : name ? `${t(name)}, ${small(weather)}` : weather;
+    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = dawning ? 0 : Date.now();
     const sun = !up.exact || !down.exact ? '' : n < up.ms ? `sunrise ${hm(up.ms)}` : n < down.ms ? `sunset ${hm(down.ms)}` : `the sun set at ${hm(down.ms)}`;
     const line = [exact ? 'Your location' : Sky.zoneName(Lang.locale()), sun].filter(Boolean).join(', '); $('where').textContent = line && line[0].toUpperCase() + line.slice(1);
   }
 
   /* 위치 */
   const locate = $('locate');
-  function whenLocated(p) { Sea.world.place = { lat: Math.round(p.coords.latitude * 10) / 10, lon: Math.round(p.coords.longitude * 10) / 10, exact: true }; exact = true; mark(locate, 'set'); applyTime(3); loadWeather(); }
+  function whenLocated(p) { Sea.world.place = { lat: Math.round(p.coords.latitude * 10) / 10, lon: Math.round(p.coords.longitude * 10) / 10, exact: true }; exact = true; mark(locate, 'set'); if (dawning) firstSun(); applyTime(3); loadWeather(); }
   if (!navigator.geolocation) locate.hidden = true;
   locate.addEventListener('click', () => {
     mark(locate, 'busy');
@@ -108,8 +117,8 @@
   function open(on) { panel.hidden = !on; more.setAttribute('aria-expanded', on); more.textContent = t(on ? '닫기' : '둘러보기'); body.classList.toggle('open', on); wake(); }
   more.addEventListener('click', () => open(panel.hidden));
   $('view').addEventListener('click', () => { if (!panel.hidden) open(false); });
-  $('times').addEventListener('change', () => { write('time', pick('time') === 'now' ? null : pick('time')); applyTime(); });
-  if (!airless) $('skies').addEventListener('change', () => { write('sky', pick('sky') === 'now' ? null : pick('sky')); applySky(); });
+  $('times').addEventListener('change', () => { if (dawning) { settle(); applySky(); } write('time', pick('time') === 'now' ? null : pick('time')); applyTime(); });
+  if (!airless) $('skies').addEventListener('change', () => { if (dawning) { settle(); applyTime(); } write('sky', pick('sky') === 'now' ? null : pick('sky')); applySky(); });
   const keep = $('keep'); keep.checked = read('keep') === '1'; body.classList.toggle('keep', keep.checked);
   keep.addEventListener('change', () => { write('keep', keep.checked ? '1' : null); body.classList.toggle('keep', keep.checked); });
   // 주소에 시간이나 날씨가 있으면(?time=night) 저장된 값보다 먼저 씁니다. 이때는 저장하지 않습니다.
@@ -171,4 +180,7 @@
   setInterval(() => { show(); if (midnight() !== dayKey) { dayKey = midnight(); if (!['now', 'fast'].includes(pick('time'))) applyTime(3); } if (!document.hidden && Date.now() - checked > (failed ? 12e4 : 9e5)) refresh(); }, 10000);
 
   seed = fromHash() || roll(); named(Sea.start(seed)); applyTime(0); applySky(true); loadWeather(true); wake();
+  // 숨은 재미: 장면이 찾았다고 알리면 한 줄로 보여 줍니다. 특별한 날에는 인사말을 건넵니다
+  addEventListener('found', (e) => say(e.detail, 3600));
+  const today = window.SeaDay && window.SeaDay.id; if (today) { if (today === 'newyear' && pick('time') === 'now') firstSun(); setTimeout(() => say({ newyear: '새해 복 많이 받으세요', seollal: '설날입니다. 새해 복 많이 받으세요', chuseok: '풍성한 한가위 보내세요', christmas: '메리 크리스마스' }[today], 5200), 2200); }
 })();

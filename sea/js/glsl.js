@@ -14,7 +14,7 @@ void main(){float e=1./512.,h=H(v),x=H(v+vec2(e,0))-H(v-vec2(e,0)),y=H(v+vec2(0,
 
   /* 하늘: 별, 해와 달, 새털구름, 높은 구름 층 */
   S.skyF = HEAD + SKY + `
-in vec2 v;out vec4 o;uniform mat3 uCam;uniform vec2 uTan;uniform float uStrat,uDrift,uPhase,uFlip,uStars,uMoonV,uPix;uniform sampler2D uRip;
+in vec2 v;out vec4 o;uniform mat3 uCam;uniform vec2 uTan;uniform float uStrat,uDrift,uPhase,uFlip,uStars,uMoonV,uMoonR,uPix;uniform sampler2D uRip;
 float fb(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.7)*.15+vn(p*8.3+1.3)*.08;}
 void main(){
   vec2 n=v*2.-1.;vec3 d=normalize(uCam*vec3(n*uTan,-1.));vec3 c=skyBase(d);vec2 a=vec2(atan(d.x,-d.z),asin(d.y));
@@ -25,9 +25,9 @@ void main(){
   float clear=1.-smoothstep(.55,.95,uCover);
   float sc=acos(clamp(dot(d,uSun),-1.,1.)),sR=.0175;c=mix(c,max(c*1.25,uSunC*vec3(1.,.93,.78)*2.1)+vec3(.60,.46,.24),smoothstep(sR+uPix*1.3,sR-uPix*1.3,sc)*clear*smoothstep(-.03,0.,uSun.y+.02));
   // 달: 바다의 어두운 무늬와 차고 기우는 모양
-  if(dot(d,uMoon)>.9&&uMoon.y>-.05){vec3 mx=normalize(cross(vec3(0,1,0),uMoon)),my=cross(uMoon,mx);vec2 i=vec2(-dot(d,mx),dot(d,my))/.0245;float r=length(i);
+  if(dot(d,uMoon)>.9&&uMoon.y>-.05){vec3 mx=normalize(cross(vec3(0,1,0),uMoon)),my=cross(uMoon,mx);vec2 i=vec2(-dot(d,mx),dot(d,my))/uMoonR;float r=length(i);
     if(r<1.05){vec3 N=vec3(i,sqrt(max(0.,1.-r*r)));float q=6.28318*uPhase,l=smoothstep(-.12,.22,N.x*sin(q)*uFlip-N.z*cos(q)),m=fb(i*1.7+7.),k=mix(.62,1.,smoothstep(.40,.62,m))*mix(.92,1.05,fb(i*6.+2.));
-      c=mix(c,max(c,mix(c*1.05,vec3(1.,.965,.89)*k*mix(.80,1.,N.z),l)),clear*mix(.4,1.,uNight)*uMoonV*smoothstep(1.,1.-2.*uPix/.0245,r));}}
+      c=mix(c,max(c,mix(c*1.05,vec3(1.,.965,.89)*k*mix(.80,1.,N.z),l)),clear*mix(.4,1.,uNight)*uMoonV*smoothstep(1.,1.-2.*uPix/uMoonR,r));}}
   // 새털구름: 바람에 길게 빗긴 결
   if(d.y>.015&&uStrat<.99){float D=1./(d.y+.10);vec2 p=vec2(d.x,-d.z)*D;p.x-=uDrift*.0009;vec2 q=mat2(.94,.34,-.34,.94)*p;q+=(vec2(fb(q*.9),fb(q*.9+5.))-.5)*1.1;float f=fb(vec2(q.x*.55,q.y*1.9))*.62+fb(vec2(q.x*1.6+4.,q.y*7.))*.38;
     float k=smoothstep(.46,.80,f)*smoothstep(.015,.16,d.y)*(1.-uStrat)*(1.-uNight*.8)*.62;c=mix(c,max(uHor,uMid)*1.08+uGlow*(.10+.45*pow(max(dot(d,uSun),0.),5.)),k);}
@@ -85,7 +85,7 @@ void main(){
   /* 섬, 배, 먼 섬, 구름: 빛을 나눠 찍은 그림에 지금의 빛을 입힙니다 */
   S.plateV = HEAD + `uniform mat4 uVP,uM;uniform vec4 uBox,uAt;uniform vec2 uSheet;out vec2 vT;out vec3 vP;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);vec4 w=uM*vec4(mix(uBox.xz,uBox.yw,q),0.,1.);vP=w.xyz;vT=(uAt.xy+vec2(q.x,1.-q.y)*uAt.zw)/uSheet;gl_Position=uVP*w;}`;
   S.plateF = HEAD + SKY + `
-in vec2 vT;in vec3 vP;out vec4 o;uniform sampler2D uA,uB,uC,uD,uE;uniform vec3 uEye,uKeyC,uAmbU,uAmbD,uSunMix,uLeaf;uniform float uSunGain,uLampOn,uSnowCap,uRain,uMirror,uTempT,uGlowN,uFade,uBeam,uKind,uLeafOn,uLevel;
+in vec2 vT;in vec3 vP;out vec4 o;uniform sampler2D uA,uB,uC,uD,uE;uniform vec3 uEye,uKeyC,uAmbU,uAmbD,uSunMix,uLeaf;uniform float uSunGain,uLampOn,uSnowCap,uRain,uMirror,uTempT,uGlowN,uFade,uBeam,uKind,uLeafOn,uLevel,uParty;
 float fb(vec2 p){return vn(p)*.55+vn(p*2.1+5.)*.3+vn(p*4.3+9.)*.15;}
 void main(){
   float A=texture(uE,vT).r;if(A<.004)discard;vec3 V=vP-uEye;float D=length(V);V/=D;vec3 b=texture(uB,vT).rgb,k=texture(uC,vT).rgb;b*=b*1.6;k.xy*=k.xy*vec2(1.6,4.);float sun=dot(b,uSunMix);
@@ -101,6 +101,10 @@ void main(){
   vec3 c=a*(uKeyC*sun*uSunGain+mix(uAmbD,uAmbU,.35+.65*clamp(k.x,0.,1.))*k.x*1.12+vec3(1.,.56,.25)*k.y*uLampOn*.62);
   c+=mix(uHor,uMid,.5)*uRain*m.r*k.x*.05;
   vec3 dark=vec3(.018,.022,.028)+skyBase(normalize(vec3(V.x,.22,-V.z)))*.13;c=mix(c,dark+a*uGlowN*(2.1+uBeam*smoothstep(.72,.95,k.z)),glow);
+  // 크리스마스: 나뭇잎에 감긴 작은 전구. 칸마다 하나씩, 잎이 있는 자리에만 켭니다
+  if(uParty>.01&&uKind<.5){vec2 M=vec2(46.9,33.4),g=vT*M/.66,i=floor(g);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 j=i+vec2(x,y),p=(j+vec2(h1(j+3.),h1(j+11.)))*.66/M;float r=h1(j+23.),d=length((vT-p)*M);if(d>.42||r<.12)continue;
+    vec3 t=textureLod(uA,p,1.).rgb;float fir=step(t.r*1.55,t.g)*step(t.r*.68,t.b)*step(t.b,t.g*.66)*step(t.r,.065),on=max(smoothstep(.35,.7,textureLod(uD,p,1.).g),fir)*smoothstep(.3,.6,textureLod(uE,p,1.).r)*(.62+.38*sin(uT*(.7+r*1.6)+r*60.));
+    float q=fract(r*17.3);vec3 e=q<.50?vec3(1.,.66,.26):q<.67?vec3(1.,.09,.05):q<.82?vec3(.08,.80,.22):q<.92?vec3(.14,.34,1.):vec3(1.,.95,.86);c+=e*on*uParty*(exp(-d*d*170.)*3.2+exp(-d*d*24.)*.40);}}
   // 물에 닿는 자리: 물결 따라 오르내리고, 바로 위는 젖어 있습니다
   if(uKind<.5){float l=.10+.10*sin(uT*.55+vP.x*.35)+.10*(vn(vec2(vP.x*1.7,uT*.35))-.5),h=m.b*1.5;A*=smoothstep(l-.05,l+.07,h);c*=mix(.55,1.,smoothstep(l,l+.38,h));}
   else if(uKind<1.5){float h=vP.y-uLevel-.07*(vn(vec2(vP.x*2.6,uT*.8))-.5);if(uMirror<.5)A*=smoothstep(-.03,.05,h);else if(vP.y<0.)A=0.;}

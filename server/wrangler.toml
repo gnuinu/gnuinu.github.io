@@ -1,0 +1,22 @@
+name = "gnuinu-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "api.gnuinu.com", custom_domain = true }]
+
+# 접속 기록에는 방문자의 IP가 남으므로 켜지 않습니다.
+[observability]
+enabled = false
+
+[vars]
+ORIGIN = "https://www.gnuinu.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gnuinu-db"
+database_id = "f4f6a358-ea61-443a-9171-4a3c6a3f5be7"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }

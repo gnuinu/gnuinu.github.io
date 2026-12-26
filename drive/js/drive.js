@@ -59,7 +59,9 @@
     // 번호판: 판의 가로세로 비율(520 x 112)대로 그립니다. 왼쪽 594칸은 내 차, 오른쪽 428칸은 다른 차입니다.
     const plate = (t, x, w, h, z, gap) => { g.font = `700 ${z}px "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; if ('letterSpacing' in g) g.letterSpacing = `${gap}px`; const m = g.measureText(t); g.fillText(t, x + (w + gap) / 2, 896 + h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
     plate('gnuinu', 0, 594, 128, 118, 10); plate('12가 3480', 596, 428, 92, 76, 2);
-    return sheet(W, H, new Uint8Array(g.getImageData(0, 0, W, H).data.buffer));
+    const tex = sheet(W, H, new Uint8Array(g.getImageData(0, 0, W, H).data.buffer)); let on = 'gnuinu';
+    // 내 차의 번호판을 다른 글로 바꿉니다
+    return { tex, mine(t) { if (t === on) return; on = t; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.clearRect(0, 896, 594, 128); plate(t, 0, 594, 128, t === 'gnuinu' ? 118 : 104, t === 'gnuinu' ? 10 : 4); bind(0, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 896, 594, 128, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(g.getImageData(0, 896, 594, 128).data.buffer)); gl.generateMipmap(gl.TEXTURE_2D); } };
   })();
   const dash = (() => {
     const [c, g] = paper(1024, 320), tex = sheet(1024, 320, null, { mip: false }); let last = '';
@@ -201,9 +203,26 @@
     if (lit > 0.02) { const k0 = Math.floor((S - 150) / 16); for (let k = k0; k < k0 + 62; k++) { const s = k * 16, sd = k % 2 ? -1 : 1; if (cityOf(s) > 0.5) on(sd * (halfW(s) - 1.42), s, 7.5, 0.95, mul3(L, 0.55 * lit)); }
       W.cars.forEach((c) => { const d = c.s - S; if (d < -150) return; const f = c.yaw ? -1 : 1, y = CARS[c.k].ly[0]; [-1, 1].forEach((x) => { if (f < 0) on(c.u + x * 0.66, c.s - 2.32, y, 0.55 + Math.min(d * 0.006, 1.2), mul3([1, 0.94, 0.84], 1.15 * lit)); else on(c.u + x * 0.68, c.s - 2.34, CARS[c.k].ly[1], 0.34 + c.br * 0.3, mul3([1, 0.04, 0.02], (0.35 + c.br * 0.7) * lit)); }); if (f < 0) pool(c.u, c.s - 9.5, 1.9, 7, mul3([1, 0.92, 0.80], 0.10 * lit)); else pool(c.u, c.s - 3.7, 1.1, 1.8, mul3([1, 0.05, 0.03], 0.05 * lit)); });
       pool(W.u, S - 3.6, 1.15, 1.9, mul3([1, 0.05, 0.03], 0.055 * lit)); }
+    if (W.wink) { [-1, 1].forEach((x) => on(W.u + x * 0.70, S - 2.36, CARS.sedan.ly[1], 0.62, mul3([1, 0.36, 0.03], 0.75))); pool(W.u, S - 3.7, 1.5, 2.2, mul3([1, 0.36, 0.03], 0.05 + 0.06 * lit)); }
     const c0 = Math.floor((S - 290) / 272); for (let k = c0; k < c0 + 5; k++) { const s = 136 + 272 * k + 18; if (cityOf(s) > 0.6) [-3.4, -5.9].forEach((x) => on(7.45 + 0.6 + x + 0.36, s - 0.25, 5.89, 0.5, mul3([0.05, 0.9, 0.42], 0.35 + 0.35 * lit))); }
     glow.load(a.length ? a : new Array(12).fill(0));
   }
+
+  /* ---- 차를 두 번 누르면 비상등으로 인사하고, 번호판에 인사말이 잠깐 나옵니다 ---- */
+  const hello = { at: -1e6, n: 0, fold: 1, words: { ko: ['고마워요', '안전 운전', '천천히 가요', '좋은 하루'], en: ['THANKS', 'DRIVE SAFE', 'TAKE IT EASY', 'NICE DAY'] } }; let carBox = null;
+  function greet(still) {
+    const s = (performance.now() - hello.at) / 1000, last = 6.4; if (s > last + 1) { hello.fold = 1; W.wink = 0; signs.mine('gnuinu'); return; } if (still) return;
+    const words = hello.words[window.Lang && window.Lang.en ? 'en' : 'ko'], turn = (a) => Math.abs(Math.cos(clamp((s - a) / 0.5, 0, 1) * Math.PI)); // 판이 한 번 뒤집히며 글이 바뀝니다
+    W.wink = s < 5.1 ? step(0, 0.10, s % 0.85) * step(0.50, 0.40, s % 0.85) : 0; if (calm.matches) W.wink = s < last ? 0.8 : 0; hello.fold = calm.matches ? 1 : Math.min(turn(0.35), turn(last)); signs.mine(s > (calm.matches ? 0 : 0.6) && s < last + 0.25 ? words[hello.n % words.length] : 'gnuinu');
+  }
+  canvas.style.touchAction = 'manipulation'; let tapped = -1e6;
+  canvas.addEventListener('click', (e) => {
+    if (!carBox || document.body.classList.contains('open')) return; const [m, local] = carBox, xs = [], ys = [];
+    for (let i = 0; i < 8; i++) { const [x, y, z] = local(i & 1 ? 0.95 : -0.95, i & 2 ? 1.5 : 0, i & 4 ? 2.4 : -2.4), q = [0, 1, 3].map((r) => m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]); xs.push((q[0] / q[2] * 0.5 + 0.5) * canvas.clientWidth); ys.push((0.5 - q[1] / q[2] * 0.5) * canvas.clientHeight); }
+    if (e.clientX < Math.min(...xs) || e.clientX > Math.max(...xs) || e.clientY < Math.min(...ys) || e.clientY > Math.max(...ys)) { tapped = -1e6; return; }
+    const t = performance.now(); if (t - tapped > 500) { tapped = t; return; } tapped = -1e6; if (t - hello.at < 7400) return; hello.at = t; hello.n = Math.floor(Math.random() * 4); if (store.get('hello') === null) { hello.n = 0; store.set('hello', '1'); }
+    if (calm.matches) { window.Sea.setWeather({}); setTimeout(() => window.Sea.setWeather({}), 7500); }
+  });
 
   /* ---- 그리기 ---- */
   function boards(w, h, tier) {
@@ -229,6 +248,7 @@
     pointer.sx += (pointer.x - pointer.sx) * Math.min(1, dt * 2.5); pointer.sy += (pointer.y - pointer.sy) * Math.min(1, dt * 2.5);
     const s = solar(wide, [cold ? -62 : -58, 34]), L = grade(s, W.P.dusk), lit = L.lampOn, snowG = clamp(cold ? 0.80 + now.snow * 0.25 - now.rain * 0.55 : now.snow * 0.8, 0, 1), wet = now.rain, damp = Math.max(wet, 0.62 * snowG);
     const k = mix(1, cold ? 1.0 : 1.06, 1), key = L.key, keyC = mul3(L.keyC, (L.moonKey ? 1.1 : 1.45) * k), ambU = add3(mul3(L.ambU, 0.86), mul3(cold ? [0.010, 0.014, 0.024] : [0.014, 0.013, 0.018], L.night)), ambD = mix3(mul3(L.ambD, 0.72), mul3(L.ambU, 0.75), snowG * (1 - c) * 0.6);
+    greet(st.still);
     /* 카메라 */
     const F = (a) => [Math.sin(a), 0, -Math.cos(a)], carP = place(W.u, 0, 0), carF = F(th), carR = [Math.cos(th), 0, Math.sin(th)], local = (x, y, z) => add3(add3(carP, mul3(carR, x)), [-carF[0] * z, y, -carF[2] * z]); let cam;
     const hum = 0.004 * (Math.sin(T * 9.1) + Math.sin(T * 13.7)) * (st.still ? 0 : 1);
@@ -239,10 +259,10 @@
       uZen: L.zen, uMid: L.mid, uHor: L.hor, uGlow: mul3(L.glow, L.open * 0.8 + 0.2), uSun: s.sun, uSunC: L.sunCol.some((x) => x > 0) ? L.sunCol : L.sunC, uMoon: s.moon, uMoonC: L.moonC, uFogC: L.fogC, uCover: now.cover, uNight: L.night, uAur: cold ? L.night * (1 - now.cover * 0.9) * (1 - now.fog) * step(1700, 2100, ((S % LAP) + LAP) % LAP) * 0.55 : 0, uT: T,
       uHaze: 0.00042 * (1 + now.fog * 6 + now.rain * 1.6 + now.snow * 2 + L.gray * 0.4), uFog: 1 / (760 - 610 * clamp(now.fog + now.snow * 0.55 + now.rain * 0.4, 0, 1)),
       uS, uTheme: W.t, uPathO: pathO, uOff: W.base - S, uMirror: 0, uEye: cam.eye, uKey: key, uKeyC: keyC, uAmbU: ambU, uAmbD: ambD, uLampC: W.P.lamp, uLit: lit, uHead: lit, uWet: wet, uSnowG: snowG, uHL: local(-0.68, hy, hz), uHR: local(0.68, hy, hz), uHF: norm([carF[0], -0.035, carF[2]]), uSM0: SM[0], uSM1: SM[1], uTurnA: th, uTurnB: kap, uWind: now.wind, uRim: W.P.rim, uGrade: W.P.grade,
-      uSee: SEE, uBand: BAND, uLod: 0, uPathT: 0, uNoise: 1, uSh0: 2, uSh1: 3, uLeafT: 4, uSign: 5, uRefl: 6, uDash: 7, uBack: 8,
+      uBlink: W.wink, uFold: hello.fold, uSee: SEE, uBand: BAND, uLod: 0, uPathT: 0, uNoise: 1, uSh0: 2, uSh1: 3, uLeafT: 4, uSign: 5, uRefl: 6, uDash: 7, uBack: 8,
     };
-    const units = () => { bind(0, pathT); bind(1, noise); bind(2, shadows[0].t); bind(3, shadows[1].t); bind(4, leafT[W.t]); bind(5, signs); }, go = (p, more) => { use(p); set(all); if (more) set(more); };
-    ego().load([W.u, S - W.base, 0, 1, ...W.P.paint, 0, (S / 0.345) % TAU, kap * 9, 0, hum * 0.4]); glows(lit, T);
+    const units = () => { bind(0, pathT); bind(1, noise); bind(2, shadows[0].t); bind(3, shadows[1].t); bind(4, leafT[W.t]); bind(5, signs.tex); }, go = (p, more) => { use(p); set(all); if (more) set(more); };
+    ego().load([W.u, S - W.base, 0, 1, ...W.P.paint, 0, (S / 0.345) % TAU, kap * 9, 0, hum * 0.4]); glows(lit, T); carBox = first ? null : [cam.vp, local];
     /* 그림자 */
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
     const flock = (more) => { const T0 = more.cast ? SHADE : PROG; W.folk.length && (go(T0.walk(), { uFolk: 1, uSee: [245, 195, -80, -62], ...more }), W.folk.forEach((m) => m.draw())); W.beasts.length && (go(T0.walk(), { uFolk: 0, uSee: [330, 250, -88, -64], ...more }), W.beasts.forEach((m) => m.draw())); };
