@@ -1,4 +1,4 @@
-name = "gnuinu-today"
+name = "gnuinu-api"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
@@ -13,8 +13,8 @@ ORIGIN = "https://www.gnuinu.com"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "gnuinu-visits"
-database_id = "44dfacdc-7211-41bb-beda-dbdadce3865f"
+database_name = "gnuinu-db"
+database_id = "f4f6a358-ea61-443a-9171-4a3c6a3f5be7"
 
 [[ratelimits]]
 name = "LIMIT"
