@@ -21,12 +21,13 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="gnuinu">
-<link rel="stylesheet" href="home.css?v=1224g">
+<link rel="stylesheet" href="home.css?v=1226a">
 <script src="items.js?v=1225c" defer></script>
 <script src="home.js?v=1224g" defer></script>
 <script src="stage.js?v=1224g" defer></script>
 <script src="daily.js?v=1224g" defer></script>
 <script src="search.js?v=1225b" defer></script>
+<script src="../js/today.js?v=1226a" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -152,7 +153,8 @@
 
 <footer>
   <label class="start"><span>gnuinu.com을 열면 이 화면부터</span><input type="checkbox" role="switch" id="start"></label>
-  <p>기록은 이 브라우저에만 저장됩니다.</p>
+  <p id="visits" hidden>오늘 방문자 <b></b>명 <span>전체 <b></b>명</span></p>
+  <p>내 기록은 이 브라우저에만 저장되고, 방문자는 숫자만 셉니다.</p>
   <p><a href="../wallpaper/">배경화면 모음</a> <a href="/#home">알갱이 체험</a> <a href="/#beg">Claude 무료 이용권</a> <a href="https://github.com/gnuinu">GitHub</a> <span>Claude Opus 5.6이 만들었습니다.</span></p>
 </footer>
 </body>
