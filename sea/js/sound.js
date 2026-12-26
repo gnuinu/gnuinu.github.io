@@ -1,10 +1,10 @@
-// 배경 소리. sea/sound/ 의 30초짜리 소리를 겹쳐 가며 끝없이 이어 틉니다. 처음에는 꺼져 있고, 단추를 눌러야 파일을 받습니다.
+// 배경 소리. sea/sound/ 의 30~45초짜리 소리를 겹쳐 가며 끝없이 이어 틉니다. 처음에는 꺼져 있고, 단추를 눌러야 파일을 받습니다.
 (() => {
   'use strict';
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
   // 준비된 파일. 새 소리를 sea/sound/이름.m4a 로 넣으면 여기에 이름을 더합니다. 여기 없는 소리는 장면에 적혀 있어도 건너뜁니다
-  const READY = ['rain', 'waves'], VERSION = '1225d';
+  const READY = ['rain', 'waves', 'wind', 'forest', 'city', 'lapping', 'night', 'stream', 'car', 'alien'], VERSION = '1226a';
   /* ---- 장면마다 섞는 소리 ---- */
   // waves 파도, lapping 잔물결, forest 낮의 숲과 새, wind 산바람, stream 시냇물, night 풀벌레, city 먼 도시, car 차 안, space 우주, alien 외계, future 미래 도시. 비(rain)는 비가 오면 어디서나 더해집니다
   const MIX = {

@@ -1,14 +1,14 @@
 # 배경 소리 만들기
 
-배경화면(`/sea/`, `/korea/`, `/world/`, `/drive/`, `/land/`, `/alien/`, `/space/`, `/fantasy/`, `/city/`)에 넣을 소리를 만드는 지시서입니다. `rain`과 `waves`는 골라서 넣었고, **나머지 열 개가 남았습니다.** 아직 소리가 없는 장면에서는 소리 단추가 나오지 않습니다.
+배경화면(`/sea/`, `/korea/`, `/world/`, `/drive/`, `/land/`, `/alien/`, `/space/`, `/fantasy/`, `/city/`)에 넣을 소리를 만드는 지시서입니다. 열 개는 넣었고, **`space`와 `future` 두 개만 남았습니다.** 여덟 개는 무료로 공개된 실제 녹음([출처](SOURCES.md))입니다. 아직 소리가 없는 장면에서는 소리 단추가 나오지 않습니다.
 
 **필요한 것은 영상이 아니라 소리(음향)입니다.** 결과물은 `.m4a` 소리 파일뿐이고, 화면은 쓰지 않습니다.
 
 ## 할 일
 
-1. 아래 프롬프트 가운데 `rain`과 `waves`를 뺀 열 개로 **30초짜리 소리**를 만들어 이 폴더에 넣습니다. 비와 파도는 더 만들지 않습니다.
+1. 아래 프롬프트 가운데 `space`와 `future`로 **30초짜리 소리**를 만들어 이 폴더에 넣습니다. (완료)라고 적힌 것은 만들지 않습니다.
 2. 소리마다 서로 다른 결과를 **두 개**(`a`, `b`) 만듭니다. 사람이 듣고 고릅니다.
-3. 여러 장면에 쓰이는 것부터 만듭니다: `wind`, `forest`, `city`, `lapping`, `space`, `night`, `stream`, `car`, `alien`, `future`. 한도에 걸리면 거기까지 올리고, 다음에 이어서 만듭니다.
+3. `space`를 먼저 만들고 `future`를 만듭니다. 한도에 걸리면 거기까지 올리고, 다음에 이어서 만듭니다.
 
 ## 만드는 조건
 
@@ -21,11 +21,11 @@
 
 ## 파일
 
-- 이름은 `이름-a.m4a`, `이름-b.m4a`입니다. 예: `wind-a.m4a`
+- 이름은 `이름-a.m4a`, `이름-b.m4a`입니다. 예: `space-a.m4a`
 - 영상 모델로 만들었다면 소리를 다시 압축하지 않고 그대로 꺼냅니다.
 
 ```bash
-ffmpeg -i wind-a.mp4 -vn -c:a copy wind-a.m4a
+ffmpeg -i space-a.mp4 -vn -c:a copy space-a.m4a
 ```
 
 - 영상(mp4)은 저장소에 올리지 않습니다. 용량이 크고 기록에 계속 남습니다.
@@ -50,10 +50,10 @@ ffmpeg -i wind-a.mp4 -vn -c:a copy wind-a.m4a
 여기는 소리를 고른 뒤의 일이라 만드는 쪽에서는 하지 않습니다.
 
 ```bash
-python3 sea/sound/make.py wind 고른파일.m4a
+python3 sea/sound/make.py space 고른파일.m4a
 ```
 
-튀는 소리와 높은 소리를 다듬고 크기를 맞춰 `sea/sound/wind.m4a`를 만듭니다. 그다음 `sea/js/sound.js`의 `READY`에 `'wind'`를 더하고 `VERSION`을 올리면, `MIX`에 적힌 장면에서 바로 들립니다.
+튀는 소리와 높은 소리를 다듬고 크기를 맞춰 `sea/sound/space.m4a`를 만듭니다. 그다음 `sea/js/sound.js`의 `READY`에 `'space'`를 더하고 `VERSION`을 올리면, `MIX`에 적힌 장면에서 바로 들립니다.
 
 ## 프롬프트
 
@@ -73,7 +73,7 @@ One continuous 30-second static shot from under a wooden porch at night, looking
 One continuous 30-second static wide shot of a calm sandy beach at dusk. Natural field recording from the dunes: slow, low waves roll in, spread softly over the sand and draw back with a gentle hiss, each one a little different, about eight seconds apart. Deep, rounded and distant, with a quiet sea behind. No music. No speech.
 ```
 
-### lapping
+### lapping (완료)
 
 달빛 항구, 시드니, 미래 도시 강변
 
@@ -81,7 +81,7 @@ One continuous 30-second static wide shot of a calm sandy beach at dusk. Natural
 Audio only, no visuals needed. One continuous 30-second ambient sound recording of a small wooden boat moored in a still harbor at night. Natural field recording: small ripples lap softly against the wooden hull and stone quay at irregular moments, with an occasional faint creak of rope. Intimate, warm and very quiet. No music. No speech.
 ```
 
-### forest
+### forest (완료)
 
 한라산, 보성, 후지산, 꽃 언덕의 성
 
@@ -89,7 +89,7 @@ Audio only, no visuals needed. One continuous 30-second ambient sound recording 
 Audio only, no visuals needed. One continuous 30-second ambient sound recording of a green forest clearing in soft morning light. Natural field recording: a light breeze moves through the leaves, and a few small songbirds call softly from far away, with long, relaxed pauses between calls. Airy, warm and spacious, birds well in the background. No music. No speech.
 ```
 
-### wind
+### wind (완료)
 
 알프스, 협곡, 기자, 구름 위의 성, 눈 오는 날
 
@@ -97,7 +97,7 @@ Audio only, no visuals needed. One continuous 30-second ambient sound recording 
 Audio only, no visuals needed. One continuous 30-second ambient sound recording of a high mountain valley above the clouds. Natural field recording from a sheltered ledge: a low, broad wind rises and falls very slowly, brushing over grass and rock. Soft, deep and smooth, like slow breathing, with even loudness throughout. No music. No speech.
 ```
 
-### stream
+### stream (완료)
 
 울산바위, 구름 봉우리
 
@@ -105,7 +105,7 @@ Audio only, no visuals needed. One continuous 30-second ambient sound recording 
 Audio only, no visuals needed. One continuous 30-second ambient sound recording of a shallow stream flowing over mossy stones in a shaded forest. Natural field recording from a few steps away: gentle, low bubbling water with a soft, constantly changing flow. Rounded, warm and calm. No music. No speech.
 ```
 
-### night
+### night (완료)
 
 순천만과 보성의 밤, 그 밖의 따뜻한 밤
 
@@ -113,7 +113,7 @@ Audio only, no visuals needed. One continuous 30-second ambient sound recording 
 Audio only, no visuals needed. One continuous 30-second ambient sound recording of a reed field under the moon on a warm summer night. Natural field recording: a soft, distant chorus of crickets blends into one gentle texture, while a light breeze moves the reeds. Low, mellow and spacious. No music. No speech.
 ```
 
-### city
+### city (완료)
 
 서울, 뉴욕, 파리
 
@@ -121,7 +121,7 @@ Audio only, no visuals needed. One continuous 30-second ambient sound recording 
 Audio only, no visuals needed. One continuous 30-second ambient sound recording above a large city at night from a high balcony. Natural field recording from far above: a soft, low, blended hum of distant traffic, like a faraway river, with a gentle night breeze. Smooth, deep and steady. No music. No speech.
 ```
 
-### car
+### car (완료)
 
 드라이브
 
@@ -137,7 +137,7 @@ Audio only, no visuals needed. One continuous 30-second ambient sound recording 
 Audio only, no visuals needed. One continuous 30-second ambient sound recording of a planet drifting slowly in deep space. Sound: a very soft, deep, warm ambient drone that swells and fades slowly like breathing, with wide, gentle reverb. Dark, smooth and peaceful, one sustained texture without melody or beat. No speech.
 ```
 
-### alien
+### alien (완료)
 
 떠 있는 산, 붉은 행성, 꿈결 구름
 
