@@ -31,7 +31,7 @@
     let kept = null; try { kept = localStorage.getItem('gnuinu:' + key); } catch {}
     LOOK[key] = [query.get(key), kept].find((v) => v && choices(key).includes(v)) || LOOK[key];
   }
-  LOOK.dark = LOOK.skin in DARK;
+  LOOK.dark = LOOK.skin in DARK; LOOK.wet = LOOK.skin === 'liquid' || LOOK.skin === 'mercury';
   const hsl = (h, s, l) => '#' + [0, 8, 4].map((n) => { const k = (n + h / 30) % 12, v = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }).join('');
   // 장면의 배경. 색 조합을 고르면 같은 밝기에서 색만 바꾸고(글씨가 읽히는 범위 안에서), 밤과 네온은 어둡게 내립니다.
   function tones({ bg, ink, logo }) {
@@ -148,7 +148,7 @@
     root.style.setProperty('--ink', ink);
     LOOK.bg = bg;
     root.dataset.skin = cam.skin = LOOK.skin;
-    cam.wet = scene.wet && scene.wet * (small ? 1.35 : 1); cam.dye = scene.dye; // 액체일 때 알갱이가 번지는 폭. 성긴 장면은 넓게 번져야 구멍이 없습니다
+cam.fine = scene.fine; cam.dye = scene.dye; // 액체일 때 가는 줄로 짜는 장면인지, 색을 얼마나 또렷하게 남길지
     document.querySelector('meta[name="theme-color"]').content = bg;
   }
 
@@ -160,7 +160,7 @@
   function wear(next) {
     const old = { ...LOOK };
     Object.assign(LOOK, next);
-    LOOK.dark = LOOK.skin in DARK;
+    LOOK.dark = LOOK.skin in DARK; LOOK.wet = LOOK.skin === 'liquid' || LOOK.skin === 'mercury';
     for (const key of KEYS) try { localStorage.setItem('gnuinu:' + key, LOOK[key]); } catch {}
     const same = (...keys) => keys.every((k) => old[k] === LOOK[k]);
     paint(); show();
@@ -226,7 +226,7 @@
 
     mouse.power += ((mouse.on ? 1 : 0) - mouse.power) * (1 - Math.exp(-6 * dt));
     const { o, d } = ray(), reach = calm.matches ? 0 : (scene.push || 0) * mouse.power, reach2 = reach * reach;
-    const full = scene.stiff || 230, go = smooth(0.2, 1.5, age), k0 = 15 + (full - 15) * go, damp = (cam.skin === 'liquid' || cam.skin === 'mercury' ? 0.8 : 1.5) * Math.sqrt(k0); // 액체는 출렁입니다
+    const full = scene.stiff || 230, go = smooth(0.2, 1.5, age), k0 = 15 + (full - 15) * go, damp = (LOOK.wet ? 0.8 : 1.5) * Math.sqrt(k0); // 액체는 출렁입니다
     const soft = 1 - Math.exp(-9 * dt), tint = 1 - Math.exp(-5 * dt), swirl = heat * 34;
 
     for (let i = 0, k = 0; i < N; i++, k += 3) {

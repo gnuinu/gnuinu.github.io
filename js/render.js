@@ -130,6 +130,15 @@ function createRenderer(canvas, count, shadowSize) {
   /* 액체: 알갱이마다 넓게 번지는 무게를 작은 그림판에 더해 하나의 면으로 만듭니다. 앞에 있는 알갱이일수록 무겁습니다.
      한 장에는 색과 무게, 다른 한 장에는 높이와 퍼진 정도를 담고, 화면 크기로 옮기면서 면의 기울기와 비친 빛을 계산합니다. */
   const makeLiquid = () => ({
+    // 가는 줄이 겹치는 장면에서는 맨 앞의 깊이를 먼저 그려 두고, 그보다 뒤에 있는 것은 섞지 않습니다.
+    front: link(COMMON + BEAD_IN + `
+    void main(){
+      vec3 c=uCenter+uScale*(uRot*aP.xyz); float r=aP.w*uScale;
+      vQ=aQ; vO=c; vR=r; vC=aC;
+      gl_Position=r<.0015?vec4(2.,2.,2.,1.):project(c+vec3(aQ*r,0.));
+    }`, COMMON + `
+    in vec2 vQ; flat in vec3 vO; flat in float vR; flat in vec3 vC; uniform float uBack;
+    void main(){ float d=dot(vQ,vQ); if(d>1.) discard; gl_FragDepth=.5-(vO.z+vR*sqrt(1.-d)-uBack)/32.; }`),
     splat: link(COMMON + SPLAT_IN + `
     out float vK;
     void main(){
@@ -143,7 +152,7 @@ function createRenderer(canvas, count, shadowSize) {
       float d=dot(vQ,vQ),k=vK*vK; if(d>k) discard;
       float w=1.-d/k,e=1.-1./k; w=w*w/(e*e);
       float z=vO.z+vR*(d<1.?sqrt(1.-d):-.6*(sqrt(d)-1.)),W=w*exp(2.*clamp(z,-3.5,3.5));
-      a=vec4(vC*W,W); b=vec4(z*W,w,0.,1.);
+      a=vec4(vC*W,W); b=vec4(z*W,w,0.,1.); gl_FragDepth=.5-z/32.;
     }`),
     // 알갱이 자국이 남지 않게 가로, 세로로 한 번씩 문지릅니다.
     blur: link(FULL, COMMON + `
@@ -156,7 +165,7 @@ function createRenderer(canvas, count, shadowSize) {
         // 겹친 정도를 2 에서 자르면 문질러도 테두리가 제자리에 남습니다
     }`),
     skin: link(FULL, COMMON + SHADOW + `
-    in vec2 vQ; uniform sampler2D uA,uB; uniform vec3 uBg; uniform vec2 uStep; uniform float uMetal; out vec4 o;
+    in vec2 vQ; uniform sampler2D uA,uB; uniform vec3 uBg; uniform vec2 uStep; uniform float uMetal,uFine; out vec4 o;
     float high(vec2 p,float z){ vec4 a=texture(uA,p),b=texture(uB,p); return a.a>1e-4?mix(z-.12,b.r/a.a,smoothstep(.1,.6,b.g)):z-.12; }
     vec3 room(vec3 r){
       vec3 air=mix(uBg,vec3(.72,.76,.84),uMetal*.6);
@@ -178,13 +187,14 @@ function createRenderer(canvas, count, shadowSize) {
         // 가장자리에서는 얇아지면서 옆으로 기웁니다
         vec2 q=vec2(texture(uB,p+vec2(uStep.x,0.)).g-texture(uB,p-vec2(uStep.x,0.)).g,texture(uB,p+vec2(0.,uStep.y)).g-texture(uB,p-vec2(0.,uStep.y)).g);
         g+=normalize(q+1e-5)*1.7*pow(1.-smoothstep(1.,1.85,f),2.)*min(1.,length(q)*6.);
+        g*=min(1.,3.5/max(length(g),1e-3));
         vec3 n=normalize(vec3(-g*.85,1.)),c=a.rgb/a.a,P=vec3(vQ*vec2(H*uAspect,H)*(D-z)/D,z);
         vec3 v=normalize(vec3(0.,0.,D)-P),r=reflect(-v,n);
-        float sh=mix(.45,1.,shadow(P+n*.08,.16,10)),fr=.04+.96*pow(1.-max(dot(n,v),0.),5.),dif=max(dot(n,L),0.);
+        float sh=mix(mix(.45,1.,uFine),1.,shadow(P+n*.08,.16,10)),fr=.04+.96*pow(1.-max(dot(n,v),0.),5.),dif=max(dot(n,L),0.);
         float thick=smoothstep(1.,1.9,f);
         vec3 body=c*(.42+.68*dif*sh+.18*n.y)+c*c*.12;
         body=mix(mix(wall,c*1.15,.62),body,.55+.45*thick);          // 얇은 곳은 뒤가 비칩니다
-        vec3 paint=body+room(r)*fr*.9+smoothstep(.93,.97,dot(r,L))*.85*sh;
+        vec3 paint=body+room(r)*fr*.9+mix(smoothstep(.93,.97,dot(r,L))*.85,smoothstep(.6,1.,dot(r,L))*.4,uFine)*sh;
         vec3 tint=mix(vec3(1.),c/max(max(c.r,max(c.g,c.b)),.05),.8);
         vec3 metal=room(r)*tint*mix(.66,1.,sh)*(1.12+.3*fr)+smoothstep(.95,.985,dot(r,L))*.6;
         col=mix(wall,mix(paint,metal,uMetal),cover);
@@ -300,6 +310,12 @@ function createRenderer(canvas, count, shadowSize) {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
       return t;
     });
+    if (n === 2) {
+      pool.depth ||= gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, pool.depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    }
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, n === 2 ? pool.depth : null);
     gl.drawBuffers(pool.tex.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
     pool.w = w; pool.h = h;
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('그림판을 만들지 못했습니다');
@@ -334,6 +350,8 @@ function createRenderer(canvas, count, shadowSize) {
         if (u.uStep) gl.uniform2f(u.uStep, more.step[0] / pools[0].w, more.step[1] / pools[0].h);
         if (u.uGrow) gl.uniform1f(u.uGrow, more.grow);
         if (u.uDye) gl.uniform1f(u.uDye, view.dye || 1);
+        if (u.uBack) gl.uniform1f(u.uBack, 0.1 * view.scale);
+        if (u.uFine) gl.uniform1f(u.uFine, view.fine ? 1 : 0); // 가는 줄에서는 그림자 잡티가 눈에 띄어 줄끼리의 그림자를 뺍니다
         if (u.uMetal) gl.uniform1f(u.uMetal, skin === 'mercury' ? 1 : 0);
       };
       const all = () => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
@@ -355,8 +373,8 @@ function createRenderer(canvas, count, shadowSize) {
         use(prog); all();
       };
       // 알갱이의 빛이나 무게를 작은 그림판에 더합니다. 크기는 화면 높이로 정해 기기가 달라도 비슷하게 번집니다.
-      const splat = (prog, n, height, grow) => {
-        const h = Math.min(canvas.height, height), w = Math.max(1, Math.round(h * aspect));
+      const splat = (prog, n, height, grow, front) => {
+        const h = Math.min(canvas.height * (front ? 1.7 : 1), height) | 0, w = Math.max(1, Math.round(h * aspect));
         gl.activeTexture(gl.TEXTURE0);
         if (n === 2) pad(pools[1], n, w, h);
         pad(pools[0], n, w, h);
@@ -365,8 +383,14 @@ function createRenderer(canvas, count, shadowSize) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, pools[0].fbo);
         gl.viewport(0, 0, w, h);
         for (let i = 0; i < n; i++) gl.clearBufferfv(gl.COLOR, i, [0, 0, 0, 0]);
-        gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+        if (front) {
+          gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false);
+          use(front); all();
+          gl.colorMask(true, true, true, true); gl.depthMask(false);
+        } else gl.disable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
         use(prog, { grow }); all();
+        gl.depthMask(true);
         gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
       };
       const wall = (prog, more) => { use(prog, more); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
@@ -379,8 +403,9 @@ function createRenderer(canvas, count, shadowSize) {
       if (skin === 'liquid' || skin === 'mercury') {
         const k = kit('liquid', makeLiquid);
         shadows(depthProgram);
-        splat(k.splat, 2, shadowSize > 1024 ? 900 : 720, view.wet || 2.5);
-        const rub = 0.085 * view.scale * pools[0].h / (2 * HALF);
+        const fine = view.fine; // 가는 줄로 된 장면
+        splat(k.splat, 2, fine ? 1400 : shadowSize > 1024 ? 900 : 720, fine ? 1.8 : 2.5, fine && k.front);
+        const rub = (fine ? 0.027 : 0.085) * view.scale * pools[0].h / (2 * HALF);
         gl.disable(gl.DEPTH_TEST);
         [[rub, 0], [0, rub]].forEach((step, i) => {
           read(pools[i]);

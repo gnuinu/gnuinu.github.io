@@ -196,11 +196,12 @@ SCENES.hex = {
 };
 
 SCENES.lotto = {
-  bg: '#5b45d9', ink: '#ffffff', box: [7.6, 9.9], push: 0, par: 0.3, tilt: 0.2,
+  bg: '#5b45d9', ink: '#ffffff', fine: true, dye: 3, box: [7.6, 9.9], push: 0, par: 0.3, tilt: 0.2,
   R: 2.72, r: 0.42, time: -1, drawn: [], order: [],
   hue(n) { return linear(n <= 10 ? '#ffc233' : n <= 20 ? '#3fa9f5' : n <= 30 ? '#ff5d5d' : n <= 40 ? '#a9b0ba' : '#4fcf70'); },
   build(limit) {
     const s = new Spots();
+    if (this.time >= 0) say('lotto-out', 'drum'); // 뽑은 공이 통으로 돌아가므로 글도 처음으로
     this.time = -1; this.drawn = []; this.shown = 0;
     this.balls = Array.from({ length: 45 }, (_, i) => {
       const a = Math.random() * TAU, q = Math.sqrt(Math.random()) * 1.9;
@@ -209,8 +210,19 @@ SCENES.lotto = {
     for (let i = 0; i < 240; i++) this.solve(1 / 60, 0);
     this.balls.forEach((b, i) => s.add(b.x, b.y + 1.1, b.z, this.r, this.hue(i + 1)));
     const glass = [linear('#cfc6ff'), linear('#e4deff'), linear('#b4a6ff')];
-    // 유리 통의 둘레와 받침
-    const cage = fit(limit - 45, 0.07, (d) => {
+    // 유리 통의 둘레와 받침. 액체일 때는 촘촘히 이은 가는 관이라 안의 공이 가려지지 않습니다.
+    const cage = LOOK.wet ? fit(limit - 45, 0.05, (d) => {
+      const c = new Spots(), y0 = 1.1, step = limit > 10000 ? 0.024 : 0.036;
+      const loop = (R, r, gap, at) => { const n = Math.round((TAU * R) / gap); for (let k = 0; k < n; k++) { const a = (k / n) * TAU, p = at(Math.cos(a) * R, Math.sin(a) * R); c.add(p[0], p[1] + y0, p[2], r, glass[0]); } };
+      loop(this.R + 0.42, 0.14, step, (u, v) => [u, v, 0]);
+      for (const t of [0.62, -0.62, 1.2, -1.2]) loop(this.R + 0.4, 0.036, step, (u, v) => [u * Math.cos(t), v, u * Math.sin(t)]);
+      loop(this.R + 0.4, 0.036, step, (u, v) => [u, 0, v]);
+      const base = new Spots();
+      revolve(base, [[0, 4.72], [0.22, 4.66], [0.3, 4.46], [0.22, 4.28]], d, () => glass[0]);
+      revolve(base, [[1.15, -1.95], [1.25, -2.15], [1.9, -2.45], [1.9, -2.62], [0, -2.62]], d, () => glass[0]);
+      base.list.forEach((p) => c.add(p[0], p[1], p[2], Math.min(0.15, p[3] * 1.9), p[4]));
+      return c;
+    }) : fit(limit - 45, 0.07, (d) => {
       const c = new Spots();
       const tube = (R, thick, z) => {
         for (let k = 0; k < Math.round((TAU * R) / d); k++) for (let m = 0; m < 8; m++) {
@@ -303,16 +315,18 @@ SCENES.lotto = {
 };
 
 SCENES.viz = {
-  bg: '#0f3342', ink: '#eefaf8', wet: 4.2, box: [9.3, 7], tilt: 0.56, push: 0.75, par: 0.4, turn: true, fix: 0,
+  bg: '#0f3342', ink: '#eefaf8', fine: true, box: [9.3, 7], tilt: 0.56, push: 0.75, par: 0.4, turn: true, fix: 0,
   build(limit) {
-    this.rows = limit > 10000 ? 49 : 33;
-    this.cols = Math.min(290, Math.floor(limit / this.rows));
+    // 액체일 때는 줄을 줄이고 작은 알갱이를 촘촘히 이어, 줄 하나하나가 매끈한 관이 됩니다.
+    this.wet = LOOK.wet;
+    this.rows = this.wet ? (limit > 10000 ? 18 : 14) : limit > 10000 ? 49 : 33;
+    this.cols = Math.min(this.wet ? 700 : 290, Math.floor(limit / this.rows));
     const s = new Spots();
     for (let i = 0; i < this.rows; i++) for (let k = 0; k < this.cols; k++) s.add(0, 0, 0, 0.034, [0, 0, 0]);
     this.shape((j, x, y, z, color) => { s.list[j] = [x, y, z, this.dot(y), color]; });
     return s;
   },
-  dot(y) { return 0.0275 + 0.02 * Math.max(0, Math.min(1, y + 1.5)); },
+  dot(y) { return this.wet ? (this.rows > 15 ? 0.056 : 0.066) + 0.014 * Math.max(0, Math.min(1, y + 1.5)) : 0.0275 + 0.02 * Math.max(0, Math.min(1, y + 1.5)); },
   // 날짜(줄)마다 오차의 분포. 뒤로 갈수록 예측이 한쪽으로 밀리고, 보정하면 0 으로 모입니다.
   shape(put) {
     const cool = linear('#7ff0da'), hot = linear('#ff9d5c'), low = linear('#3f8fa0');
