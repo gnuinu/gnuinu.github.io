@@ -1,7 +1,24 @@
 // 첫 장면, 앱 여섯 개, 마무리. 앱마다 핵심 동작 하나를 직접 해 볼 수 있습니다.
 // build(limit) 가 자리 목록을 돌려주고, tick(dt, sim) 이 매 프레임 자리를 움직입니다.
-const HUES = ['#ff5a4e', '#ffb01f', '#ffd84d', '#2fbf8f', '#33b5e5', '#4a6bff', '#8a5bff', '#ff7eb6'].map(linear);
-const byDiagonal = (w) => (x, y) => HUES[Math.floor((((x / w + 0.5) * 6 + y * 0.35 + Math.random() * 0.9) % 8 + 8) % 8)];
+// 로고의 색 조합. list 는 글자에 차례로 번지는 색, bg 는 첫 장면의 배경, [hue, sat] 은 나머지 장면의 배경에 입힐 색입니다.
+const HUES = {
+  rainbow: { list: ['#ff5a4e', '#ffb01f', '#ffd84d', '#2fbf8f', '#33b5e5', '#4a6bff', '#8a5bff', '#ff7eb6'] },
+  sunset: { list: ['#7a3cc9', '#c23fb0', '#ff3d6e', '#ff6a4d', '#ff9d3c', '#ffd05a', '#ff9d3c', '#ff3d6e'], bg: '#ffeee4', hue: 350, sat: 0.62 },
+  ocean: { list: ['#0b4fd8', '#1483f0', '#18b3e6', '#3fd9cf', '#8fecd8', '#3fd9cf', '#18b3e6', '#1483f0'], bg: '#e3f3fa', hue: 202, sat: 0.7 },
+  forest: { list: ['#0f6b46', '#2a9d5a', '#74c04b', '#c6d94e', '#f0b93a', '#c6d94e', '#74c04b', '#2a9d5a'], bg: '#ecf4e3', hue: 135, sat: 0.4 },
+  candy: { list: ['#ff7dbb', '#ffa9d4', '#c39dff', '#8fbdff', '#8feacf', '#ffe08a', '#ffa9d4', '#c39dff'], bg: '#fff0f7', hue: 318, sat: 0.65 },
+  gold: { list: ['#9c5f0e', '#cf8a18', '#f5b82e', '#ffdf83', '#fff0b8', '#ffdf83', '#f5b82e', '#cf8a18'], bg: '#f7efdc', hue: 40, sat: 0.6 },
+  stripe: { list: ['#d92b3a', '#f7c52b', '#1c5fb8', '#fffaf0', '#1f9a5b', '#ff7fa8'], bg: '#eadfca', hue: 28, sat: 0.4, band: 0.42 },
+  ink: { list: ['#14161c', '#2b2f39', '#4b515e', '#7d8493', '#a9afbb', '#7d8493', '#4b515e', '#2b2f39'], night: ['#ffffff', '#dfe3ec', '#b7bdcb', '#8a91a1', '#6a7182', '#8a91a1', '#b7bdcb', '#dfe3ec'], bg: '#f2f2f0', hue: 220, sat: 0.06 },
+};
+// 지금 고른 겉모습. app.js 가 채웁니다.
+const LOOK = { hue: 'rainbow', cut: 'round', move: 'still', dark: false, bg: '#eef1f7' };
+const hues = () => { const h = HUES[LOOK.hue]; return ((LOOK.dark && h.night) || h.list).map(linear); };
+const byDiagonal = (w) => {
+  const list = hues(), n = list.length, { band } = HUES[LOOK.hue];
+  if (band) return (x) => list[((Math.floor(x / band) % n) + n) % n]; // 색동은 섞지 않고 줄로 세웁니다
+  return (x, y) => list[Math.floor((((x / w + 0.5) * 6 + y * 0.35 + Math.random() * 0.9) % n + n) % n)];
+};
 // 만지면 바뀌는 말(words.js 의 TALK). 마지막에 한 말을 기억해 두었다가 언어를 바꾸면 다시 적습니다.
 const said = new Map();
 const say = (id, ...what) => { said.set(id, what); document.getElementById(id).textContent = Lang.talk(...what); };
@@ -11,9 +28,9 @@ const random = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const SCENES = {};
 
 SCENES.home = {
-  bg: '#eef1f7', ink: '#141722', push: 1.25, stiff: 62, wide: true, par: 0.5,
+  bg: '#eef1f7', ink: '#141722', push: 1.25, stiff: 62, wide: true, par: 0.5, logo: true,
   build(limit, portrait) {
-    const { spots, w, h } = lettering(limit, portrait ? ['gnu', 'inu'] : ['gnuinu'], byDiagonal(portrait ? 4 : 8));
+    const { spots, w, h } = lettering(limit, portrait ? ['gnu', 'inu'] : ['gnuinu'], byDiagonal(portrait ? 4 : 8), 2.05, CUTS[LOOK.cut]);
     this.box = [w, portrait ? h : h - 0.2];
     return spots;
   },
@@ -362,7 +379,7 @@ SCENES.mac = {
     for (let i = 0; i < n; i++) {
       const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols;
       const ox = ((i % cols) - (inRow - 1) / 2) * cell, oy = ((rows - 1) / 2 - r) * cell * 0.86 - 0.2;
-      one.list.forEach((p) => s.add(ox + p[0] * k, oy + p[1] * k, p[2] * k, p[3] * k, this.count ? p[4] : mix(p[4], linear('#ffc83d'), 0.55)));
+      one.list.forEach((p) => s.add(ox + p[0] * k, oy + p[1] * k, p[2] * k, p[3] * k, this.count ? p[4] : mix(p[4], linear(LOOK.bg), 0.55)));
     }
     return s;
   },
@@ -422,9 +439,9 @@ SCENES.saju = {
 };
 
 SCENES.made = {
-  bg: '#eef1f7', ink: '#141722', push: 1.1, stiff: 62, par: 0.5,
+  bg: '#eef1f7', ink: '#141722', push: 1.1, stiff: 62, par: 0.5, logo: true,
   build(limit) {
-    const { spots, w, h } = lettering(limit, ['opus', '5.6'], byDiagonal(5), 2.5);
+    const { spots, w, h } = lettering(limit, ['opus', '5.6'], byDiagonal(5), 2.5, CUTS[LOOK.cut]);
     this.box = [w, h];
     return spots;
   },

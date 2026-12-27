@@ -58,24 +58,45 @@ const GLYPHS = {
   6: [0.8, (c) => { c.moveTo(0.64, -0.4); c.bezierCurveTo(0.24, -0.16, 0, 0.2, 0, 0.6); c.moveTo(0.8, 0.6); c.ellipse(0.4, 0.6, 0.4, 0.4, 0, 0, TAU); }],
   '.': [0, (c) => { c.moveTo(0, 1); c.lineTo(0, 0.999); }],
 };
-const lineWidth = (word) => [...word].reduce((w, ch) => w + GLYPHS[ch][0] + 0.52, -0.52);
+
+// 각진 글자. 한 칸이 CELL 이고, 앞의 수는 첫 줄이 x 높이에서 몇 칸 내려오는지입니다.
+const CELL = 0.24;
+const DOTS = {
+  g: [0, '.###', '#..#', '#..#', '#..#', '.###', '...#', '###.'], n: [0, '###.', '#..#', '#..#', '#..#', '#..#'], u: [0, '#..#', '#..#', '#..#', '#..#', '.###'],
+  i: [-2, '#', '.', '#', '#', '#', '#', '#'], o: [0, '.##.', '#..#', '#..#', '#..#', '.##.'], p: [0, '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...'], s: [0, '.###', '#...', '.##.', '...#', '###.'],
+  5: [-2, '####', '#...', '###.', '...#', '...#', '#..#', '.##.'], 6: [-2, '.##.', '#...', '###.', '#..#', '#..#', '#..#', '.##.'], '.': [4, '#'],
+};
+// 글자 모양: 두께와 층, 기울기
+const CUTS = {
+  round: { layers: [[0.38, 0], [0.31, 1], [0.18, 1.75], [0.31, -1]] },
+  thin: { layers: [[0.2, 0], [0.15, 1], [0.15, -1]], dot: 1.7 },
+  pixel: { layers: [[0.4, 0], [0.4, 1], [0.4, 2], [0.4, -1]], dots: true },
+  slant: { layers: [[0.38, 0], [0.31, 1], [0.18, 1.75], [0.31, -1]], lean: 0.32 },
+};
 
 // 글줄을 통통한 입체 글자로. color(x, y) 로 색을 정합니다.
-function lettering(limit, lines, color, leading = 2.05) {
-  const w = Math.max(...lines.map(lineWidth)) + 0.6;
+function lettering(limit, lines, color, leading = 2.05, cut = CUTS.round) {
+  const lean = cut.lean || 0, gap = cut.dots ? CELL * 1.4 : 0.52, step = (ch) => (cut.dots ? DOTS[ch][1].length * CELL : GLYPHS[ch][0]) + gap;
+  const long = (word) => [...word].reduce((n, ch) => n + step(ch), -gap), w = Math.max(...lines.map(long)) + 0.6 + lean * 2;
   const h = lines.length * leading + 0.6;
   const spots = fit(limit, 0.049, (d) => {
     const s = new Spots();
-    [[0.38, 0], [0.31, 1], [0.18, 1.75], [0.31, -1]].forEach(([thick, layer]) => {
+    cut.layers.forEach(([thick, layer]) => {
       const shift = layer % 2 ? d / 2 : 0;
       inside(w, h, d, (c) => {
         c.lineWidth = thick;
         lines.forEach((word, row) => {
-          let x = -lineWidth(word) / 2;
+          let x = -long(word) / 2;
           const y = (row - (lines.length - 1) / 2) * leading - 0.5;
           for (const ch of word) {
-            c.save(); c.translate(x, y); c.beginPath(); GLYPHS[ch][1](c); c.stroke(); c.restore();
-            x += GLYPHS[ch][0] + 0.52;
+            c.save(); c.transform(1, 0, -lean, 1, x + lean * 0.5, y);
+            if (cut.dots) DOTS[ch].slice(1).forEach((line, r) => [...line].forEach((v, n) => { if (v === '#') c.fillRect(n * CELL, (DOTS[ch][0] + r) * CELL - 0.1, CELL + 0.01, CELL + 0.01); }));
+            else {
+              c.beginPath(); GLYPHS[ch][1](c); c.stroke();
+              if (cut.dot && (ch === 'i' || ch === '.')) { c.lineWidth = thick * cut.dot; c.beginPath(); const y = ch === 'i' ? -0.46 : 1; c.moveTo(0, y); c.lineTo(0.001, y); c.stroke(); }
+            }
+            c.restore();
+            x += step(ch);
           }
         });
       }).forEach(([x, y]) => s.add(x + shift * 0.5, y + shift * 0.3, layer * d * 0.8, d * (0.5 + Math.random() * 0.1), color(x, y)));

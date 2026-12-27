@@ -49,18 +49,48 @@ header button{min-height:44px;padding:0 20px}
 [data-skin=block] .skin summary i,.skin i[data-skin=block]{border-radius:6px;background:conic-gradient(#ffb01f 25%,#2fbf8f 0 50%,#4a6bff 0 75%,#ff5a4e 0)}
 [data-skin=night] .skin summary i,.skin i[data-skin=night]{background:radial-gradient(circle at 34% 28%,#fff 0 7%,#9db0ff 22%,#4a5fd0 50%,#141a3c)}
 [data-skin=neon] .skin summary i,.skin i[data-skin=neon]{background:radial-gradient(circle,#0b0c14 0 38%,#fff 46%,#ff4fd8 56%,#7a2bff 74%,#0b0c14 88%)}
-.skin fieldset{
-  position:absolute;top:52px;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:min(292px,100vw - 2*var(--edge));
-  margin:0;padding:10px;border:0;border-radius:22px;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 16%,transparent),0 18px 44px rgb(8 10 22/.24);
+/* 창을 여는 동안에는 뒤의 글을 숨겨 모양만 보이게 합니다. */
+main .text{transition:opacity .25s}
+html:has(.skin[open]) main .text,html:has(.skin[open]) .next{opacity:0;pointer-events:none}
+/* 고르는 창은 아래쪽에 띄워 바뀌는 로고가 계속 보이게 합니다. */
+.looks{
+  position:fixed;z-index:3;left:var(--edge);bottom:24px;display:grid;gap:14px;width:min(400px,100vw - 24px);max-height:calc(100svh - 96px);overflow:auto;overscroll-behavior:contain;
+  padding:18px;border-radius:26px;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 16%,transparent),0 18px 44px rgb(8 10 22/.24);
 }
-.skin legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.skin label{display:grid;justify-items:center;gap:8px;padding:14px 4px 10px;border-radius:14px;font-size:1rem;font-weight:700;line-height:1.2;cursor:pointer}
-.skin label[hidden]{display:none}
-.skin label i{width:40px;height:40px}
-.skin input{position:absolute;opacity:0;pointer-events:none}
-.skin label:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.skin label:has(:checked){background:color-mix(in srgb,var(--ink) 13%,transparent)}
-.skin label:has(:focus-visible){outline:3px solid currentColor;outline-offset:-3px}
+.looks fieldset{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;min-width:0;margin:0;padding:0;border:0}
+.looks legend{padding:0 0 6px;font-size:.9375rem;font-weight:700;line-height:1.3}
+.looks legend b{margin-left:6px;font-weight:500;opacity:.75}
+.looks label{position:relative;display:grid;place-items:center;align-content:center;gap:6px;min-width:0;min-height:44px;border-radius:14px;font-size:.875rem;font-weight:700;line-height:1.2;letter-spacing:-.02em;white-space:nowrap;cursor:pointer}
+.looks label[hidden]{display:none}
+.looks input{position:absolute;opacity:0;pointer-events:none}
+.stuff label{padding:10px 0 8px}
+.stuff i{width:34px;height:34px}
+.looks label:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.stuff label:has(:checked){background:color-mix(in srgb,var(--ink) 13%,transparent)}
+.hues span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hues i{width:30px;height:30px}
+.hues label:has(:checked) i{box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--ink)}
+.hues label:hover{background:none}
+[data-hue=rainbow]{background:conic-gradient(#ff5a4e,#ffb01f,#ffd84d,#2fbf8f,#33b5e5,#4a6bff,#8a5bff,#ff7eb6,#ff5a4e)}
+[data-hue=sunset]{background:linear-gradient(#7a3cc9,#ff3d6e 45%,#ffd05a)}
+[data-hue=ocean]{background:linear-gradient(#8fecd8,#18b3e6 45%,#0b4fd8)}
+[data-hue=forest]{background:linear-gradient(#f0b93a,#74c04b 45%,#0f6b46)}
+[data-hue=candy]{background:linear-gradient(135deg,#ff7dbb,#c39dff 50%,#8feacf)}
+[data-hue=gold]{background:linear-gradient(135deg,#fff0b8,#f5b82e 45%,#9c5f0e)}
+[data-hue=stripe]{background:linear-gradient(90deg,#d92b3a 20%,#f7c52b 0 40%,#1c5fb8 0 60%,#fffaf0 0 80%,#1f9a5b 0)}
+[data-hue=ink]{background:linear-gradient(135deg,#a9afbb,#14161c 70%)}
+.words{border-radius:14px}
+/* 띄운 제목은 격자의 한 칸이 되어 단추와 한 줄에 섭니다. */
+.words{grid-auto-flow:row!important;grid-template-columns:4.1em repeat(4,1fr)}
+.words legend{float:left;align-self:center;padding:0}
+.words label{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:0}
+.words label:first-of-type{border-radius:14px 0 0 14px}
+.words label:last-of-type{border-radius:0 14px 14px 0}
+.words label:has(:checked){background:var(--ink);color:var(--bg)}
+.looks label:has(:focus-visible){outline:3px solid currentColor;outline-offset:2px;z-index:1}
+.words label:has(:checked:focus-visible){outline-color:var(--ink)}
+.looks button{justify-content:center;min-height:46px;color:inherit;border:0;border-radius:23px;background:color-mix(in srgb,var(--ink) 13%,transparent);font-weight:700;cursor:pointer}
+.looks button:active{transform:scale(.97)}
 
 section{
   position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;
@@ -160,9 +190,8 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
   .dots{display:none!important}
   header{padding-block:10px}
   .menu{gap:6px}
-  .skin{position:static}
   .skin summary{width:40px}
-  .skin fieldset{top:calc(100% - 2px);right:var(--edge)}
+  .looks{left:12px;bottom:max(12px,env(safe-area-inset-bottom));gap:10px;padding:14px;border-radius:24px}
   .lang{width:44px;height:44px;justify-content:center}
   .lang svg{width:24px;height:24px}
   .lang select{position:absolute;inset:0;width:100%;opacity:0}
@@ -184,6 +213,14 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
 /* 아주 좁은 화면에서 긴 외국어가 위쪽 줄과 다음 단추에 닿지 않게 합니다. */
 @media(max-aspect-ratio:95/100) and (min-height:601px) and (max-height:700px){html:not(:lang(ko)) section{padding-top:calc(60px + 12svh)}}
 @media(max-width:374px){html:not(:lang(ko)) section:not(#beg) .go{padding-right:60px}}
+/* 외국어는 위쪽 단추의 말이 길어서 사이를 좁힙니다. */
+@media(max-width:430px){
+  html:not(:lang(ko)) .menu{gap:0}
+  html:not(:lang(ko)) .brand{font-size:1.25rem}
+  html:not(:lang(ko)) header button{padding:0 14px}
+  html:not(:lang(ko)) .menu .plain{padding-inline:6px;margin-right:6px}
+}
+@media(max-width:345px){.brand{display:none}header{justify-content:flex-end}}
 @media(max-width:350px){
   html:not(:lang(ko)) .menu{gap:0}
   html:not(:lang(ko)) header button{padding:0 12px}

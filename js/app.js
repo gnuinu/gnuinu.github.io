@@ -22,15 +22,29 @@
   root.classList.add('live');
   document.getElementById('grain').textContent = N.toLocaleString('ko-KR');
 
-  // 테마. 주소의 ?skin=, 전에 고른 값 순서로 정합니다. 밤과 네온은 장면의 배경을 어둡게 바꿉니다.
-  const SKINS = ['bead', 'liquid', 'mercury', 'block', 'night', 'neon'], DARK = { night: [0.1, 0.55], neon: [0.045, 0.6] };
-  const skinOk = (v) => SKINS.includes(v) && view3d.ready(v);
-  let skin = 'bead';
-  { let kept = null; try { kept = localStorage.getItem('gnuinu:skin'); } catch {}
-    skin = [new URLSearchParams(location.search).get('skin'), kept].find((v) => v && skinOk(v)) || 'bead'; }
-  function tones({ bg, ink }) {
-    if (!DARK[skin]) return { bg, ink };
-    const c = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16) / 255), hi = Math.max(...c), lo = Math.min(...c), [light, rich] = DARK[skin];
+  // 겉모습: 재질(skin), 색(hue), 글자 모양(cut), 움직임(move). 주소의 ?skin=liquid&hue=ocean, 전에 고른 값 순서로 정합니다.
+  const DARK = { night: [0.1, 0.55], neon: [0.045, 0.6] }, KEYS = ['skin', 'hue', 'cut', 'move'];
+  const look = document.getElementById('skin'), query = new URLSearchParams(location.search);
+  const choices = (key) => [...look.querySelectorAll(`input[name=${key}]`)].map((r) => r.value).filter((v) => key !== 'skin' || view3d.ready(v));
+  LOOK.skin = 'bead';
+  for (const key of KEYS) {
+    let kept = null; try { kept = localStorage.getItem('gnuinu:' + key); } catch {}
+    LOOK[key] = [query.get(key), kept].find((v) => v && choices(key).includes(v)) || LOOK[key];
+  }
+  LOOK.dark = LOOK.skin in DARK;
+  const hsl = (h, s, l) => '#' + [0, 8, 4].map((n) => { const k = (n + h / 30) % 12, v = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }).join('');
+  // 장면의 배경. 색 조합을 고르면 같은 밝기에서 색만 바꾸고(글씨가 읽히는 범위 안에서), 밤과 네온은 어둡게 내립니다.
+  function tones({ bg, ink, logo }) {
+    const p = HUES[LOOK.hue];
+    if (p.bg) {
+      if (logo) bg = p.bg;
+      else {
+        const c = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16) / 255), l = (Math.max(...c) + Math.min(...c)) / 2, white = parseInt(ink.slice(1, 3), 16) > 128;
+        bg = hsl((p.hue + (l * 97) % 24 - 12 + 360) % 360, p.sat, white ? Math.min(0.3, l) : Math.max(0.8, l));
+      }
+    }
+    if (!LOOK.dark) return { bg, ink };
+    const c = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16) / 255), hi = Math.max(...c), lo = Math.min(...c), [light, rich] = DARK[LOOK.skin];
     const s = hi === lo ? 0 : Math.min(rich, (hi - lo) / (1 - Math.abs(hi + lo - 1))), mid = (hi + lo) / 2, span = (hi - lo) / 2 || 1;
     const hex = c.map((v) => Math.round((light + ((v - mid) / span) * s * light) * 255).toString(16).padStart(2, '0')).join('');
     return { bg: `#${hex}`, ink: '#f4f5fb' };
@@ -80,9 +94,12 @@
     let x, y, w, h;
     if (portrait()) {
       // 위 단추와 아래 글 사이에 남는 자리를 재서 그 안에 꼭 맞춥니다.
-      const u = 10 / H, top = 64, end = sections.find((s) => SCENES[s.id] === scene).querySelector('.text').offsetTop - 14;
+      const u = 10 / H, top = 64; let end = sections.find((s) => SCENES[s.id] === scene).querySelector('.text').offsetTop - 14;
+      // 고르는 창이 열려 있으면 그 위에 맞춰 모양이 가려지지 않게 합니다
+      if (look.open) end = Math.max(top + 120, look.querySelector('.looks').getBoundingClientRect().top - 14);
       x = 0; y = 5 - ((top + end) / 2) * u; w = wide * 0.88; h = Math.max(1, Math.min(5.2, (end - top) * u));
     }
+    else if (scene.wide && look.open) { const a = look.querySelector('.looks').getBoundingClientRect().right + 24, b = W - 70; x = ((a + b) / 2 - W / 2) * (10 / H); y = 0.6; w = (b - a) * (10 / H); h = 5.4; }
     else if (scene.wide) { x = 0; y = 1.25; w = wide * 0.8; h = 5.4; }
     else { x = wide * 0.215; y = -0.1; w = wide * 0.43; h = 8.4; }
     goal.x = x; goal.y = y; goal.scale = Math.min(w / bw, h / bh);
@@ -118,9 +135,9 @@
     scene = next;
     body.style.cursor = '';
     mouse.yaw = 0;
+    paint();
     settle(next, 1, 0);
     place(now);
-    paint();
     dots.forEach((d) => d.toggleAttribute('aria-current', d.hash === `#${sections.find((s) => SCENES[s.id] === next).id}`));
   }
 
@@ -129,20 +146,33 @@
     goal.bg = linear(bg);
     root.style.setProperty('--bg', bg);
     root.style.setProperty('--ink', ink);
-    root.dataset.skin = cam.skin = skin;
+    LOOK.bg = bg;
+    root.dataset.skin = cam.skin = LOOK.skin;
     cam.wet = scene.wet && scene.wet * (small ? 1.35 : 1); cam.dye = scene.dye; // 액체일 때 알갱이가 번지는 폭. 성긴 장면은 넓게 번져야 구멍이 없습니다
     document.querySelector('meta[name="theme-color"]').content = bg;
   }
 
-  // 테마 고르기. 바꾸면 알갱이가 한 번 흩어졌다가 새 모습으로 모입니다.
-  const look = document.getElementById('skin');
-  look.querySelectorAll('input').forEach((r) => { r.checked = r.value === skin; r.closest('label').hidden = !view3d.ready(r.value); });
-  look.addEventListener('change', (e) => {
-    if (!skinOk(e.target.value)) return;
-    skin = e.target.value;
-    try { localStorage.setItem('gnuinu:skin', skin); } catch {}
-    paint(); settle(scene, 0.8, 0.1);
-  });
+  // 겉모습 고르기. 바꾸면 알갱이가 한 번 흩어졌다가 새 모습으로 모입니다.
+  function show() {
+    look.querySelectorAll('input').forEach((r) => { r.checked = r.value === LOOK[r.name]; r.closest('label').hidden = !choices(r.name).includes(r.value); });
+    document.getElementById('hue-now').textContent = look.querySelector('input[name=hue]:checked').closest('label').textContent.trim();
+  }
+  function wear(next) {
+    const old = { ...LOOK };
+    Object.assign(LOOK, next);
+    LOOK.dark = LOOK.skin in DARK;
+    for (const key of KEYS) try { localStorage.setItem('gnuinu:' + key, LOOK[key]); } catch {}
+    const same = (...keys) => keys.every((k) => old[k] === LOOK[k]);
+    paint(); show();
+    // 앱을 소개하는 장면은 재질을 바꿀 때만 다시 모읍니다. 색은 배경만 바뀝니다.
+    if (scene.logo ? !same('skin', 'hue', 'cut') : !same('skin')) { settle(scene, same('skin', 'cut') ? 0.25 : 0.8, 0.1); place(); }
+    sim.wake();
+  }
+  show();
+  addEventListener('langchange', show);
+  look.addEventListener('toggle', () => { place(); sim.wake(); });
+  look.addEventListener('change', (e) => wear({ [e.target.name]: e.target.value }));
+  document.getElementById('mix').addEventListener('click', () => wear(Object.fromEntries(KEYS.map((key) => [key, pick(choices(key).filter((v) => v !== LOOK[key]))]))));
   document.addEventListener('pointerdown', (e) => { if (!look.contains(e.target)) look.open = false; });
   look.addEventListener('keydown', (e) => { if (e.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); } });
 
@@ -189,7 +219,7 @@
 
     const par = calm.matches ? 0 : scene.par * mouse.power;
     const lean = cam.skin === 'block' ? 1 : 0; // 블록은 옆면이 보이게 살짝 돌려 둡니다
-    const pitch = (scene.tilt || lean * 0.14) + (mouse.y / H - 0.5) * par * 0.7, yaw = mouse.yaw - lean * 0.24 + (mouse.x / W - 0.5) * par * 1.3;
+    const pitch = (scene.tilt || lean * 0.14) + (mouse.y / H - 0.5) * par * 0.7, yaw = mouse.yaw - lean * 0.24 + (moving() === 'sway' ? Math.sin(clock * 1.3) * 0.42 : 0) + (mouse.x / W - 0.5) * par * 1.3;
     mouse.tilt[0] += (pitch - mouse.tilt[0]) * ease; mouse.tilt[1] += (yaw - mouse.tilt[1]) * ease;
     const ca = Math.cos(mouse.tilt[0]), sa = Math.sin(mouse.tilt[0]), cb = Math.cos(mouse.tilt[1]), sb = Math.sin(mouse.tilt[1]);
     cam.rot.set([cb, sa * sb, -ca * sb, 0, ca, sa, sb, -sa * cb, ca * cb]);
@@ -233,9 +263,14 @@
     }
   }
 
+  // 로고의 움직임. 자리는 그대로 두고 그릴 때만 옮깁니다. 화면 움직임을 줄인 기기에서는 가만히 있습니다.
+  const moving = () => (scene.logo && !calm.matches && LOOK.move !== 'still' ? LOOK.move : '');
   function draw() {
+    const move = moving(), lift = Math.min(1, age / 2);
     for (let i = 0, k = 0, n = 0; i < N; i++, k += 3, n += STRIDE) {
       data[n] = P[k]; data[n + 1] = P[k + 1]; data[n + 2] = P[k + 2]; data[n + 3] = R[i];
+      if (move === 'wave') { data[n + 1] += Math.sin(P[k] * 1.1 - clock * 2.4) * 0.17 * lift; data[n + 2] += Math.cos(P[k] * 1.1 - clock * 2.4) * 0.3 * lift; }
+      else if (move === 'hop') data[n + 1] += Math.max(0, Math.sin(P[k] * 0.75 - clock * 3.4)) ** 2 * 0.36 * lift;
       data[n + 4] = C[k]; data[n + 5] = C[k + 1]; data[n + 6] = C[k + 2];
     }
     view3d.draw(data, cam);
@@ -264,7 +299,7 @@
     // 느린 기기에서는 해상도를 낮춰 부드러움을 지킵니다.
     if (raw < 200) { seen++; if (raw > 26) slow++; }
     if (seen === 50) { if (slow > 25 && quality > 0.55) { quality *= 0.8; resize(); } seen = slow = 0; }
-    if (now < awake && !document.hidden) requestAnimationFrame(frame);
+    if ((now < awake || moving()) && !document.hidden) requestAnimationFrame(frame);
     else running = false;
   }
 
@@ -321,10 +356,11 @@
 
   // 시작: 흩어진 알갱이가 날아와 글자가 됩니다.
   resize();
+  const first = hues();
   for (let i = 0; i < N; i++) {
     const a = Math.random() * TAU, q = 7 + Math.random() * 9;
     P[i * 3] = Math.cos(a) * q; P[i * 3 + 1] = Math.sin(a) * q; P[i * 3 + 2] = (Math.random() - 0.7) * 9;
-    R[i] = 0.05; C.set(pick(HUES), i * 3);
+    R[i] = 0.05; C.set(pick(first), i * 3);
   }
   Object.values(SCENES).forEach((s) => { if (s.start) s.start(sim); });
   let best = sections[0];

@@ -5,7 +5,7 @@
 - `js/render.js`: WebGL2 렌더러와 그림자. 같은 알갱이를 구슬, 액체, 수은, 블록, 밤, 네온 여섯 테마로 그립니다
 - `js/shapes.js`: 글자, 회전체 등 알갱이가 모일 자리 만들기
 - `js/scenes.js`: 앱마다 하나씩인 체험 장면
-- `js/app.js`: 움직임, 스크롤 전환, 입력, 테마 고르기(`localStorage`의 `gnuinu:skin`, 주소의 `?skin=liquid`)
+- `js/app.js`: 움직임, 스크롤 전환, 입력, 겉모습 고르기. 재질(`skin`), 색(`hue`), 글자 모양(`cut`), 움직임(`move`)을 `localStorage`의 `gnuinu:` 자리에 두고, 주소로도 정합니다(`?skin=liquid&hue=ocean&cut=slant&move=wave`)
 - `js/words.js`: 첫 화면의 영어, 일본어, 중국어. `index.html`의 한국어를 열쇠로 쓰므로 문구를 고치면 같이 고칩니다
 - `js/lang.js`, `lang.css`: 언어 고르기. 첫 화면, 홈, 배경화면, 앱이 모두 함께 씁니다(`localStorage`의 `gnuinu:lang`). 브라우저 언어를 따르고 `?lang=ja`나 화면의 지구본으로 바꿉니다
 - `js/theme.js`, `theme.css`: 홈의 화면 색 일곱 가지(`localStorage`의 `gnuinu:theme`)
