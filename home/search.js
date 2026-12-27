@@ -95,7 +95,7 @@
       }
       return sum;
     };
-    const goods = data.catalog.map((c) => item(c.name, talk('burgers', burgers(c.priceKRW)), `${site}/mac-per-mac/?q=${encodeURIComponent(c.name)}`, icon('mac-per-mac'), `${c.category},가격`, [c.en, c.ja, c.zh].map((n) => n || c.name)));
+    const goods = data.catalog.map((c) => item(c.name, talk('burgers', burgers(c.priceKRW)), `${site}/mac-per-mac/?q=${encodeURIComponent(c.name)}`, icon('mac-per-mac'), `${c.category},가격`, ['en', 'ja', 'zh'].map((l) => c.i18n?.[l]?.[0] || c.name)));
     const shown = fixed.filter((x) => x.href !== '#mine' || !$('mine').hidden);
     const found = [...shown, ...goods].map((x) => [score(x), x]).filter(([s]) => s >= 0).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
     return [...computed(text), ...found].slice(0, 7);
