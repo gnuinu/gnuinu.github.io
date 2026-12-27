@@ -23,6 +23,8 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '오늘의 질문': ['Question of the day', '今日の質問', '今日一问'], '내일은 다른 걸 물어볼게요.': ["I'll ask something else tomorrow.", '明日は別のことを聞きます。', '明天再问别的。'],
   '오늘의 운세': ["Today's fortune", '今日の運勢', '今日运势'], '띠 고르기': ['Choose your zodiac animal', '干支を選ぶ', '选择生肖'], '사주로 보기': ['See my chart', '四柱推命で見る', '看八字'],
   '새 소식': ["What's new", 'お知らせ', '最新动态'],
+  '첫 화면 소식': ['Front page', 'トップページ', '首页'], '에 액체, 수은, 블록, 밤, 네온 테마 추가': [': new liquid, mercury, blocks, night and neon looks', 'に液体、水銀、ブロック、夜、ネオンのテーマを追加', '新增液体、水银、积木、夜晚和霓虹主题'],
+  '사이트와 앱에 영어, 일본어, 중국어 추가': ['The site and apps now speak English, Japanese and Chinese', 'サイトとアプリが英語、日本語、中国語に対応', '网站和应用新增英语、日语和中文'],
   '에 숲, 바람, 도시, 시냇물 등 소리 여덟 가지 추가': [': eight new sounds, including forest, wind, city and stream', 'に森、風、街、小川など8種類の音を追加', '新增森林、风、城市、溪流等八种声音'],
   '의 섬과 등대, 풍차, 배를 새로 제작': [': islands, lighthouses, windmills and boats rebuilt', 'の島、灯台、風車、船を作り直しました', '的岛屿、灯塔、风车和船全部重做'],
   '에 파도 소리와 빗소리 추가': [': wave and rain sounds added', 'に波の音と雨の音を追加', '新增海浪声和雨声'],

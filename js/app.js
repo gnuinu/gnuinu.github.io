@@ -22,6 +22,20 @@
   root.classList.add('live');
   document.getElementById('grain').textContent = N.toLocaleString('ko-KR');
 
+  // 테마. 주소의 ?skin=, 전에 고른 값 순서로 정합니다. 밤과 네온은 장면의 배경을 어둡게 바꿉니다.
+  const SKINS = ['bead', 'liquid', 'mercury', 'block', 'night', 'neon'], DARK = { night: [0.1, 0.55], neon: [0.045, 0.6] };
+  const skinOk = (v) => SKINS.includes(v) && view3d.ready(v);
+  let skin = 'bead';
+  { let kept = null; try { kept = localStorage.getItem('gnuinu:skin'); } catch {}
+    skin = [new URLSearchParams(location.search).get('skin'), kept].find((v) => v && skinOk(v)) || 'bead'; }
+  function tones({ bg, ink }) {
+    if (!DARK[skin]) return { bg, ink };
+    const c = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16) / 255), hi = Math.max(...c), lo = Math.min(...c), [light, rich] = DARK[skin];
+    const s = hi === lo ? 0 : Math.min(rich, (hi - lo) / (1 - Math.abs(hi + lo - 1))), mid = (hi + lo) / 2, span = (hi - lo) / 2 || 1;
+    const hex = c.map((v) => Math.round((light + ((v - mid) / span) * s * light) * 255).toString(16).padStart(2, '0')).join('');
+    return { bg: `#${hex}`, ink: '#f4f5fb' };
+  }
+
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const F = () => new Float32Array(N);
   const F3 = () => new Float32Array(N * 3);
@@ -106,12 +120,31 @@
     mouse.yaw = 0;
     settle(next, 1, 0);
     place(now);
-    goal.bg = linear(next.bg);
-    root.style.setProperty('--bg', next.bg);
-    root.style.setProperty('--ink', next.ink);
-    document.querySelector('meta[name="theme-color"]').content = next.bg;
+    paint();
     dots.forEach((d) => d.toggleAttribute('aria-current', d.hash === `#${sections.find((s) => SCENES[s.id] === next).id}`));
   }
+
+  function paint() {
+    const { bg, ink } = tones(scene);
+    goal.bg = linear(bg);
+    root.style.setProperty('--bg', bg);
+    root.style.setProperty('--ink', ink);
+    root.dataset.skin = cam.skin = skin;
+    cam.wet = scene.wet && scene.wet * (small ? 1.35 : 1); cam.dye = scene.dye; // 액체일 때 알갱이가 번지는 폭. 성긴 장면은 넓게 번져야 구멍이 없습니다
+    document.querySelector('meta[name="theme-color"]').content = bg;
+  }
+
+  // 테마 고르기. 바꾸면 알갱이가 한 번 흩어졌다가 새 모습으로 모입니다.
+  const look = document.getElementById('skin');
+  look.querySelectorAll('input').forEach((r) => { r.checked = r.value === skin; r.closest('label').hidden = !view3d.ready(r.value); });
+  look.addEventListener('change', (e) => {
+    if (!skinOk(e.target.value)) return;
+    skin = e.target.value;
+    try { localStorage.setItem('gnuinu:skin', skin); } catch {}
+    paint(); settle(scene, 0.8, 0.1);
+  });
+  document.addEventListener('pointerdown', (e) => { if (!look.contains(e.target)) look.open = false; });
+  look.addEventListener('keydown', (e) => { if (e.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); } });
 
   function watchScroll() {
     let best = null, near = Infinity;
@@ -155,14 +188,15 @@
     for (let k = 0; k < 3; k++) cam.bg[k] += (goal.bg[k] - cam.bg[k]) * (1 - Math.exp(-7 * dt));
 
     const par = calm.matches ? 0 : scene.par * mouse.power;
-    const pitch = (scene.tilt || 0) + (mouse.y / H - 0.5) * par * 0.7, yaw = mouse.yaw + (mouse.x / W - 0.5) * par * 1.3;
+    const lean = cam.skin === 'block' ? 1 : 0; // 블록은 옆면이 보이게 살짝 돌려 둡니다
+    const pitch = (scene.tilt || lean * 0.14) + (mouse.y / H - 0.5) * par * 0.7, yaw = mouse.yaw - lean * 0.24 + (mouse.x / W - 0.5) * par * 1.3;
     mouse.tilt[0] += (pitch - mouse.tilt[0]) * ease; mouse.tilt[1] += (yaw - mouse.tilt[1]) * ease;
     const ca = Math.cos(mouse.tilt[0]), sa = Math.sin(mouse.tilt[0]), cb = Math.cos(mouse.tilt[1]), sb = Math.sin(mouse.tilt[1]);
     cam.rot.set([cb, sa * sb, -ca * sb, 0, ca, sa, sb, -sa * cb, ca * cb]);
 
     mouse.power += ((mouse.on ? 1 : 0) - mouse.power) * (1 - Math.exp(-6 * dt));
     const { o, d } = ray(), reach = calm.matches ? 0 : (scene.push || 0) * mouse.power, reach2 = reach * reach;
-    const full = scene.stiff || 230, go = smooth(0.2, 1.5, age), k0 = 15 + (full - 15) * go, damp = 1.5 * Math.sqrt(k0);
+    const full = scene.stiff || 230, go = smooth(0.2, 1.5, age), k0 = 15 + (full - 15) * go, damp = (cam.skin === 'liquid' || cam.skin === 'mercury' ? 0.8 : 1.5) * Math.sqrt(k0); // 액체는 출렁입니다
     const soft = 1 - Math.exp(-9 * dt), tint = 1 - Math.exp(-5 * dt), swirl = heat * 34;
 
     for (let i = 0, k = 0; i < N; i++, k += 3) {
@@ -235,7 +269,7 @@
   }
 
   // 입력
-  const isControl = (t) => t.closest && t.closest('a,button,input,label,dialog');
+  const isControl = (t) => t.closest && t.closest('a,button,input,label,dialog,details');
   addEventListener('pointermove', (e) => {
     mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true;
     if (mouse.down) {

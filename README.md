@@ -2,10 +2,10 @@
 
 [www.gnuinu.com](https://www.gnuinu.com/) 첫 화면입니다. 웹 앱 여섯 개를 그 자리에서 만져 볼 수 있습니다. 빌드도 외부 라이브러리도 없는 정적 페이지입니다. Claude Opus 5.6이 만들었습니다.
 
-- `js/render.js`: WebGL2 구 렌더러와 그림자
+- `js/render.js`: WebGL2 렌더러와 그림자. 같은 알갱이를 구슬, 액체, 수은, 블록, 밤, 네온 여섯 테마로 그립니다
 - `js/shapes.js`: 글자, 회전체 등 알갱이가 모일 자리 만들기
 - `js/scenes.js`: 앱마다 하나씩인 체험 장면
-- `js/app.js`: 움직임, 스크롤 전환, 입력
+- `js/app.js`: 움직임, 스크롤 전환, 입력, 테마 고르기(`localStorage`의 `gnuinu:skin`, 주소의 `?skin=liquid`)
 - `js/words.js`: 첫 화면의 영어, 일본어, 중국어. `index.html`의 한국어를 열쇠로 쓰므로 문구를 고치면 같이 고칩니다
 - `js/lang.js`, `lang.css`: 언어 고르기. 첫 화면, 홈, 배경화면, 앱이 모두 함께 씁니다(`localStorage`의 `gnuinu:lang`). 브라우저 언어를 따르고 `?lang=ja`나 화면의 지구본으로 바꿉니다
 - `js/theme.js`, `theme.css`: 홈의 화면 색 일곱 가지(`localStorage`의 `gnuinu:theme`)

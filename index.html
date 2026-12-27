@@ -24,14 +24,14 @@
 // 홈 화면(home/)에서 "이 화면부터 보기"를 켠 사람은 바로 그쪽으로 보냅니다. 사이트 안에서 온 링크와 #주소는 그대로 둡니다.
 try { if (localStorage.getItem('gnuinu:start') === 'home' && !location.hash && !document.referrer.startsWith(location.origin + '/')) location.replace('home/'); } catch {}
 </script>
-<script src="js/words.js?v=1227c"></script>
+<script src="js/words.js?v=1227d"></script>
 <script src="js/lang.js?v=1227c"></script>
 <link rel="stylesheet" href="lang.css?v=1227c">
-<link rel="stylesheet" href="style.css?v=1227c">
-<script src="js/render.js" defer></script>
+<link rel="stylesheet" href="style.css?v=1227d">
+<script src="js/render.js?v=1227d" defer></script>
 <script src="js/shapes.js" defer></script>
-<script src="js/scenes.js?v=1227c" defer></script>
-<script src="js/app.js?v=1224g" defer></script>
+<script src="js/scenes.js?v=1227d" defer></script>
+<script src="js/app.js?v=1227d" defer></script>
 <script src="js/today.js?v=1226a" defer></script>
 </head>
 <body>
@@ -40,7 +40,7 @@ try { if (localStorage.getItem('gnuinu:start') === 'home' && !location.hash && !
 
 <header>
   <a class="brand" href="#home">gnuinu</a>
-  <div class="menu"><label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><select id="lang" data-lang aria-label="언어" autocomplete="off"></select></label><a class="plain" href="home/">홈으로</a><button type="button" data-all>전체 앱</button></div>
+  <div class="menu"><details class="skin" id="skin"><summary aria-label="화면 테마" title="화면 테마"><i></i></summary><fieldset><legend>화면 테마</legend><label><input type="radio" name="skin" value="bead" autocomplete="off"><i data-skin="bead"></i>구슬</label><label><input type="radio" name="skin" value="liquid" autocomplete="off"><i data-skin="liquid"></i>액체</label><label><input type="radio" name="skin" value="mercury" autocomplete="off"><i data-skin="mercury"></i>수은</label><label><input type="radio" name="skin" value="block" autocomplete="off"><i data-skin="block"></i>블록</label><label><input type="radio" name="skin" value="night" autocomplete="off"><i data-skin="night"></i>밤</label><label><input type="radio" name="skin" value="neon" autocomplete="off"><i data-skin="neon"></i>네온</label></fieldset></details><label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><select id="lang" data-lang aria-label="언어" autocomplete="off"></select></label><a class="plain" href="home/">홈으로</a><button type="button" data-all>전체 앱</button></div>
 </header>
 
 <nav class="dots" aria-label="장면 이동">

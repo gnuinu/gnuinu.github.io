@@ -20,7 +20,7 @@ SCENES.home = {
 };
 
 SCENES.hanjan = {
-  bg: '#14204a', ink: '#ffffff', box: [8.4, 8.4], push: 0.5, par: 0.35,
+  bg: '#14204a', ink: '#ffffff', dye: 3, box: [8.4, 8.4], push: 0.5, par: 0.35,
   players: 6, angle: 0.6, spin: null, chosen: -1,
   build(limit) {
     const P = this.players;
@@ -286,7 +286,7 @@ SCENES.lotto = {
 };
 
 SCENES.viz = {
-  bg: '#0f3342', ink: '#eefaf8', box: [9.3, 7], tilt: 0.56, push: 0.75, par: 0.4, turn: true, fix: 0,
+  bg: '#0f3342', ink: '#eefaf8', wet: 4.2, box: [9.3, 7], tilt: 0.56, push: 0.75, par: 0.4, turn: true, fix: 0,
   build(limit) {
     this.rows = limit > 10000 ? 49 : 33;
     this.cols = Math.min(290, Math.floor(limit / this.rows));
@@ -332,7 +332,7 @@ SCENES.viz = {
 };
 
 SCENES.mac = {
-  bg: '#ffc83d', ink: '#2e1600', box: [8.2, 7.4], tilt: 0.3, push: 0.5, par: 0.45, turn: true, count: 1,
+  bg: '#ffc83d', ink: '#2e1600', dye: 4, box: [8.2, 7.4], tilt: 0.3, push: 0.5, par: 0.45, turn: true, count: 1,
   burger(d) {
     const b = new Spots();
     const bun = ['#e08f3c', '#d9822f', '#e89c4a'].map(linear), crumb = ['#f4cf94', '#efc583'].map(linear), meat = ['#6b3a22', '#5a2e1a', '#7a4528'].map(linear);
@@ -432,7 +432,7 @@ SCENES.made = {
 
 // 빈 깡통. 동전을 던지면 땡그랑 떨어져 쌓입니다.
 SCENES.beg = {
-  bg: '#ff7452', ink: '#2b0d07', box: [5.6, 6], tilt: 0.5, push: 0.45, par: 0.35,
+  bg: '#ff7452', ink: '#2b0d07', dye: 9, box: [5.6, 6], tilt: 0.5, push: 0.45, par: 0.35,
   COINS: 12, FLOOR: 0.15, coins: [], total: 0,
   build(limit) {
     this.coins = [];
