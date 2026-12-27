@@ -73,10 +73,13 @@ const CUTS = {
   pixel: { layers: [[0.4, 0], [0.4, 1], [0.4, 2], [0.4, -1]], dots: true },
   slant: { layers: [[0.38, 0], [0.31, 1], [0.18, 1.75], [0.31, -1]], lean: 0.32 },
 };
+// 액체와 수은은 획이 부풀고 이웃끼리 녹아 붙으므로, 획은 가늘게 하고 글자 사이와 g 의 꼬리는 벌려 둡니다.
+const wetCut = (cut) => ({ ...cut, wet: true, layers: cut.dots || cut.dot ? cut.layers : [[0.3, 0], [0.265, 1.1], [0.2, 2.1], [0.1, 2.9], [0.24, -1]] });
+const wetTail = (c) => { c.ellipse(0.42, 0.5, 0.42, 0.5, 0, 0, TAU); c.moveTo(0.84, 0.02); c.lineTo(0.84, 1.22); c.arc(0.42, 1.22, 0.42, 0, Math.PI * 0.8); };
 
 // 글줄을 통통한 입체 글자로. color(x, y) 로 색을 정합니다.
 function lettering(limit, lines, color, leading = 2.05, cut = CUTS.round) {
-  const lean = cut.lean || 0, gap = cut.dots ? CELL * 1.4 : 0.52, step = (ch) => (cut.dots ? DOTS[ch][1].length * CELL : GLYPHS[ch][0]) + gap;
+  const lean = cut.lean || 0, gap = cut.dots ? CELL * 1.4 : cut.wet && !cut.dot ? 0.6 : 0.52, step = (ch) => (cut.dots ? DOTS[ch][1].length * CELL : GLYPHS[ch][0]) + gap;
   const long = (word) => [...word].reduce((n, ch) => n + step(ch), -gap), w = Math.max(...lines.map(long)) + 0.6 + lean * 2;
   const h = lines.length * leading + 0.6;
   const spots = fit(limit, 0.049, (d) => {
@@ -92,7 +95,7 @@ function lettering(limit, lines, color, leading = 2.05, cut = CUTS.round) {
             c.save(); c.transform(1, 0, -lean, 1, x + lean * 0.5, y);
             if (cut.dots) DOTS[ch].slice(1).forEach((line, r) => [...line].forEach((v, n) => { if (v === '#') c.fillRect(n * CELL, (DOTS[ch][0] + r) * CELL - 0.1, CELL + 0.01, CELL + 0.01); }));
             else {
-              c.beginPath(); GLYPHS[ch][1](c); c.stroke();
+              c.beginPath(); (cut.wet && ch === 'g' ? wetTail : GLYPHS[ch][1])(c); c.stroke();
               if (cut.dot && (ch === 'i' || ch === '.')) { c.lineWidth = thick * cut.dot; c.beginPath(); const y = ch === 'i' ? -0.46 : 1; c.moveTo(0, y); c.lineTo(0.001, y); c.stroke(); }
             }
             c.restore();

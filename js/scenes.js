@@ -25,12 +25,14 @@ const say = (id, ...what) => { said.set(id, what); document.getElementById(id).t
 addEventListener('langchange', () => said.forEach((what, id) => say(id, ...what)));
 const random = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 
+const logoCut = () => (LOOK.wet ? wetCut(CUTS[LOOK.cut]) : CUTS[LOOK.cut]);
+
 const SCENES = {};
 
 SCENES.home = {
-  bg: '#eef1f7', ink: '#141722', push: 1.25, stiff: 62, wide: true, par: 0.5, logo: true,
+  bg: '#eef1f7', ink: '#141722', push: 1.25, stiff: 62, wide: true, par: 0.5, logo: true, rub: 0.068,
   build(limit, portrait) {
-    const { spots, w, h } = lettering(limit, portrait ? ['gnu', 'inu'] : ['gnuinu'], byDiagonal(portrait ? 4 : 8), 2.05, CUTS[LOOK.cut]);
+    const { spots, w, h } = lettering(limit, portrait ? ['gnu', 'inu'] : ['gnuinu'], byDiagonal(portrait ? 4 : 8), LOOK.wet && portrait ? 2.7 : 2.05, logoCut());
     this.box = [w, portrait ? h : h - 0.2];
     return spots;
   },
@@ -482,9 +484,9 @@ SCENES.saju = {
 };
 
 SCENES.made = {
-  bg: '#eef1f7', ink: '#141722', push: 1.1, stiff: 62, par: 0.5, logo: true,
+  bg: '#eef1f7', ink: '#141722', push: 1.1, stiff: 62, par: 0.5, logo: true, rub: 0.068,
   build(limit) {
-    const { spots, w, h } = lettering(limit, ['opus', '5.6'], byDiagonal(5), 2.5, CUTS[LOOK.cut]);
+    const { spots, w, h } = lettering(limit, ['opus', '5.6'], byDiagonal(5), 2.5, logoCut());
     this.box = [w, h];
     return spots;
   },

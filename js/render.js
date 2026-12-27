@@ -411,7 +411,7 @@ function createRenderer(canvas, count, shadowSize) {
         shadows(depthProgram);
         const fine = view.fine; // 가는 줄로 된 장면
         splat(k.splat, 2, fine ? 1400 : shadowSize > 1024 ? 900 : 720, fine ? (view.rub ? 2.3 : 1.8) : 2.5, fine && k.front);
-        const rub = (fine ? view.rub || 0.027 : 0.085) * view.scale * pools[0].h / (2 * HALF);
+        const rub = (view.rub || (fine ? 0.027 : 0.085)) * view.scale * pools[0].h / (2 * HALF);
         gl.disable(gl.DEPTH_TEST);
         [[rub, 0], [0, rub]].forEach((step, i) => {
           read(pools[i]);
