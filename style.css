@@ -8,7 +8,10 @@ body{
 }
 h1,h2,p,ul{margin:0;padding:0}
 a{color:inherit}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
+/* 일본어와 중국어는 제 나라 글꼴로, 낱말 사이 띄어쓰기가 없으므로 글자 사이에서 줄을 바꿉니다. */
+:lang(ja) body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,system-ui,sans-serif;word-break:normal;line-break:strict}
+:lang(zh) body{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;word-break:normal;line-break:strict}
 :focus-visible{outline:3px solid currentColor;outline-offset:4px}
 
 #stage,#labels{position:fixed;inset:0;width:100%;height:100lvh;display:none}
@@ -29,6 +32,11 @@ header button,.button,.plain{
 }
 header button,.button{background:var(--ink);color:var(--bg)}
 header button{min-height:44px;padding:0 20px}
+.menu{white-space:nowrap}
+.lang{position:relative;display:flex;align-items:center;border-radius:22px;cursor:pointer}
+.lang svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.lang select{-webkit-appearance:none;appearance:none;height:44px;padding:0 8px;border:0;background:none;font-weight:700;cursor:pointer}
+.lang option{color:#141722;background:#fff}
 .plain{background:none;padding-inline:8px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
 .button:active,header button:active{transform:scale(.96)}
 
@@ -129,11 +137,17 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
   .note{font-size:1rem}
   .dots{display:none!important}
   header{padding-block:10px}
+  .menu{gap:6px}
+  .lang{width:44px;height:44px;justify-content:center}
+  .lang svg{width:24px;height:24px}
+  .lang select{position:absolute;inset:0;width:100%;opacity:0}
+  .lang:has(:focus-visible){outline:3px solid currentColor}
   #hanjan .try{grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
   #hanjan .try label,#hanjan .try input{grid-column:1/-1}
 }
 @media(max-aspect-ratio:95/100) and (max-height:600px){
   .text,#home .text{gap:8px}
+  html:not(:lang(ko)) section{padding-top:calc(60px + 9svh)}
   .try{gap:4px}
   h1,h2,#home h1{font-size:2.125rem}
   #made h2{font-size:1.75rem}
@@ -141,6 +155,13 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
   #beg .button,#made .button{padding:0 18px}
   #beg .go,#made .go{gap:4px 8px}
   #beg .note{font-size:.9375rem;line-height:1.5}
+}
+/* 아주 좁은 화면에서 긴 외국어가 위쪽 줄과 다음 단추에 닿지 않게 합니다. */
+@media(max-aspect-ratio:95/100) and (min-height:601px) and (max-height:700px){html:not(:lang(ko)) section{padding-top:calc(60px + 12svh)}}
+@media(max-width:374px){html:not(:lang(ko)) section:not(#beg) .go{padding-right:60px}}
+@media(max-width:350px){
+  html:not(:lang(ko)) .menu{gap:0}
+  html:not(:lang(ko)) header button{padding:0 12px}
 }
 /* 손가락으로 볼 때: 한 번 밀면 한 장면씩, 늘 장면의 첫머리에서 멈춥니다. */
 @media(pointer:coarse) and (max-aspect-ratio:95/100),(pointer:coarse) and (min-height:600px){

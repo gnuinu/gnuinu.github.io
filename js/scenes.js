@@ -2,8 +2,10 @@
 // build(limit) 가 자리 목록을 돌려주고, tick(dt, sim) 이 매 프레임 자리를 움직입니다.
 const HUES = ['#ff5a4e', '#ffb01f', '#ffd84d', '#2fbf8f', '#33b5e5', '#4a6bff', '#8a5bff', '#ff7eb6'].map(linear);
 const byDiagonal = (w) => (x, y) => HUES[Math.floor((((x / w + 0.5) * 6 + y * 0.35 + Math.random() * 0.9) % 8 + 8) % 8)];
-const say = (id, text) => { document.getElementById(id).textContent = text; };
-const won = (n) => n.toLocaleString('ko-KR') + '원';
+// 만지면 바뀌는 말(words.js 의 TALK). 마지막에 한 말을 기억해 두었다가 언어를 바꾸면 다시 적습니다.
+const said = new Map();
+const say = (id, ...what) => { said.set(id, what); document.getElementById(id).textContent = Lang.talk(...what); };
+addEventListener('langchange', () => said.forEach((what, id) => say(id, ...what)));
 const random = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 
 const SCENES = {};
@@ -51,7 +53,7 @@ SCENES.hanjan = {
         this.spin = null;
         this.chosen = s.who;
         sim.color(s.who, linear('#ffffff'));
-        say('hanjan-out', `${s.who + 1}번이 걸렸습니다.`);
+        say('hanjan-out', 'hit', s.who + 1);
       }
       sim.wake();
     }
@@ -69,7 +71,7 @@ SCENES.hanjan = {
     const range = document.getElementById('hanjan-n');
     range.addEventListener('input', () => {
       this.players = +range.value; this.chosen = -1; this.spin = null;
-      say('hanjan-count', `${this.players}명`); say('hanjan-out', '');
+      say('hanjan-count', 'players', this.players); say('hanjan-out', 'none');
       sim.rebuild(this);
     });
     document.getElementById('hanjan-go').addEventListener('click', () => {
@@ -80,7 +82,7 @@ SCENES.hanjan = {
       let to = goal;
       while (to > this.angle - TAU * 5) to -= TAU;
       this.spin = { who, from: this.angle, to, t: 0, time: sim.calm ? 0.01 : 3.4 };
-      say('hanjan-out', '');
+      say('hanjan-out', 'none');
       sim.wake();
     });
   },
@@ -128,7 +130,7 @@ SCENES.hex = {
   pop(i, sim) {
     if (i < 0 || !this.cells[i].on) return;
     const gang = this.group(i, true);
-    if (gang.length < 2) { sim.kick(i, 0, 0, 7); say('hex-out', '혼자 있는 방울은 터지지 않습니다.'); return; }
+    if (gang.length < 2) { sim.kick(i, 0, 0, 7); say('hex-out', 'alone'); return; }
     gang.forEach((k) => {
       this.cells[k].on = false;
       sim.hide(k);
@@ -151,7 +153,7 @@ SCENES.hex = {
       else sim.free(k, c.x, c.y, 0, (Math.random() - 0.5) * 2, 1 + Math.random() * 2, Math.random() * 2, 0.51, 1.6);
     });
     this.popped += gang.length + fell;
-    say('hex-out', `${gang.length}개를 터뜨렸${fell ? `고, 매달려 있던 ${fell}개가 떨어졌` : ''}습니다. 모두 ${this.popped}개.`);
+    say('hex-out', 'pop', gang.length, fell, this.popped);
     if (!this.cells.some((c, k) => c.on && this.group(k, true).length > 1)) this.refill = 1.3;
     sim.wake();
   },
@@ -262,7 +264,7 @@ SCENES.lotto = {
     });
     if (this.drawn.length === 6 && !this.told) {
       this.told = true;
-      say('lotto-out', [...this.order].sort((a, b) => a - b).join(', '));
+      say('lotto-out', 'list', [...this.order].sort((a, b) => a - b).join(', '));
     }
     if (this.time > start + 6 * gap + 3.5) this.time = -1;
     else sim.wake();
@@ -277,7 +279,7 @@ SCENES.lotto = {
         b.out = -1; b.x = 0; b.y = 1.5; b.z = 0; b.vx = b.vy = b.vz = 0; sim.size(i, this.r);
       });
       this.drawn = []; this.told = false; this.time = 0;
-      say('lotto-out', '');
+      say('lotto-out', 'none');
       sim.wake();
     });
   },
@@ -319,8 +321,8 @@ SCENES.viz = {
     const update = () => {
       this.fix = range.value / 100;
       const mae = this.shape((j, x, y, z, color) => { if (sim.scene === this) { sim.aim(j, x, y, z); sim.color(j, color); sim.size(j, this.dot(y)); } });
-      say('viz-out', `평균 오차 ${mae.toFixed(2)}`);
-      say('viz-count', `${range.value}%`);
+      say('viz-out', 'error', mae.toFixed(2));
+      say('viz-count', 'list', `${range.value}%`);
       sim.wake();
     };
     this.rows = 33; this.cols = 150;
@@ -368,11 +370,11 @@ SCENES.mac = {
     const range = document.getElementById('mac-n'), PRICE = 5700;
     const steps = [3000, 5700, 7000, 9000, 12000, 15000, 20000, 25000, 30000, 40000, 50000, 70000, 100000, 130000, 160000, 200000];
     range.max = steps.length - 1;
+    const read = () => range.setAttribute('aria-valuetext', Lang.talk('money', steps[range.value]));
+    addEventListener('langchange', read); read();
     range.addEventListener('input', () => {
       const money = steps[range.value], count = Math.floor(money / PRICE);
-      range.setAttribute('aria-valuetext', won(money));
-      say('mac-count', won(money));
-      say('mac-out', count ? `빅맥 ${count}개` : '빅맥 하나에 조금 모자랍니다');
+      read(); say('mac-count', 'money', money); say('mac-out', 'burgers', count);
       if (count !== this.count) { this.count = count; sim.rebuild(this); }
     });
   },
@@ -380,13 +382,9 @@ SCENES.mac = {
 
 SCENES.saju = {
   bg: '#2c1c5e', ink: '#fff6dc', box: [8.7, 8.7], push: 0.7, stiff: 110, par: 0.5, year: 1995,
-  STEMS: [...'甲乙丙丁戊己庚辛壬癸'], BRANCHES: [...'子丑寅卯辰巳午未申酉戌亥'],
-  STEM_KO: [...'갑을병정무기경신임계'], BRANCH_KO: [...'자축인묘진사오미신유술해'],
-  ANIMALS: ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'],
   index() { return (((this.year - 4) % 60) + 60) % 60; },
-  name(i) { return this.STEM_KO[i % 10] + this.BRANCH_KO[i % 12]; },
   build(limit) {
-    const now = this.index(), text = this.STEMS[now % 10] + this.BRANCHES[now % 12];
+    const now = this.index(), text = ganji(now);
     const gold = ['#ffd45e', '#ffc53d', '#ffe08a'].map(linear), dim = linear('#8f78d8');
     const s = new Spots();
     for (let i = 0; i < 60; i++) {
@@ -411,13 +409,12 @@ SCENES.saju = {
     const range = document.getElementById('saju-n');
     const t = new Date(), y0 = t.getFullYear(), a = Math.floor((14 - t.getMonth() - 1) / 12), y = y0 + 4800 - a, m = t.getMonth() + 1 + 12 * a - 3;
     const jdn = t.getDate() + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
-    const today = this.name((jdn + 49) % 60);
+    const day = (jdn + 49) % 60;
     range.max = y0;
     const update = () => {
       this.year = +range.value;
-      const i = this.index();
-      say('saju-count', `${this.year}년`);
-      say('saju-out', `${this.name(i)}년생 ${this.ANIMALS[i % 12]}띠. 오늘은 ${today}일입니다.`);
+      say('saju-count', 'year', this.year);
+      say('saju-out', 'born', this.index(), day);
     };
     range.addEventListener('input', () => { update(); sim.rebuild(this); });
     update();
@@ -437,14 +434,6 @@ SCENES.made = {
 SCENES.beg = {
   bg: '#ff7452', ink: '#2b0d07', box: [5.6, 6], tilt: 0.5, push: 0.45, par: 0.35,
   COINS: 12, FLOOR: 0.15, coins: [], total: 0,
-  LINES: [
-    '땡그랑. 감사합니다. 마음만 받았습니다.',
-    '땡그랑. 이 동전으로는 토큰을 못 삽니다.',
-    '땡그랑. 진짜 버튼은 따로 있습니다.',
-    '땡그랑. 이쯤 되면 제가 더 죄송합니다.',
-    '땡그랑. 벌써 앱 하나 만든 기분입니다.',
-    '땡그랑. 기분만 그렇습니다.',
-  ],
   build(limit) {
     this.coins = [];
     const s = new Spots(), gold = linear('#ffc93c'), edge = linear('#e39a12');
@@ -460,7 +449,7 @@ SCENES.beg = {
     pad.width = W; pad.height = H;
     pen.font = '800 150px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
     pen.textAlign = 'center'; pen.textBaseline = 'middle';
-    pen.fillText('한푼만', W / 2, H / 2 + 6, W - 20);
+    pen.fillText(Lang.talk('can'), W / 2, H / 2 + 6, W - 20);
     const ink = pen.getImageData(0, 0, W, H).data;
     const paper = linear('#fff3dc'), letter = linear('#c22d16');
     const tin = [linear('#c9d0d8'), linear('#dfe4ea'), linear('#b3bcc7')], dark = [linear('#7f8894'), linear('#8d96a2')];
@@ -480,7 +469,7 @@ SCENES.beg = {
     return s;
   },
   drop(sim) {
-    if (this.coins.length === this.COINS) { sim.rebuild(this); say('beg-out', '깡통을 비웠습니다. 다시 시작입니다.'); return; }
+    if (this.coins.length === this.COINS) { sim.rebuild(this); say('beg-out', 'empty'); return; }
     const n = this.coins.length, a = n * 2.4, q = n % 3 ? 0.95 : 0.25;
     const y = this.FLOOR + 0.14 + n * 0.115;
     this.coins.push({
@@ -505,7 +494,7 @@ SCENES.beg = {
       if (past >= 0 && !c.told) {
         c.told = true;
         this.total++;
-        say('beg-out', n + 1 === this.COINS ? '깡통이 찼습니다. 제 크레딧은 그대로입니다.' : this.LINES[(this.total - 1) % this.LINES.length]);
+        say('beg-out', n + 1 === this.COINS ? 'full' : `coin${(this.total - 1) % 6}`);
         if (!sim.calm) for (let j = this.COINS * this.disc.length; j < sim.count; j++) sim.kick(j, 0, -1.6, 0);
       }
       if (past > 1 || (sim.calm && c.told)) c.done = true;
@@ -513,5 +502,9 @@ SCENES.beg = {
     });
   },
   click(ray, sim) { this.drop(sim); },
-  start(sim) { document.getElementById('beg-go').addEventListener('click', () => this.drop(sim)); },
+  start(sim) {
+    document.getElementById('beg-go').addEventListener('click', () => this.drop(sim));
+    // 깡통에 적힌 글씨도 바꿉니다. 다시 지으면 던진 동전은 비워집니다.
+    addEventListener('langchange', () => { const had = this.coins.length; sim.rebuild(this); if (had && !this.coins.length) say('beg-out', 'empty'); });
+  },
 };
