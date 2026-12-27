@@ -79,7 +79,7 @@ const wetTail = (c) => { c.ellipse(0.42, 0.5, 0.42, 0.5, 0, 0, TAU); c.moveTo(0.
 
 // 글줄을 통통한 입체 글자로. color(x, y) 로 색을 정합니다.
 function lettering(limit, lines, color, leading = 2.05, cut = CUTS.round) {
-  const lean = cut.lean || 0, gap = cut.dots ? CELL * 1.4 : cut.wet && !cut.dot ? 0.6 : 0.52, step = (ch) => (cut.dots ? DOTS[ch][1].length * CELL : GLYPHS[ch][0]) + gap;
+  const lean = cut.lean || 0, gap = cut.dots ? CELL * 1.4 : cut.wet && !cut.dot ? 0.5 : 0.52, step = (ch) => (cut.dots ? DOTS[ch][1].length * CELL : GLYPHS[ch][0]) + gap;
   const long = (word) => [...word].reduce((n, ch) => n + step(ch), -gap), w = Math.max(...lines.map(long)) + 0.6 + lean * 2;
   const h = lines.length * leading + 0.6;
   const spots = fit(limit, 0.049, (d) => {
