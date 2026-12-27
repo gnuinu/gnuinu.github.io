@@ -148,7 +148,7 @@
     root.style.setProperty('--ink', ink);
     LOOK.bg = bg;
     root.dataset.skin = cam.skin = LOOK.skin;
-cam.fine = scene.fine; cam.dye = scene.dye; // 액체일 때 가는 줄로 짜는 장면인지, 색을 얼마나 또렷하게 남길지
+cam.fine = scene.fine; cam.dye = scene.dye; cam.deep = scene.deep; cam.enamel = scene.enamel; // 액체일 때 가는 줄로 짜는 장면인지, 색을 얼마나 또렷하게 남길지
     document.querySelector('meta[name="theme-color"]').content = bg;
   }
 
@@ -214,6 +214,7 @@ cam.fine = scene.fine; cam.dye = scene.dye; // 액체일 때 가는 줄로 짜�
     if (scene.tick) scene.tick(dt, sim);
 
     const ease = 1 - Math.exp(-5.5 * dt);
+    cam.rub = scene.rub; // 햄버거 수처럼 장면 안에서 바뀝니다
     cam.x += (goal.x - cam.x) * ease; cam.y += (goal.y - cam.y) * ease; cam.scale += (goal.scale - cam.scale) * ease;
     for (let k = 0; k < 3; k++) cam.bg[k] += (goal.bg[k] - cam.bg[k]) * (1 - Math.exp(-7 * dt));
 

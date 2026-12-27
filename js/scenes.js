@@ -363,13 +363,41 @@ SCENES.viz = {
 };
 
 SCENES.mac = {
-  bg: '#ffc83d', ink: '#2e1600', dye: 4, box: [8.2, 7.4], tilt: 0.3, push: 0.5, par: 0.45, turn: true, count: 1,
+  bg: '#ffc83d', ink: '#2e1600', fine: true, rub: 0.085, deep: 1, dye: 4, box: [8.2, 7.4], tilt: 0.3, push: 0.5, par: 0.45, turn: true, count: 1,
   burger(d) {
     const b = new Spots();
     const bun = ['#e08f3c', '#d9822f', '#e89c4a'].map(linear), crumb = ['#f4cf94', '#efc583'].map(linear), meat = ['#6b3a22', '#5a2e1a', '#7a4528'].map(linear);
     const leaf = ['#6cc644', '#4fae35', '#8bd65c'].map(linear), cheese = linear('#ffb316'), seed = linear('#fff3d6');
     const wavy = (x, y, z, a) => { const w = 1 + 0.045 * Math.sin(a * 11); return [x * w, y + 0.1 * Math.sin(a * 17), z * w]; };
     const dome = Array.from({ length: 13 }, (_, i) => { const t = (i / 12) * Math.PI * 0.5; return [3 * Math.sin(t), 1.15 + 1.75 * Math.cos(t)]; });
+    if (LOOK.wet) {
+      // 액체와 수은은 이웃한 알갱이끼리 녹아 붙으므로, 층마다 둥근 고리로 떼어 골을 남깁니다.
+      const ring = (top, low, out, color, place) => {
+        const mid = (top + low) / 2, h = (top - low) / 2;
+        revolve(b, Array.from({ length: 9 }, (_, i) => { const t = (i / 8 - 0.5) * Math.PI; return [out - 0.42 * (1 - Math.cos(t)), mid - h * Math.sin(t)]; }), d, color, place);
+      };
+      const wave = (x, y, z, a) => { const w = 1 + 0.04 * Math.sin(a * 11); return [x * w, y + 0.07 * Math.sin(a * 11 + 1), z * w]; };
+      revolve(b, [...dome.map(([r, y]) => [r, y + 0.12]), [2.86, 1.12], [2.6, 1.06]], d, () => bun[0]);
+      if (this.count > 8) { // 아주 작을 때는 몇 층만 두껍게 남겨야 햄버거로 보입니다
+        ring(0.92, 0.3, 3.3, () => leaf[0]);
+        ring(0.1, -0.75, 3, () => meat[0]);
+        ring(-0.92, -1.3, 3.15, () => cheese);
+        revolve(b, [[2.7, -1.5], [2.98, -1.85], [2.8, -2.35], [2.2, -2.5]], d, () => bun[0]);
+        return b;
+      }
+      for (let k = 0; k < (this.count > 2 ? 0 : 46); k++) {
+        const t = Math.acos(1 - (k + 0.5) / 58), a = k * 2.39996;
+        b.add(3 * Math.sin(t) * Math.cos(a), 1.27 + 1.76 * Math.cos(t), 3 * Math.sin(t) * Math.sin(a), 0.11, seed);
+      }
+      ring(0.98, 0.7, 3.2, () => leaf[0], wave);
+      ring(0.56, 0.08, 3.02, () => meat[0]);
+      ring(-0.06, -0.42, 2.94, () => crumb[0]);
+      ring(-0.56, -0.82, 3.2, () => leaf[0], wave);
+      ring(-0.94, -1.12, 3.08, () => cheese, (x, y, z, a) => [x, y - 0.3 * Math.max(0, Math.cos(a * 4)) ** 4, z]);
+      ring(-1.24, -1.7, 3.0, () => meat[0]);
+      revolve(b, [[2.6, -1.82], [2.88, -1.88], [2.98, -2.08], [2.86, -2.4], [2.5, -2.58], [2.1, -2.62]], d, () => bun[0]);
+      return b;
+    }
     revolve(b, [...dome, [2.85, 0.98]], d, () => pick(bun));
     const seeds = Math.round(Math.min(90, 1.6 / d / d));
     for (let k = 0; k < seeds; k++) {
@@ -387,12 +415,13 @@ SCENES.mac = {
   },
   build(limit) {
     const n = Math.max(1, this.count);
-    const cols = Math.max(1, Math.ceil(Math.sqrt(n * 1.05) - 0.06)), rows = Math.ceil(n / cols), cell = 8 / Math.max(cols, rows * 1.02), k = cell / (n === 1 ? 7 : 7.4);
+    const cols = Math.max(1, Math.ceil(Math.sqrt(n * 1.05) - 0.06)), rows = Math.ceil(n / cols), tall = LOOK.wet && n > 1 ? 0.98 : 0.86, cell = 8 / Math.max(cols, rows * (LOOK.wet && n > 1 ? 1.1 : 1.02)), k = cell / (n === 1 ? 7 : LOOK.wet ? 8.6 : 7.4);
+    this.rub = 0.076 * k * Math.min(1.5, n ** 0.25); // 작아질수록 덜 문질러야 옆 햄버거와 붙지 않습니다
     const one = fit(Math.floor(limit / n), 0.06, (d) => this.burger(d));
     const s = new Spots();
     for (let i = 0; i < n; i++) {
       const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols;
-      const ox = ((i % cols) - (inRow - 1) / 2) * cell, oy = ((rows - 1) / 2 - r) * cell * 0.86 - 0.2;
+      const ox = ((i % cols) - (inRow - 1) / 2) * cell, oy = ((rows - 1) / 2 - r) * cell * tall - 0.2;
       one.list.forEach((p) => s.add(ox + p[0] * k, oy + p[1] * k, p[2] * k, p[3] * k, this.count ? p[4] : mix(p[4], linear(LOOK.bg), 0.55)));
     }
     return s;
@@ -463,7 +492,7 @@ SCENES.made = {
 
 // 빈 깡통. 동전을 던지면 땡그랑 떨어져 쌓입니다.
 SCENES.beg = {
-  bg: '#ff7452', ink: '#2b0d07', dye: 9, box: [5.6, 6], tilt: 0.5, push: 0.45, par: 0.35,
+  bg: '#ff7452', ink: '#2b0d07', fine: true, rub: 0.05, enamel: 1, dye: 9, box: [5.6, 6], tilt: 0.5, push: 0.45, par: 0.35,
   COINS: 12, FLOOR: 0.15, coins: [], total: 0,
   build(limit) {
     this.coins = [];
@@ -476,23 +505,31 @@ SCENES.beg = {
     }
     for (let c = 0; c < this.COINS; c++) this.disc.forEach((p, k) => s.add(0, 5, 0, 0, k > 36 ? edge : gold));
     // 상표에 쓸 글씨를 그려 두고, 알갱이마다 그 자리의 색을 읽습니다.
-    const W = 480, H = 200;
+    const W = 720, H = 240;
     pad.width = W; pad.height = H;
-    pen.font = '800 150px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+    pen.save(); pen.translate(W / 2, H / 2); pen.scale(1, 1.22);
+    pen.font = '800 172px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
     pen.textAlign = 'center'; pen.textBaseline = 'middle';
-    pen.fillText(Lang.talk('can'), W / 2, H / 2 + 6, W - 20);
+    pen.fillText(Lang.talk('can'), 0, 6, 500); pen.restore();
     const ink = pen.getImageData(0, 0, W, H).data;
-    const paper = linear('#fff3dc'), letter = linear('#c22d16');
-    const tin = [linear('#c9d0d8'), linear('#dfe4ea'), linear('#b3bcc7')], dark = [linear('#7f8894'), linear('#8d96a2')];
+    const glow = LOOK.skin === 'neon', paper = linear(glow ? '#4a3d33' : '#fff3dc'), letter = linear(glow ? '#ff4a2a' : '#c22d16'); // 네온은 글씨만 켭니다
+    const tin = [linear('#c9d0d8'), linear('#dfe4ea'), linear('#b3bcc7')], dark = glow ? [linear('#2b323b')] : [linear('#7f8894'), linear('#8d96a2')]; // 안쪽 빛이 글씨 사이로 새지 않게 네온에서는 어둡게
     const wall = (y, a) => {
-      if (y > 1.02 || y < -1.32) return pick(tin);
+      if (y > 1.11 || y < -1.41) return LOOK.wet ? tin[1] : pick(tin);
       let t = a - Math.PI / 2; if (t > Math.PI) t -= TAU;
       const u = Math.round(W / 2 - t * 2 * 118), v = Math.round(H / 2 - (y + 0.15) * 100);
       return u >= 0 && u < W && v >= 0 && v < H && ink[(v * W + u) * 4 + 3] > 110 ? letter : paper;
     };
     const can = fit(limit - s.count, 0.06, (d) => {
       const c = new Spots();
-      revolve(c, [[0, -2], [1.95, -2], [2.08, -1.9], [2, -1.75], [2.07, -1.6], [2, -1.42], [2, 1.12], [2.07, 1.3], [2, 1.46], [2.12, 1.62], [2.02, 1.72], [1.9, 1.6]], d, wall);
+      // 뒤쪽 바깥 면은 보이지 않으니 비워 두고, 그만큼 상표를 촘촘히 짜서 글씨를 또렷하게 합니다.
+      const face = (x, y, z) => (z < -0.7 ? null : [x, y, z]);
+      revolve(c, [[1.7, -2], [1.95, -2], [2.08, -1.9], [2, -1.75], [2.07, -1.6], [2, -1.42]], d, wall, face);
+      const from = c.count;
+      revolve(c, [[2, -1.4], [2, 1.1]], d * 0.66, wall, face);
+      if (glow) for (let k = from; k < c.count; k++) c.list[k][3] *= 1.8; // 네온의 빛점은 작아서, 틈으로 안쪽이 비치지 않게 키웁니다
+      revolve(c, [[2, 1.12], [2.07, 1.3], [2, 1.46]], d, wall, face);
+      revolve(c, [[2, 1.46], [2.12, 1.62], [2.02, 1.72], [1.9, 1.6]], d, wall);
       revolve(c, [[1.86, 1.55], [1.86, this.FLOOR], [0, this.FLOOR]], d, () => pick(dark));
       return c;
     });

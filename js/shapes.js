@@ -119,7 +119,7 @@ function revolve(spots, curve, d, color, place = (x, y, z) => [x, y, z]) {
       for (let k = 0; k < n; k++) {
         const a = ((k + (ring % 2) / 2) / n) * TAU;
         const p = place(Math.cos(a) * r, y, Math.sin(a) * r, a);
-        spots.add(p[0], p[1], p[2], d * 0.56, color(y, a));
+        if (p) spots.add(p[0], p[1], p[2], d * 0.56, color(y, a));
       }
     }
     carry = t - len;

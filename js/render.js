@@ -165,14 +165,14 @@ function createRenderer(canvas, count, shadowSize) {
         // 겹친 정도를 2 에서 자르면 문질러도 테두리가 제자리에 남습니다
     }`),
     skin: link(FULL, COMMON + SHADOW + `
-    in vec2 vQ; uniform sampler2D uA,uB; uniform vec3 uBg; uniform vec2 uStep; uniform float uMetal,uFine; out vec4 o;
+    in vec2 vQ; uniform sampler2D uA,uB; uniform vec3 uBg; uniform vec2 uStep; uniform float uMetal,uFine,uDeep,uEnamel; out vec4 o;
     float high(vec2 p,float z){ vec4 a=texture(uA,p),b=texture(uB,p); return a.a>1e-4?mix(z-.12,b.r/a.a,smoothstep(.1,.6,b.g)):z-.12; }
     vec3 room(vec3 r){
       vec3 air=mix(uBg,vec3(.72,.76,.84),uMetal*.6);
       vec3 c=mix(air*.3+.02,mix(air,vec3(1.),.55),smoothstep(-.7,.8,r.y));
       c*=mix(1.,.32,uMetal*smoothstep(.3,.0,abs(r.y+.12)));
-      c+=smoothstep(.80,.88,dot(r,normalize(vec3(-.45,.72,.55))))*1.5;
-      c+=smoothstep(.13,.05,abs(r.x-.66))*smoothstep(-.5,.3,r.y)*.8;
+      c+=smoothstep(.80-.25*uDeep,.88+.1*uDeep,dot(r,normalize(vec3(-.45,.72,.55))))*1.5;
+      c+=smoothstep(.13+.1*uDeep,.05-.05*uDeep,abs(r.x-.66))*smoothstep(-.5,.3,r.y)*.8;
       return c;
     }
     void main(){
@@ -195,8 +195,13 @@ function createRenderer(canvas, count, shadowSize) {
         vec3 body=c*(.42+.68*dif*sh+.18*n.y)+c*c*.12;
         body=mix(mix(wall,c*1.15,.62),body,.55+.45*thick);          // 얇은 곳은 뒤가 비칩니다
         vec3 paint=body+room(r)*fr*.9+mix(smoothstep(.93,.97,dot(r,L))*.85,smoothstep(.6,1.,dot(r,L))*.4,uFine)*sh;
-        vec3 tint=mix(vec3(1.),c/max(max(c.r,max(c.g,c.b)),.05),.8);
-        vec3 metal=room(r)*tint*mix(.66,1.,sh)*(1.12+.3*fr)+smoothstep(.95,.985,dot(r,L))*.6;
+        vec3 tint=mix(vec3(1.),pow(c/max(max(c.r,max(c.g,c.b)),.05),vec3(1.+.35*uDeep)),.8+.17*uDeep);
+        tint*=mix(1.,smoothstep(-.05,.5,max(c.r,max(c.g,c.b))),uDeep);      // 어두운 색은 어두운 쇠로
+        vec3 metal=room(r)*tint*mix(.66,1.,sh)*(1.12+.3*fr)+smoothstep(.95-.1*uDeep,.985,dot(r,L))*.6;
+        // 상표처럼 칠한 곳(붉은 기가 도는 색)은 되비치지 않게 해서 글씨가 읽힙니다
+        float coat=uEnamel*smoothstep(.02,.16,(c.r-c.b)/max(c.r,.05));
+        vec3 flat_=c*(.62+.5*dif*sh)+room(r)*fr*.35;
+        paint=mix(paint,flat_,coat); metal=mix(metal,flat_,coat);
         col=mix(wall,mix(paint,metal,uMetal),cover);
       }
       o=vec4(encode(col)+(ign(gl_FragCoord.xy)-.5)/255.,1.);
@@ -352,6 +357,7 @@ function createRenderer(canvas, count, shadowSize) {
         if (u.uDye) gl.uniform1f(u.uDye, view.dye || 1);
         if (u.uBack) gl.uniform1f(u.uBack, 0.1 * view.scale);
         if (u.uFine) gl.uniform1f(u.uFine, view.fine ? 1 : 0); // 가는 줄에서는 그림자 잡티가 눈에 띄어 줄끼리의 그림자를 뺍니다
+        if (u.uDeep) { gl.uniform1f(u.uDeep, view.deep || 0); gl.uniform1f(u.uEnamel, view.enamel || 0); }
         if (u.uMetal) gl.uniform1f(u.uMetal, skin === 'mercury' ? 1 : 0);
       };
       const all = () => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
@@ -404,8 +410,8 @@ function createRenderer(canvas, count, shadowSize) {
         const k = kit('liquid', makeLiquid);
         shadows(depthProgram);
         const fine = view.fine; // 가는 줄로 된 장면
-        splat(k.splat, 2, fine ? 1400 : shadowSize > 1024 ? 900 : 720, fine ? 1.8 : 2.5, fine && k.front);
-        const rub = (fine ? 0.027 : 0.085) * view.scale * pools[0].h / (2 * HALF);
+        splat(k.splat, 2, fine ? 1400 : shadowSize > 1024 ? 900 : 720, fine ? (view.rub ? 2.3 : 1.8) : 2.5, fine && k.front);
+        const rub = (fine ? view.rub || 0.027 : 0.085) * view.scale * pools[0].h / (2 * HALF);
         gl.disable(gl.DEPTH_TEST);
         [[rub, 0], [0, rub]].forEach((step, i) => {
           read(pools[i]);
