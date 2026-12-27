@@ -58,37 +58,33 @@
   }
 
   /* 글자 */
+  const small = (s) => (Lang.id === 'en' && s ? s[0].toLowerCase() + s.slice(1) : s), big = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s), join = (...list) => list.filter(Boolean).join(Lang.pick(', ', ', ', '、', '，'));
+  // 해 뜨고 지는 시각과, 그 시각의 기준이 된 곳
+  function sunLine() {
+    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = dawning ? 0 : Date.now(), zone = Sky.zoneName(Lang.locale());
+    const a = hm(up.ms), b = hm(down.ms), sun = !up.exact || !down.exact ? '' : n < up.ms ? Lang.pick(`해돋이 ${a}`, `sunrise ${a}`, `日の出 ${a}`, `日出 ${a}`) : n < down.ms ? Lang.pick(`해넘이 ${b}`, `sunset ${b}`, `日の入り ${b}`, `日落 ${b}`) : Lang.pick(`오늘 해는 ${b}에 졌습니다`, `the sun set at ${b}`, `今日の日の入りは${b}でした`, `今天的太阳已在 ${b} 落下`);
+    return big(join(exact ? Lang.pick('내 위치 기준', 'your location', '現在地基準', '按你的位置') : zone && Lang.pick(`${zone} 시간대 기준`, zone, `${zone}基準`, `按${zone}`), sun));
+  }
   function show() {
     const time = pick('time'), sky = airless ? 'clear' : pick('sky'), name = { dawn: '해돋이', day: '한낮', dusk: '노을', night: '밤', fast: '빠른 하루' }[time];
     $('clock').textContent = hm(Date.now());
     if (airless) return spaceText(name);
-    if (Lang.en) return english(time, sky, name);
-    const weather = sky !== 'now' ? `${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} ${noun}` : live ? `${live.name}, ${Math.round(live.temp)}도` : failed ? `날씨를 받지 못해 맑은 ${object} 보여 드립니다` : '날씨를 확인하는 중입니다';
-    $('state').textContent = dawning ? '새해 첫 해돋이' : name ? `${name}, ${weather}` : weather;
-    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = dawning ? 0 : Date.now();
-    const sun = !up.exact || !down.exact ? '' : n < up.ms ? `해돋이 ${hm(up.ms)}` : n < down.ms ? `해넘이 ${hm(down.ms)}` : `오늘 해는 ${hm(down.ms)}에 졌습니다`;
-    const zone = Sky.zoneName(); $('where').textContent = [exact ? '내 위치 기준' : zone ? `${zone} 시간대 기준` : '', sun].filter(Boolean).join(', ');
+    const deg = live && (Lang.us ? `${Math.round(live.temp * 1.8 + 32)}°F` : `${Math.round(live.temp)}${Lang.pick('도', '°C', '℃', '℃')}`);
+    const weather = sky !== 'now' ? Lang.pick(`${{ clear: '맑은', partly: '구름 낀', rain: '비 오는', snow: '눈 오는', fog: '안개 낀' }[sky]} ${noun}`, { clear: 'Clear skies', partly: 'Some clouds', rain: 'Rain', snow: 'Snow', fog: 'Fog' }[sky], { clear: '晴れ', partly: 'くもり', rain: '雨', snow: '雪', fog: '霧' }[sky], { clear: '晴', partly: '多云', rain: '雨', snow: '雪', fog: '雾' }[sky])
+      : live ? join(t(live.name), deg) : failed ? Lang.pick(`날씨를 받지 못해 맑은 ${object} 보여 드립니다`, 'No weather data, showing clear skies', '天気を取得できないため、晴れの景色を表示しています', '没能获取天气，先显示晴天') : t('날씨를 확인하는 중입니다');
+    $('state').textContent = dawning ? t('새해 첫 해돋이') : name ? join(t(name), small(weather)) : weather;
+    $('where').textContent = sunLine();
   }
 
   /* 우주: 천체 이름과, 지금 지구에서 그곳까지의 거리 */
   function spaceText(name) {
-    if (!world) return; const lit = world.time && name, own = t(world.name); $('state').textContent = lit ? `${own}, ${Lang.en ? t(name).toLowerCase() : name}` : own;
-    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = Date.now(), km = world.km(), zone = Sky.zoneName(Lang.locale());
-    if (world.here) { const sun = !up.exact || !down.exact ? '' : n < up.ms ? (Lang.en ? `sunrise ${hm(up.ms)}` : `해돋이 ${hm(up.ms)}`) : n < down.ms ? (Lang.en ? `sunset ${hm(down.ms)}` : `해넘이 ${hm(down.ms)}`) : Lang.en ? `the sun set at ${hm(down.ms)}` : `오늘 해는 ${hm(down.ms)}에 졌습니다`; const s = [exact ? (Lang.en ? 'Your location' : '내 위치 기준') : zone && (Lang.en ? zone : `${zone} 시간대 기준`), sun].filter(Boolean).join(', '); $('where').textContent = s && s[0].toUpperCase() + s.slice(1); return; }
+    if (!world) return; const lit = world.time && name, own = t(world.name), km = world.km(); $('state').textContent = lit ? join(own, small(t(name))) : own;
+    if (world.here) { $('where').textContent = sunLine(); return; }
     if (!km) { $('where').textContent = t(world.note); return; }
-    const sec = km / 299792.458, comma = (x) => Math.round(x).toLocaleString(Lang.locale()), m = Math.floor(sec / 60), s = Math.round(sec % 60);
-    if (Lang.en) { const v = Lang.us ? km / 1.609344 : km, unit = Lang.us ? 'miles' : 'km', far = v > 1e9 ? `${(v / 1e9).toFixed(2)} billion` : v > 1e6 ? `${(v / 1e6).toFixed(1)} million` : comma(Math.round(v / 100) * 100); $('where').textContent = `${far} ${unit} from Earth right now, ${m > 20 ? `${Math.round(sec / 60)} minutes` : m ? `${m} min ${s} s` : `${sec.toFixed(1)} seconds`} at the speed of light`; return; }
-    const man = Math.round(km / 1e4), far = km > 1e8 ? `${Math.floor(man / 1e4)}억 ${comma(Math.round(man % 1e4 / 10) * 10)}만 km` : `${Math.floor(km / 1e4)}만 ${comma(Math.round(km % 1e4 / 100) * 100)}km`;
-    $('where').textContent = `지금 지구에서 ${far}, 빛으로 ${m > 20 ? `${Math.round(sec / 60)}분` : m ? `${m}분 ${s}초` : `${sec.toFixed(1)}초`}`;
-  }
-
-  function english(time, sky, name) {
-    const small = (s) => s[0].toLowerCase() + s.slice(1), deg = live && (Lang.us ? `${Math.round(live.temp * 1.8 + 32)}°F` : `${Math.round(live.temp)}°C`);
-    const weather = sky !== 'now' ? { clear: 'Clear skies', partly: 'Some clouds', rain: 'Rain', snow: 'Snow', fog: 'Fog' }[sky] : live ? `${t(live.name)}, ${deg}` : failed ? 'No weather data, showing clear skies' : t('날씨를 확인하는 중입니다');
-    $('state').textContent = dawning ? t('새해 첫 해돋이') : name ? `${t(name)}, ${small(weather)}` : weather;
-    const { lat, lon } = Sea.world.place, day = midnight(), up = Sky.crossing(day, lat, lon, -0.833, false), down = Sky.crossing(day, lat, lon, -0.833, true), n = dawning ? 0 : Date.now();
-    const sun = !up.exact || !down.exact ? '' : n < up.ms ? `sunrise ${hm(up.ms)}` : n < down.ms ? `sunset ${hm(down.ms)}` : `the sun set at ${hm(down.ms)}`;
-    const line = [exact ? 'Your location' : Sky.zoneName(Lang.locale()), sun].filter(Boolean).join(', '); $('where').textContent = line && line[0].toUpperCase() + line.slice(1);
+    const sec = km / 299792.458, comma = (x) => Math.round(x).toLocaleString(Lang.locale()), m = Math.floor(sec / 60), s = Math.round(sec % 60), long = Math.round(sec / 60), short = sec.toFixed(1);
+    if (Lang.id === 'en') { const v = Lang.us ? km / 1.609344 : km, unit = Lang.us ? 'miles' : 'km', far = v > 1e9 ? `${(v / 1e9).toFixed(2)} billion` : v > 1e6 ? `${(v / 1e6).toFixed(1)} million` : comma(Math.round(v / 100) * 100); $('where').textContent = `${far} ${unit} from Earth right now, ${m > 20 ? `${long} minutes` : m ? `${m} min ${s} s` : `${short} seconds`} at the speed of light`; return; }
+    const [eok, ten, unit] = Lang.pick(['억 ', '만 ', 'km'], [], ['億', '万', 'km'], ['亿', '万', '公里']), man = Math.round(km / 1e4), far = km > 1e8 ? `${Math.floor(man / 1e4)}${eok}${comma(Math.round(man % 1e4 / 10) * 10)}${ten}${unit}` : `${Math.floor(km / 1e4)}${ten}${comma(Math.round(km % 1e4 / 100) * 100)}${unit}`;
+    $('where').textContent = Lang.pick(`지금 지구에서 ${far}, 빛으로 ${m > 20 ? `${long}분` : m ? `${m}분 ${s}초` : `${short}초`}`, '', `いま地球から${far}、光の速さで${m > 20 ? `${long}分` : m ? `${m}分${s}秒` : `${short}秒`}`, `此刻距地球 ${far}，光要走 ${m > 20 ? `${long} 分钟` : m ? `${m} 分 ${s} 秒` : `${short} 秒`}`);
   }
 
   /* 위치 */
@@ -130,7 +126,7 @@
   // 모두 볼 때는 방금 본 곳이 잇달아 나오지 않게 고릅니다
   const kinds = $('kinds'), sorts = Sea.kinds || [], roll = () => { const r = 1 + Math.floor(Math.random() * 2176782335 * 0.99), k = kinds ? sorts.indexOf(pick('kind')) : -1, n = sorts.length; return n ? r - (r % 64) + 64 + (k >= 0 ? k : seed && n > 1 ? ((seed % 64) % n + 1 + r % (n - 1)) % n : r % n) : r; }, view = $('view'), again = $('again'), share = $('share');
   let seed = 0, born = Date.now(), busy = false, next = 0;
-  const fresh = [], named = (w) => { world = w; if (airless) { $('times').hidden = !w.time; if (navigator.geolocation) locate.hidden = !w.here; show(); } view.setAttribute('aria-label', t(w.label)); view.removeAttribute('ko-aria-label'); fresh.forEach((f) => f()); if (window.SeaSound && window.SeaSound.scene) window.SeaSound.scene(sorts.length ? sorts[(seed % 64) % sorts.length] : 'sea'); };
+  const fresh = [], named = (w) => { world = w; if (airless) { $('times').hidden = !w.time; if (navigator.geolocation) locate.hidden = !w.here; show(); } view.setAttribute('aria-label', t(w.label)); fresh.forEach((f) => f()); if (window.SeaSound && window.SeaSound.scene) window.SeaSound.scene(sorts.length ? sorts[(seed % 64) % sorts.length] : 'sea'); };
   async function change(s) { if (busy) { next = s; return; } busy = true; seed = s; born = Date.now(); const w = await Sea.change(s); named(w); busy = false; if (next) { const n = next; next = 0; change(n); } }
   again.addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname); change(roll()); });
   // 고른 풍경은 다음에 열 때도 이어집니다.
@@ -173,7 +169,7 @@
   ['pointerdown', 'keydown', 'focusin'].forEach((n) => addEventListener(n, wake));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { open(false); more.focus(); } });
 
-  addEventListener('langchange', () => { say(''); show(); fullName(); more.textContent = t(panel.hidden ? '둘러보기' : '닫기'); if (world) { view.setAttribute('aria-label', t(world.label)); view.removeAttribute('ko-aria-label'); } });
+  addEventListener('langchange', () => { say(''); show(); fullName(); more.textContent = t(panel.hidden ? '둘러보기' : '닫기'); if (world) { view.setAttribute('aria-label', t(world.label)); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { awake(); if (Date.now() - checked > 9e5) refresh(); show(); } });
   let checked = Date.now(), dayKey = midnight();
   function refresh() { checked = Date.now(); loadWeather(); }

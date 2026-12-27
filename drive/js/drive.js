@@ -209,10 +209,10 @@
   }
 
   /* ---- 차를 두 번 누르면 비상등으로 인사하고, 번호판에 인사말이 잠깐 나옵니다 ---- */
-  const hello = { at: -1e6, n: 0, fold: 1, words: { ko: ['고마워요', '안전 운전', '천천히 가요', '좋은 하루'], en: ['THANKS', 'DRIVE SAFE', 'TAKE IT EASY', 'NICE DAY'] } }; let carBox = null;
+  const hello = { at: -1e6, n: 0, fold: 1, words: { ko: ['고마워요', '안전 운전', '천천히 가요', '좋은 하루'], en: ['THANKS', 'DRIVE SAFE', 'TAKE IT EASY', 'NICE DAY'], ja: ['ありがとう', '安全運転', 'ゆっくり行こう', 'よい一日を'], zh: ['谢谢', '安全驾驶', '慢慢来', '祝你愉快'] } }; let carBox = null;
   function greet(still) {
     const s = (performance.now() - hello.at) / 1000, last = 6.4; if (s > last + 1) { hello.fold = 1; W.wink = 0; signs.mine('gnuinu'); return; } if (still) return;
-    const words = hello.words[window.Lang && window.Lang.en ? 'en' : 'ko'], turn = (a) => Math.abs(Math.cos(clamp((s - a) / 0.5, 0, 1) * Math.PI)); // 판이 한 번 뒤집히며 글이 바뀝니다
+    const words = hello.words[window.Lang ? window.Lang.id : 'ko'], turn = (a) => Math.abs(Math.cos(clamp((s - a) / 0.5, 0, 1) * Math.PI)); // 판이 한 번 뒤집히며 글이 바뀝니다
     W.wink = s < 5.1 ? step(0, 0.10, s % 0.85) * step(0.50, 0.40, s % 0.85) : 0; if (calm.matches) W.wink = s < last ? 0.8 : 0; hello.fold = calm.matches ? 1 : Math.min(turn(0.35), turn(last)); signs.mine(s > (calm.matches ? 0 : 0.6) && s < last + 0.25 ? words[hello.n % words.length] : 'gnuinu');
   }
   canvas.style.touchAction = 'manipulation'; let tapped = -1e6;

@@ -60,7 +60,7 @@
   const want = () => levels(mix(), weather());
   const tick = () => { if (on && ctx.state === 'running') play(want()); };
   const offer = () => { const v = want(); button.hidden = !READY.some((k) => mix()[k] || v[k] >= 0.02); }; // 들려줄 소리가 아직 없는 장면에서는 단추를 감춥니다
-  const name = () => { const ko = on ? '소리 끄기' : '소리 켜기'; button.setAttribute('aria-label', Lang.t(ko)); button.title = Lang.t(ko); ['ko-aria-label', 'ko-title'].forEach((a) => button.removeAttribute(a)); use.setAttribute('href', `${icon}#${on ? 'sound' : 'mute'}`); };
+  const name = () => { const ko = on ? '소리 끄기' : '소리 켜기'; button.setAttribute('aria-label', Lang.t(ko)); button.title = Lang.t(ko); use.setAttribute('href', `${icon}#${on ? 'sound' : 'mute'}`); };
   const remember = (v) => { try { v ? sessionStorage.setItem('gnuinu:sound', '1') : sessionStorage.removeItem('gnuinu:sound'); } catch {} };
   function turn(to) {
     on = to; remember(on); name(); clearInterval(timer);

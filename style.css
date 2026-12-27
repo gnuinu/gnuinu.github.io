@@ -9,9 +9,6 @@ body{
 h1,h2,p,ul{margin:0;padding:0}
 a{color:inherit}
 button,input,select{font:inherit;color:inherit}
-/* 일본어와 중국어는 제 나라 글꼴로, 낱말 사이 띄어쓰기가 없으므로 글자 사이에서 줄을 바꿉니다. */
-:lang(ja) body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,system-ui,sans-serif;word-break:normal;line-break:strict}
-:lang(zh) body{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;word-break:normal;line-break:strict}
 :focus-visible{outline:3px solid currentColor;outline-offset:4px}
 
 #stage,#labels{position:fixed;inset:0;width:100%;height:100lvh;display:none}
@@ -33,10 +30,6 @@ header button,.button,.plain{
 header button,.button{background:var(--ink);color:var(--bg)}
 header button{min-height:44px;padding:0 20px}
 .menu{white-space:nowrap}
-.lang{position:relative;display:flex;align-items:center;border-radius:22px;cursor:pointer}
-.lang svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-.lang select{-webkit-appearance:none;appearance:none;height:44px;padding:0 8px;border:0;background:none;font-weight:700;cursor:pointer}
-.lang option{color:#141722;background:#fff}
 .plain{background:none;padding-inline:8px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
 .button:active,header button:active{transform:scale(.96)}
 

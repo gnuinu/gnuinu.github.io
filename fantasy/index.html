@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="../sea/js/lang.js?v=1226a"></script>
+<script src="../sea/js/words.js?v=1227c"></script>
+<script src="../js/lang.js?v=1227c"></script>
 <title>gnuinu: 중세 판타지</title>
 <meta name="description" content="꽃 언덕 너머의 성, 달빛 비치는 항구 마을, 구름 위로 솟은 성입니다. 지금 내 시간의 해와 달에 맞춰 빛이 바뀝니다. 전체 화면으로 띄워 두세요.">
 <meta name="theme-color" content="#0a0f1e">
@@ -21,15 +22,16 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="중세 판타지">
-<link rel="stylesheet" href="../sea/sea.css?v=1226a">
+<link rel="stylesheet" href="../lang.css?v=1227c">
+<link rel="stylesheet" href="../sea/sea.css?v=1227c">
 <script src="../sea/js/zones.js?v=1223g" defer></script>
 <script src="../sea/js/sky.js?v=1223g" defer></script>
 <script src="../sea/js/shaders.js?v=1225c" defer></script>
 <script src="../sea/js/engine.js?v=1224c" defer></script>
 <script src="js/glsl.js?v=1225b" defer></script>
 <script src="js/fantasy.js?v=1225b" defer></script>
-<script src="../sea/js/sound.js?v=1226b" defer></script>
-<script src="../sea/js/panel.js?v=1226a" defer></script>
+<script src="../sea/js/sound.js?v=1227c" defer></script>
+<script src="../sea/js/panel.js?v=1227c" defer></script>
 <script src="../js/today.js?v=1226a" defer></script>
 </head>
 <body data-noun="풍경" data-world="fantasy">
@@ -57,7 +59,7 @@
       <a href="../space/">우주</a>
       <a href="./" aria-current="page">판타지</a>
       <a href="../sea/">바다</a>
-      <a href="../city/" data-en="City">미래 도시</a>
+      <a href="../city/" data-key="미래 도시 메뉴">미래 도시</a>
       <a href="../wallpaper/" class="all" aria-label="배경화면 모두 보기"><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#all"/></svg><span>모두 보기</span></a>
     </nav>
     <fieldset id="kinds"><legend class="sr">풍경</legend>
@@ -86,7 +88,7 @@
     </div>
     <div class="foot">
       <p id="note">블렌더로 직접 지은 상상 속 풍경입니다. Claude Opus 5.6 제작</p>
-      <button type="button" data-lang lang="en">English</button>
+      <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><select data-lang aria-label="언어" autocomplete="off"></select></label>
     </div>
   </section>
   <div class="bar">
