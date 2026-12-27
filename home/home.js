@@ -7,6 +7,7 @@
   const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
   const write = (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); return true; } catch { return false; } };
   const parse = (key) => { try { return JSON.parse(read(key)); } catch { return null; } };
+  const { t, talk } = window.Lang; // 말은 words.js 에 있습니다
   const comma = (n) => n.toLocaleString('ko-KR');
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
 
@@ -16,16 +17,16 @@
   const WEEK = '일월화수목금토';
   const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const at = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-  const long = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK[d.getDay()]}요일`;
+  const md = (d) => talk('md', d.getMonth() + 1, d.getDate());
+  const long = (d) => (Lang.id === 'ko' ? `${md(d)} ${WEEK[d.getDay()]}요일` : d.toLocaleDateString(Lang.locale(), { month: 'long', day: 'numeric', weekday: 'long' }));
   const serial = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   const cycle = (d) => (serial(d) + 17) % 60;
-  const pillar = (d) => { const i = cycle(d); return '갑을병정무기경신임계'[i % 10] + '자축인묘진사오미신유술해'[i % 12]; };
   const lunar = (d) => {
     try {
       const f = new Intl.DateTimeFormat('ko-KR-u-ca-dangi', { month: 'numeric', day: 'numeric' });
       if (f.resolvedOptions().calendar !== 'dangi') return '';
       const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
-      return `음력 ${p.month}월 ${p.day}일, `;
+      return talk('lunar', p.month, p.day);
     } catch { return ''; }
   };
 
@@ -65,15 +66,17 @@
 
   let now, shown, soon;
   /* 다음 쉬는 날. 일요일과 겹치는 날은 건너뜁니다. */
-  const off_ = (k) => holidays(at(k).getFullYear())[k];
+  const off_ = (k) => holiday(holidays(at(k).getFullYear())[k]);
+  // 공휴일 이름은 한국어로 계산해 두고, 보여 줄 때 바꿉니다.
+  const holiday = (ko) => ko.split(', ').map((x) => (x.endsWith(' 대체공휴일') ? talk('instead', t(x.slice(0, -6))) : x.endsWith(' 연휴') ? talk('eve', t(x.slice(0, -3))) : t(x))).join(', ');
   const nextOff = () => { for (let i = 0; i < 400; i++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); if (d.getDay() && holidays(d.getFullYear())[key(d)]) return key(d); } return ''; };
-  const until = (k) => { const n = serial(at(k)) - serial(now); return n === 0 ? '오늘' : n === 1 ? '내일' : n === 2 ? '이틀 뒤' : `${n}일 뒤`; };
+  const until = (k) => talk('until', serial(at(k)) - serial(now));
   function drawCalendar() {
     const y = shown.getFullYear(), m = shown.getMonth(), last = new Date(y, m + 1, 0).getDate();
-    $('month').textContent = `${y}년 ${m + 1}월`;
+    $('month').textContent = talk('ym', y, m + 1);
     const off = holidays(y), days = Object.keys(off).filter((k) => at(k).getMonth() === m).sort();
-    $('holidays').replaceChildren(...days.map((k) => { const li = el('li', ''); li.append(el('b', `${at(k).getDate()}일`), ` ${off[k]}${k === soon ? `, ${until(k)}` : ''}`); return li; }));
-    $('next-off').textContent = soon && !days.includes(soon) ? `다음 쉬는 날은 ${until(soon)} ${off_(soon)}` : '';
+    $('holidays').replaceChildren(...days.map((k) => { const li = el('li', ''); li.append(el('b', talk('day', at(k).getDate())), ` ${holiday(off[k])}${k === soon ? `, ${until(k)}` : ''}`); return li; }));
+    $('next-off').textContent = soon && !days.includes(soon) ? talk('nextOff', until(soon), off_(soon)) : '';
     const cells = [...Array(shown.getDay()).fill(0), ...Array.from({ length: last }, (_, i) => i + 1)];
     while (cells.length % 7) cells.push(0);
     $('days').replaceChildren(...Array.from({ length: cells.length / 7 }, (_, w) => {
@@ -94,16 +97,17 @@
 
   /* 로또 */
   const data = { draws: [], catalog: [] };
-  let draws = data.draws, view = 0;
+  let draws = data.draws, view = 0, failed = false;
+  const drawAgain = () => { if (draws.length) drawRound(); else $('round').textContent = t(failed ? '불러오지 못했습니다. 새로고침해 주세요.' : '불러오는 중'); };
   const color = (n) => ['#fbc72e', '#74c7f0', '#ff8a80', '#b9bfca', '#a9d64f'][Math.min(4, Math.floor((n - 1) / 10))];
   function drawRound() {
     const d = draws[view], day = at(d.date);
-    $('round').textContent = `${comma(d.round)}회, ${day.getFullYear() === new Date().getFullYear() ? '' : `${day.getFullYear()}년 `}${day.getMonth() + 1}월 ${day.getDate()}일 추첨`;
+    $('round').textContent = talk('round', d.round, day.getFullYear() === new Date().getFullYear() ? 0 : day.getFullYear(), md(day));
     $('balls').replaceChildren(...[...d.numbers, d.bonus].map((n, i) => {
       const li = el('li');
       li.append(el('span', n));
       li.style.background = color(n);
-      if (i === 6) li.setAttribute('aria-label', `보너스 ${n}`);
+      if (i === 6) li.setAttribute('aria-label', talk('bonus', n));
       return li;
     }));
     $('older').disabled = view === 0;
@@ -116,18 +120,18 @@
     const kst = new Date(Date.now() + 9 * 36e5), late = kst.getUTCHours() * 60 + kst.getUTCMinutes() >= 1235;
     const left = kst.getUTCDay() === 6 && late ? 7 : 6 - kst.getUTCDay();
     const day = new Date(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() + left);
-    $('next-draw').textContent = left ? `다음 추첨 ${day.getMonth() + 1}월 ${day.getDate()}일` : '오늘 저녁 8시 35분 추첨';
+    $('next-draw').textContent = left ? talk('nextDraw', md(day)) : talk('tonight');
   }
   fetch(`${site}/lotto-gak/data/draws.json`).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
     draws = data.draws = d.draws; view = draws.length - 1; drawRound();
-  }).catch(() => { $('round').textContent = '불러오지 못했습니다. 새로고침해 주세요.'; });
+  }).catch(() => { failed = true; drawAgain(); });
 
   /* 빅맥 */
   let price = 5700;
   const won = $('won');
   const burgers = (amount) => {
     const n = amount / price;
-    return n >= 1e8 ? `${comma(+(n / 1e8).toFixed(1))}억` : n >= 100 ? comma(Math.round(n)) : String(+n.toFixed(n < 1 ? 2 : 1));
+    return n >= 1e8 ? talk('many', comma(+(n / 1e8).toFixed(1))) : n >= 100 ? comma(Math.round(n)) : String(+n.toFixed(n < 1 ? 2 : 1));
   };
   /* 결과만큼 햄버거를 쌓습니다. 소수점은 그만큼 베어 문 햄버거로 그립니다. */
   const pile = $('pile'), burger = new Image();
@@ -165,15 +169,16 @@
   function count() {
     const digits = won.value.replace(/\D/g, '').slice(0, 14), n = +digits;
     won.value = digits ? comma(n) : '';
-    $('burgers').textContent = n ? `빅맥 ${burgers(n)}개` : '금액을 넣어 주세요';
+    $('burgers').textContent = n ? talk('burgers', burgers(n)) : t('금액을 넣어 주세요');
     stack(n / price);
     $('mac-open').href = `${site}/mac-per-mac/${n ? `?p=${n}` : ''}`;
     $('chips').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.value === n));
   }
   won.addEventListener('input', count);
   won.addEventListener('focus', () => won.select());
-  const chips = (list) => $('chips').replaceChildren(...list.map(([name, value]) => {
-    const b = el('button', name, { type: 'button', value });
+  let goods = [];
+  const chips = (list) => $('chips').replaceChildren(...(goods = list).map(([name, value]) => {
+    const b = el('button', t(name), { type: 'button', value });
     b.addEventListener('click', () => { won.value = String(value); count(); b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); });
     return b;
   }));
@@ -184,7 +189,7 @@
     if (!(kr?.bigMacPrice > 0)) return;
     price = kr.bigMacPrice;
     data.catalog = d.catalog;
-    $('mac-base').textContent = `빅맥 한 개 ${comma(price)}원`;
+    $('mac-base').textContent = talk('base', price);
     chips([['아메리카노', of('americano')], ['영화 티켓', of('movie-ticket')], ['에어팟 프로 3', of('airpods-pro')], ['맥 미니', of('mac-mini')]].filter((x) => x[1]));
     count();
   }).catch(() => {});
@@ -198,16 +203,18 @@
     ['영화는 어디서?', '집에서', '영화관에서'], ['받고 싶은 선물은?', '실용적인 것', '기억에 남는 것'], ['집을 고른다면 어디가 넓어야?', '넓은 거실', '넓은 침실'],
     ['갑자기 밤 11시, 뭐 할까?', '드라이브', '치킨'], ['탕수육 소스는?', '부어서', '찍어서'], ['라면에 하나만 넣는다면?', '달걀', '치즈', '파'],
     ['붕어빵은 어디부터?', '머리부터', '꼬리부터'], ['붕어빵 속은?', '팥', '슈크림'], ['비 오는 날엔?', '집에 있기', '산책하기'],
-    ['냉면 고르기, 물이냐 비빔이냐', '물', '비빔'], ['휴가가 하루 생긴다면?', '아무것도 안 하기', '밀린 일 하기', '당일치기 여행'], ['아침 알람은?', '한 번에 일어나기', '다섯 개 맞추기'],
+    ['냉면 고르기, 물이냐 비빔이냐', '물#물냉면', '비빔'], ['휴가가 하루 생긴다면?', '아무것도 안 하기', '밀린 일 하기', '당일치기 여행'], ['아침 알람은?', '한 번에 일어나기', '다섯 개 맞추기'],
     ['민트초코, 어때요?', '좋다', '싫다'], ['책은 뭘로 읽어요?', '종이책', '전자책'], ['엘리베이터를 눈앞에서 놓쳤다', '기다리기', '계단으로 가기'],
     ['사진 많이 찍어요?', '많이 찍는 편', '거의 안 찍는 편'], ['김밥 꽁다리는 누구 거?', '내가 먹기', '양보하기'], ['하나만 준다면?', '하루 더', '돈 조금 더'],
   ];
+  // 고른 답은 한국어로 저장합니다. 같은 낱말이라도 뜻이 다르면 # 뒤에 words.js 의 열쇠를 적습니다.
+  const label = (q, a) => { const o = q.find((x) => x.split('#')[0] === a); return Lang.id === 'ko' || !o ? a : t(o.split('#').pop()); };
   function drawQuestion() {
     const today = key(now), all = parse('gnuinu:answers') || {};
-    const [text, ...options] = QUESTIONS[serial(now) % QUESTIONS.length];
-    $('question').textContent = text;
+    const q = QUESTIONS[serial(now) % QUESTIONS.length], text = q[0], options = q.slice(1).map((o) => o.split('#')[0]);
+    $('question').textContent = t(text);
     $('answers').replaceChildren(...options.map((o) => {
-      const b = el('button', o, { type: 'button' });
+      const b = el('button', label(q, o), { type: 'button' });
       b.setAttribute('aria-pressed', all[today] === o);
       b.addEventListener('click', () => {
         all[today] = o; write('gnuinu:answers', JSON.stringify(all)); drawAnswer(all, today);
@@ -219,19 +226,19 @@
   }
   function drawAnswer(all, today) {
     const last = Object.keys(all).filter((k) => k < today).sort().pop();
-    const before = last && `${at(last).getMonth() + 1}월 ${at(last).getDate()}일 “${QUESTIONS[serial(at(last)) % QUESTIONS.length][0]}” ${all[last]}`;
-    $('ask-out').textContent = all[today] ? before || '내일은 다른 걸 물어볼게요.' : '';
+    const q = last && QUESTIONS[serial(at(last)) % QUESTIONS.length], before = last && talk('before', md(at(last)), t(q[0]), label(q, all[last]));
+    $('ask-out').textContent = all[today] ? before || t('내일은 다른 걸 물어볼게요.') : '';
   }
 
   /* 내 기록: 같은 주소에 있는 앱들이 이 기기에 남긴 값을 읽기만 합니다. */
   function drawRecords() {
     const rows = [], best = +read('refinery.best.v1'), coins = parse('saju_coins_v1')?.amount, picks = parse('lottogak:v1:history');
-    if (best > 0) rows.push(['Hex Refinery 최고 점수', `${comma(best)}점`]);
-    if (read('refinery.session.v3')) rows.push(['Hex Refinery', '이어서 할 판이 있습니다']);
-    if (Array.isArray(picks) && picks.length) rows.push(['당첨각에서 뽑은 기록', `${picks.length}건`]);
+    if (best > 0) rows.push([talk('best'), talk('points', comma(best))]);
+    if (read('refinery.session.v3')) rows.push(['Hex Refinery', talk('resume')]);
+    if (Array.isArray(picks) && picks.length) rows.push([talk('picks'), talk('count', picks.length)]);
     if (coins >= 0) {
-      rows.push(['운세 편의점 엽전', `${comma(coins)}냥`]);
-      rows.push(['오늘 출석 도장', parse('saju_state_v1')?.attendDate === key(now) ? '찍었습니다' : '아직입니다']);
+      rows.push([talk('coins'), talk('nyang', comma(coins))]);
+      rows.push([talk('stamp'), talk(parse('saju_state_v1')?.attendDate === key(now) ? 'stamped' : 'notYet')]);
     }
     $('records').replaceChildren(...rows.map(([k, v]) => { const d = el('div', ''); d.append(el('dt', k), el('dd', v)); return d; }));
     $('mine').hidden = !rows.length;
@@ -241,18 +248,21 @@
   const start = $('start');
   start.addEventListener('change', () => { if (!write('gnuinu:start', start.checked ? 'home' : null)) start.checked = false; });
 
+  function drawToday() {
+    $('long-date').textContent = long(now);
+    $('lunar').textContent = `${lunar(now)}${talk('pillar', cycle(now))}`;
+    drawCalendar(); drawQuestion();
+  }
   function refresh() {
-    const t = new Date();
-    if (!now || key(t) !== key(now)) {
-      now = t; soon = nextOff(); shown = new Date(t.getFullYear(), t.getMonth(), 1);
-      $('long-date').textContent = long(t);
-      $('lunar').textContent = `${lunar(t)}${pillar(t)}일`;
-      drawCalendar(); drawQuestion();
-    }
+    const d = new Date();
+    if (!now || key(d) !== key(now)) { now = d; soon = nextOff(); shown = new Date(d.getFullYear(), d.getMonth(), 1); drawToday(); }
     drawNext(); drawRecords();
     start.checked = read('gnuinu:start') === 'home';
   }
   refresh();
+  const news = () => document.querySelectorAll('#news time').forEach((x) => { x.textContent = md(at(x.dateTime)); });
+  news();
+  addEventListener('langchange', () => { drawToday(); news(); drawNext(); drawRecords(); drawAgain(); $('mac-base').textContent = talk('base', price); chips(goods); count(); });
   // search.js가 이어서 씁니다.
   window.gnuinuHome = { site, read, write, stem: (d) => cycle(d) % 10, branch: (d) => cycle(d) % 12, comma, burgers, data, showRound: (n) => { view = draws.findIndex((d) => d.round === n); drawRound(); } };
   addEventListener('pageshow', refresh);

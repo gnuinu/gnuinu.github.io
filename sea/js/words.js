@@ -213,6 +213,7 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '아무 풍경이나 열기': ['Surprise me', 'おまかせで開く', '随便打开一处'],
   '한국과 세계의 풍경은 실제 높이와 크기를 참고해 빚은 모습이며, 지도처럼 정확하지는 않습니다.': ['The scenes of Korea and the world are modeled on real heights and sizes, but they are not map-accurate.', '韓国と世界の景色は実際の高さや大きさを参考に作ったもので、地図のように正確ではありません。', '韩国和世界的风景参考了真实的高度和大小，但不像地图那样精确。'],
   'Claude Opus 5.6이 만들었습니다.': ['Made by Claude Opus 5.6.', 'Claude Opus 5.6が作りました。', '由 Claude Opus 5.6 制作。'],
+  '화면 색과 언어': ['Colors and language', '色と言語', '配色和语言'], '화면 색': ['Colors', '画面の色', '配色'], '기기대로': ['Auto', '自動', '自动'], '밝게': ['Light', 'ライト', '浅色'], '어둡게': ['Dark', 'ダーク', '深色'], '종이': ['Paper', '紙', '纸张'], '밤바다': ['Night sea', '夜の海', '夜海'], '벚꽃': ['Blossom', '桜', '樱花'], '숲': ['Forest', '森', '森林'],
   '미래 도시 메뉴': ['City', '未来都市', '未来都市'], '언어': ['Language', '言語', '语言'],
 });
 ['풍경', '바다', '도시'].forEach((n) => { window.WORDS[`이 브라우저에서는 3D ${n}${n === '풍경' ? '을' : '를'} 그릴 수 없습니다. 크롬, 사파리, 엣지의 최신 버전에서 열어 주세요.`] = ["This browser can't draw the 3D scene. Please open it in the latest Chrome, Safari or Edge.", 'このブラウザでは3Dの景色を描けません。Chrome、Safari、Edgeの最新版で開いてください。', '这个浏览器无法绘制 3D 场景，请用最新版的 Chrome、Safari 或 Edge 打开。']; });

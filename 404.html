@@ -35,13 +35,18 @@ a:first-child:hover{background:#e9edf6}
   <nav aria-label="다른 곳으로"><a href="/home/">홈으로 가기</a><a href="/sea/?time=night&amp;sky=clear#9">이 바다 열기</a></nav>
 </main>
 <script>
-// 배경화면에서 고른 언어를 따르고, 고른 적이 없으면 브라우저의 언어를 봅니다
+// 사이트에서 고른 언어를 따르고, 고른 적이 없으면 브라우저의 언어를 봅니다
 (() => {
   let v = null; try { v = localStorage.getItem('gnuinu:lang'); } catch {}
-  if (v ? v !== 'en' : /^ko/i.test(navigator.language)) return;
-  document.documentElement.lang = 'en'; document.title = 'gnuinu: Page not found';
-  const set = (s, t) => { document.querySelector(s).textContent = t; };
-  set('h1', 'This page isn\u2019t here'); set('p', 'The address may have changed or been mistyped.'); set('a:first-child', 'Go to home'); set('a:last-child', 'Open this sea'); document.querySelector('nav').setAttribute('aria-label', 'Go somewhere else');
+  const langs = (navigator.languages || [navigator.language || 'ko']).map((l) => l.slice(0, 2).toLowerCase()), l = v || (langs.includes('ko') ? 'ko' : langs.find((x) => ['en', 'ja', 'zh'].includes(x)) || 'en');
+  const w = {
+    en: ['gnuinu: Page not found', 'This page isn\u2019t here', 'The address may have changed or been mistyped.', 'Go to home', 'Open this sea', 'Go somewhere else'],
+    ja: ['gnuinu：ページが見つかりません', 'ページが見つかりません', 'アドレスが変わったか、間違っているかもしれません。', 'ホームへ', 'この海を開く', 'ほかの場所へ'],
+    zh: ['gnuinu：找不到页面', '找不到这个页面', '地址可能已更改，或输入有误。', '回到主页', '打开这片海', '去别处'],
+  }[l];
+  if (!w) return;
+  document.documentElement.lang = l === 'zh' ? 'zh-Hans' : l; document.title = w[0]; document.body.style.wordBreak = l === 'en' ? '' : 'normal';
+  ['h1', 'p', 'a:first-child', 'a:last-child'].forEach((s, i) => { document.querySelector(s).textContent = w[i + 1]; }); document.querySelector('nav').setAttribute('aria-label', w[5]);
 })();
 </script>
 </body>

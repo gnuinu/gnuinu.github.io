@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const { site, comma, burgers, data, showRound } = window.gnuinuHome;
+  const { site, comma, burgers, data, showRound } = window.gnuinuHome, { t, talk } = window.Lang;
   const el = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text }, props);
 
   /* 한글을 자모로 풀어서 비교하면 "한ㅈ", "한자"처럼 치는 도중에도 한잔각이 나옵니다. */
@@ -19,11 +19,13 @@
 
   /* 찾을 거리 */
   const icon = (app) => `icons/${app}.jpg`;
-  const item = (title, note, href, img, words = '') => ({
-    title, note, href, img,
-    name: jamo(title), first: initials(title), words: words.split(',').map(jamo).join('|'),
+  // 이름은 네 언어로 모두 찾을 수 있습니다. 덧붙인 찾는 말(words)은 한국어입니다.
+  const item = (title, note, href, img, words = '', others = window.WORDS[title] || []) => ({
+    title, note, href, img, others,
+    name: jamo(title), names: others.map(jamo), first: initials(title), words: words.split(',').map(jamo).join('|'),
   });
-  const fixed = [...document.querySelectorAll('.apps a')].map((a) => item(a.querySelector('b').textContent, a.dataset.note, a.href, a.dataset.icon, a.dataset.words));
+  const shownTitle = (x) => (Lang.id === 'ko' ? x.title : x.others[['en', 'ja', 'zh'].indexOf(Lang.id)] || x.title);
+  const fixed = [...document.querySelectorAll('.apps a')].map((a) => item(a.dataset.name, a.dataset.note, a.href, a.dataset.icon, a.dataset.words));
   fixed.push(item('배경화면', '움직이는 풍경', '../wallpaper/', 'clips/fuji-w.webp', '월페이퍼,바탕화면,풍경,잠금 화면,이미지 저장'), item('알갱이 체험', '만져 보는 첫 화면', '/#home', '../icon-180.png', '첫 화면,3d,체험,장난감,인트로'));
   fixed.push(item('드라이브', '배경화면', '../drive/', 'clips/coastroad-w.webp', '지금 드라이브,드라이빙,운전,자동차,도로,1인칭,3인칭,배경화면,월페이퍼'));
   [
@@ -71,9 +73,9 @@
   function computed(text) {
     const out = [], t = text.replace(/[\s,]/g, ''), round = t.match(/^(?:로또)?(\d{1,5})(회차?)?$/), money = t.match(/^(\d{1,12}(?:\.\d+)?)(만|억)?(원)?$/);
     const draw = round && data.draws.find((d) => d.round === +round[1]);
-    if (draw) out.push({ title: `${comma(draw.round)}회 당첨 번호`, note: draw.date.replaceAll('-', '.'), href: '#lotto', img: icon('lotto-gak'), run: () => showRound(draw.round) });
+    if (draw) out.push({ title: talk('drawOf', draw.round), note: draw.date.replaceAll('-', '.'), href: '#lotto', img: icon('lotto-gak'), run: () => showRound(draw.round) });
     const won = money ? Math.round(money[1] * (UNIT[money[2]] || 1)) : 0;
-    if (won >= 100 || (won && money[3])) out.push({ title: `${comma(won)}원`, note: `빅맥 ${burgers(won)}개`, href: `${site}/mac-per-mac/?p=${won}`, img: icon('mac-per-mac') });
+    if (won >= 100 || (won && money[3])) out.push({ title: talk('won', won), note: talk('burgers', burgers(won)), href: `${site}/mac-per-mac/?p=${won}`, img: icon('mac-per-mac') });
     return out;
   }
 
@@ -84,16 +86,16 @@
     const score = (x) => {
       let sum = 0;
       for (const [w, short] of parts) {
-        const i = short ? x.first.indexOf(w) : x.name.indexOf(w);
-        if (i >= 0) sum += i ? 1 : 0;
+        const at = (short ? [x.first] : [x.name, ...x.names]).map((n) => n.indexOf(w)).filter((i) => i >= 0);
+        if (at.length) sum += Math.min(...at) ? 1 : 0;
         else if (!short && x.words.includes(w)) sum += 3;
         // "한잔각 룰렛", "빅맥 아이폰"처럼 앱 이름을 함께 적어도 찾습니다.
-        else if (!short && jamo(x.note).includes(w)) sum += 4;
+        else if (!short && [x.note, t(x.note)].some((n) => jamo(n).includes(w))) sum += 4;
         else return -1;
       }
       return sum;
     };
-    const goods = data.catalog.map((c) => item(c.name, `빅맥 ${burgers(c.priceKRW)}개`, `${site}/mac-per-mac/?q=${encodeURIComponent(c.name)}`, icon('mac-per-mac'), `${c.category},가격`));
+    const goods = data.catalog.map((c) => item(c.name, talk('burgers', burgers(c.priceKRW)), `${site}/mac-per-mac/?q=${encodeURIComponent(c.name)}`, icon('mac-per-mac'), `${c.category},가격`, [c.en, c.ja, c.zh].map((n) => n || c.name)));
     const shown = fixed.filter((x) => x.href !== '#mine' || !$('mine').hidden);
     const found = [...shown, ...goods].map((x) => [score(x), x]).filter(([s]) => s >= 0).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
     return [...computed(text), ...found].slice(0, 7);
@@ -106,11 +108,11 @@
   function draw() {
     const text = q.value.trim();
     const list = text ? search(text) : ['룰렛', '타로', '로또 당첨 번호', '바다', '시각화 라이브러리'].map(pick).filter(Boolean);
-    say.textContent = !text ? '이런 것을 찾을 수 있습니다' : list.length ? `${list.length}개를 찾았습니다` : '맞는 것이 없습니다. 게임 이름, 물건, 금액, 로또 회차로 찾아보세요.';
+    say.textContent = !text ? t('이런 것을 찾을 수 있습니다') : list.length ? talk('found', list.length) : t('맞는 것이 없습니다. 게임 이름, 물건, 금액, 로또 회차로 찾아보세요.');
     hits.classList.toggle('typed', !!text); // Enter로 열릴 첫 줄 표시
     hits.replaceChildren(...list.map((x) => {
       const li = el('li', ''), a = el('a', '', { href: x.href });
-      a.append(el('img', '', { src: x.img, width: 36, height: 36, alt: '' }), el('b', x.title), el('span', x.note));
+      a.append(el('img', '', { src: x.img, width: 36, height: 36, alt: '' }), el('b', x.others ? shownTitle(x) : x.title), el('span', t(x.note)));
       a.addEventListener('click', (e) => {
         x.run?.();
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;

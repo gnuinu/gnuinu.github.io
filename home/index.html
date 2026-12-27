@@ -21,20 +21,40 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="gnuinu">
-<link rel="stylesheet" href="home.css?v=1226a">
-<script src="items.js?v=1225c" defer></script>
-<script src="home.js?v=1224g" defer></script>
-<script src="stage.js?v=1224g" defer></script>
-<script src="daily.js?v=1224g" defer></script>
-<script src="search.js?v=1225b" defer></script>
+<script src="../sea/js/words.js?v=1227c"></script>
+<script src="words.js?v=1227c"></script>
+<script src="../js/lang.js?v=1227c"></script>
+<script src="../js/theme.js?v=1227c"></script>
+<link rel="stylesheet" href="../lang.css?v=1227c">
+<link rel="stylesheet" href="../theme.css?v=1227c">
+<link rel="stylesheet" href="home.css?v=1227c">
+<script src="items.js?v=1227c" defer></script>
+<script src="home.js?v=1227c" defer></script>
+<script src="stage.js?v=1227c" defer></script>
+<script src="daily.js?v=1227c" defer></script>
+<script src="search.js?v=1227c" defer></script>
 <script src="../js/today.js?v=1226a" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header>
   <a class="brand" href="./"><img src="../favicon.svg" alt="" width="30" height="30"><span>gnuinu</span></a>
-  <nav aria-label="이 화면에서 이동"><a href="#scenes">풍경</a><a href="#play">게임과 앱</a><a href="#today">오늘</a></nav>
+  <nav aria-label="이 화면에서 이동"><a href="#scenes" data-key="풍경 메뉴">풍경</a><a href="#play" data-key="게임과 앱 메뉴">게임과 앱</a><a href="#today">오늘</a></nav>
   <button type="button" id="seek" aria-label="찾기" aria-controls="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+  <details id="look"><summary aria-label="화면 색과 언어"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></summary>
+    <div>
+      <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><select data-lang aria-label="언어" autocomplete="off"></select></label>
+      <fieldset><legend class="sr">화면 색</legend>
+        <label><input type="radio" name="theme" value="auto" checked><i style="--a:#fff;--b:#101218"></i><span>기기대로</span></label>
+        <label><input type="radio" name="theme" value="light"><i style="--a:#fff;--b:#f1f3f7"></i><span>밝게</span></label>
+        <label><input type="radio" name="theme" value="dark"><i style="--a:#101218;--b:#1f232d"></i><span>어둡게</span></label>
+        <label><input type="radio" name="theme" value="paper"><i style="--a:#f7f0e1;--b:#a4502c"></i><span>종이</span></label>
+        <label><input type="radio" name="theme" value="navy"><i style="--a:#0d1a38;--b:#ffd166"></i><span>밤바다</span></label>
+        <label><input type="radio" name="theme" value="blossom"><i style="--a:#fff1f4;--b:#c2386a"></i><span>벚꽃</span></label>
+        <label><input type="radio" name="theme" value="forest"><i style="--a:#10231c;--b:#8fdcae"></i><span>숲</span></label>
+      </fieldset>
+    </div>
+  </details>
   <form id="search" role="search">
       <label class="sr" for="q">사이트 안에서 찾기</label>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
@@ -63,12 +83,12 @@
   <section id="play" aria-labelledby="play-t">
     <h2 id="play-t">게임과 앱</h2>
     <ul class="apps">
-      <li><a href="/hanjan-gak/" class="" style="background-color:#14204a" data-clip="hanjan" data-icon="icons/hanjan-gak.jpg" data-words="술 게임,모임,벌칙,미니게임,술자리" data-note="병을 돌려 한 명을 고르는 모임 게임"><img src="clips/hanjan-w.webp" alt="" width="800" height="450" loading="eager"><span><b>한잔각</b>병을 돌려 한 명을 고르는 모임 게임</span></a></li>
-      <li><a href="/hex-refinery/" class="dark" style="background-color:#c9f3e6" data-clip="hex" data-icon="icons/hex-refinery.jpg" data-words="헥스 리파이너리,버블 슈터,게임,퍼즐" data-note="같은 색 둘만 붙어도 터지는 버블 슈터"><img src="clips/hex-w.webp" alt="" width="800" height="450" loading="eager"><span><b>Hex Refinery</b>같은 색 둘만 붙어도 터지는 버블 슈터</span></a></li>
-      <li><a href="/lotto-gak/" class="dark" style="background-color:#dcd6ff" data-clip="lotto" data-icon="icons/lotto-gak.jpg" data-words="로또 번호,복권,추첨,번호 뽑기" data-note="공 45개를 굴려 뽑는 로또 번호"><img src="clips/lotto-w.webp" alt="" width="800" height="450" loading="eager"><span><b>당첨각</b>공 45개를 굴려 뽑는 로또 번호</span></a></li>
-      <li><a href="/mac-per-mac/" class="dark" style="background-color:#ffc83a" data-clip="mac" data-icon="icons/mac-per-mac.jpg" data-words="가격,물가,환산,햄버거" data-note="무엇이든 빅맥 몇 개인지"><img src="clips/mac-w.webp" alt="" width="800" height="450" loading="eager"><span><b>빅맥계산기</b>무엇이든 빅맥 몇 개인지</span></a></li>
-      <li><a href="/saju/" class="" style="background-color:#2b1a5c" data-clip="saju" data-icon="icons/saju.jpg" data-words="사주,타로,mbti,궁합" data-note="사주와 타로를 파는 24시간 가게"><img src="clips/saju-w.webp" alt="" width="800" height="450" loading="eager"><span><b>운세 편의점</b>사주와 타로를 파는 24시간 가게</span></a></li>
-      <li><a href="/viz-atlas/" class="" style="background-color:#0f3342" data-clip="viz" data-icon="icons/viz-atlas.jpg" data-words="비즈 아틀라스,데이터 시각화,예측,차트" data-note="예측이 빗나간 곳을 그림으로"><img src="clips/viz-w.webp" alt="" width="800" height="450" loading="eager"><span><b>Viz Atlas</b>예측이 빗나간 곳을 그림으로</span></a></li>
+      <li><a href="/hanjan-gak/" class="" style="background-color:#14204a" data-name="한잔각" data-clip="hanjan" data-icon="icons/hanjan-gak.jpg" data-words="술 게임,모임,벌칙,미니게임,술자리" data-note="병을 돌려 한 명을 고르는 모임 게임"><img src="clips/hanjan-w.webp" alt="" width="800" height="450" loading="eager"><span><b>한잔각</b>병을 돌려 한 명을 고르는 모임 게임</span></a></li>
+      <li><a href="/hex-refinery/" class="dark" style="background-color:#c9f3e6" data-name="Hex Refinery" data-clip="hex" data-icon="icons/hex-refinery.jpg" data-words="헥스 리파이너리,버블 슈터,게임,퍼즐" data-note="같은 색 둘만 붙어도 터지는 버블 슈터"><img src="clips/hex-w.webp" alt="" width="800" height="450" loading="eager"><span><b>Hex Refinery</b>같은 색 둘만 붙어도 터지는 버블 슈터</span></a></li>
+      <li><a href="/lotto-gak/" class="dark" style="background-color:#dcd6ff" data-name="당첨각" data-clip="lotto" data-icon="icons/lotto-gak.jpg" data-words="로또 번호,복권,추첨,번호 뽑기" data-note="공 45개를 굴려 뽑는 로또 번호"><img src="clips/lotto-w.webp" alt="" width="800" height="450" loading="eager"><span><b>당첨각</b>공 45개를 굴려 뽑는 로또 번호</span></a></li>
+      <li><a href="/mac-per-mac/" class="dark" style="background-color:#ffc83a" data-name="빅맥계산기" data-clip="mac" data-icon="icons/mac-per-mac.jpg" data-words="가격,물가,환산,햄버거" data-note="무엇이든 빅맥 몇 개인지"><img src="clips/mac-w.webp" alt="" width="800" height="450" loading="eager"><span><b>빅맥계산기</b>무엇이든 빅맥 몇 개인지</span></a></li>
+      <li><a href="/saju/" class="" style="background-color:#2b1a5c" data-name="운세 편의점" data-clip="saju" data-icon="icons/saju.jpg" data-words="사주,타로,mbti,궁합" data-note="사주와 타로를 파는 24시간 가게"><img src="clips/saju-w.webp" alt="" width="800" height="450" loading="eager"><span><b>운세 편의점</b>사주와 타로를 파는 24시간 가게</span></a></li>
+      <li><a href="/viz-atlas/" class="" style="background-color:#0f3342" data-name="Viz Atlas" data-clip="viz" data-icon="icons/viz-atlas.jpg" data-words="비즈 아틀라스,데이터 시각화,예측,차트" data-note="예측이 빗나간 곳을 그림으로"><img src="clips/viz-w.webp" alt="" width="800" height="450" loading="eager"><span><b>Viz Atlas</b>예측이 빗나간 곳을 그림으로</span></a></li>
     </ul>
     <h3>모였을 때 바로 한 판</h3>
     <ul id="games"></ul>
@@ -116,12 +136,12 @@
       <div class="head"><h2 id="news-t">새 소식</h2></div>
       <ul>
         <li><time datetime="2026-12-26">12월 26일</time><span><a href="../wallpaper/">배경화면</a>에 숲, 바람, 도시, 시냇물 등 소리 여덟 가지 추가</span></li>
-        <li><time datetime="2026-12-25">12월 25일</time><span><a href="../sea/">바다</a>의 섬과 등대, 풍차, 배를 새로 제작</span></li>
+        <li><time datetime="2026-12-25">12월 25일</time><span><a href="../sea/" data-key="바다 소식">바다</a>의 섬과 등대, 풍차, 배를 새로 제작</span></li>
         <li><time datetime="2026-12-25">12월 25일</time><span><a href="../wallpaper/">배경화면</a>에 파도 소리와 빗소리 추가</span></li>
-        <li><time datetime="2026-12-25">12월 25일</time><span><a href="../city/">미래 도시</a>를 새로 짓고 우주 엘리베이터 장면 추가</span></li>
-        <li><time datetime="2026-12-25">12월 25일</time><span>배경화면에 <a href="../fantasy/">중세 판타지</a> 세 장면 추가</span></li>
+        <li><time datetime="2026-12-25">12월 25일</time><span><a href="../city/" data-key="미래 도시 소식">미래 도시</a>를 새로 짓고 우주 엘리베이터 장면 추가</span></li>
+        <li><time datetime="2026-12-25">12월 25일</time><span>배경화면에 <a href="../fantasy/" data-key="중세 판타지 소식">중세 판타지</a> 세 장면 추가</span></li>
         <li><time datetime="2026-12-23">12월 23일</time><span>홈에 큰 창문, 오늘의 운세, 지금 세계는 추가</span></li>
-        <li><time datetime="2026-12-23">12월 23일</time><span>배경화면에 <a href="../space/">우주</a> 여덟 장면 추가</span></li>
+        <li><time datetime="2026-12-23">12월 23일</time><span><i data-key="배경화면에 여덟">배경화면에</i> <a href="../space/" data-key="우주 소식">우주</a> 여덟 장면 추가</span></li>
       </ul>
     </section>
       </div>

@@ -2,22 +2,22 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const { site, read, write, stem, branch } = window.gnuinuHome;
+  const { read, write, stem, branch } = window.gnuinuHome, { t, talk } = window.Lang;
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
   /* 오늘의 운세: 띠와 그날의 간지(일진) 관계로만 정합니다. 무작위가 없어 언제 봐도 그날은 같은 말이 나옵니다. */
-  const ANIMALS = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+  const ANIMALS = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지']; // 저장할 때 쓰는 이름
   const ELEMENT = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4]; // 지지의 오행: 0 나무 1 불 2 흙 3 쇠 4 물
   const HATE = [7, 6, 9, 8, 11, 10, 1, 0, 3, 2, 5, 4], HARM = [7, 6, 5, 4, 3, 2, 1, 0, 11, 10, 9, 8], PUNISH = [[0, 3], [2, 5], [1, 10], [7, 10]];
   function relation(me, day) {
-    if (me === day) return ['내 방식대로 밀고 가도 되는 날', '같은 글자입니다'];
-    if ((me + day) % 12 === 1) return ['부탁하면 들어주는 날', '짝이 맞는 육합입니다'];
-    if ((me - day) % 4 === 0) return ['여럿이 하면 잘 풀리는 날', '잘 어울리는 삼합입니다'];
-    if (Math.abs(me - day) === 6) return ['계획이 바뀌기 쉬운 날', '마주 보는 충입니다'];
-    if (HATE[me] === day) return ['사소한 말에 서운해지기 쉬운 날', '조금 서먹한 원진입니다'];
-    if (PUNISH.some((p) => p.includes(me) && p.includes(day))) return ['서두르면 손이 두 번 가는 날', '살짝 부딪히는 형입니다'];
-    if (HARM[me] === day) return ['한 번 더 확인하면 좋은 날', '살짝 어긋나는 해입니다'];
-    return ['하던 대로 하면 되는 날', '무난한 사이입니다'];
+    if (me === day) return ['내 방식대로 밀고 가도 되는 날', 'same'];
+    if ((me + day) % 12 === 1) return ['부탁하면 들어주는 날', 'six'];
+    if ((me - day) % 4 === 0) return ['여럿이 하면 잘 풀리는 날', 'three'];
+    if (Math.abs(me - day) === 6) return ['계획이 바뀌기 쉬운 날', 'clash'];
+    if (HATE[me] === day) return ['사소한 말에 서운해지기 쉬운 날', 'hate'];
+    if (PUNISH.some((p) => p.includes(me) && p.includes(day))) return ['서두르면 손이 두 번 가는 날', 'punish'];
+    if (HARM[me] === day) return ['한 번 더 확인하면 좋은 날', 'harm'];
+    return ['하던 대로 하면 되는 날', 'plain'];
   }
   // 그날 천간의 오행이 내 띠의 오행과 만나는 다섯 가지, 양의 날과 음의 날
   const ADVICE = [
@@ -29,7 +29,7 @@
   ];
   let me = ANIMALS.indexOf(read('gnuinu:zodiac')), choosing = false;
   const animals = ANIMALS.map((name, i) => {
-    const b = el('button', { type: 'button' }, name);
+    const b = el('button', { type: 'button' }, talk('animal', i));
     b.addEventListener('click', () => { me = i; choosing = false; write('gnuinu:zodiac', name); drawFortune(); $('zodiac').focus(); });
     return b;
   });
@@ -38,14 +38,14 @@
   function drawFortune() {
     const known = me >= 0, now = new Date(), s = stem(now), b = branch(now);
     $('zodiac').hidden = !known; $('animals').hidden = known && !choosing; $('luck').hidden = !known || choosing;
-    animals.forEach((x, i) => x.setAttribute('aria-pressed', i === me));
+    animals.forEach((x, i) => { x.textContent = talk('animal', i); x.setAttribute('aria-pressed', i === me); });
     $('zodiac').setAttribute('aria-expanded', choosing);
     if (!known) return;
     const [head, why] = relation(me, b), mine = ELEMENT[me], day = Math.floor(s / 2);
-    $('zodiac').textContent = `${ANIMALS[me]}띠`;
-    $('luck-head').textContent = head;
-    $('luck-line').textContent = ADVICE[(day - mine + 5) % 5][s % 2];
-    $('luck-why').textContent = `오늘은 ${ANIMALS[b]}의 날, ${ANIMALS[me]}띠와 ${why}.`;
+    $('zodiac').textContent = talk('sign', me);
+    $('luck-head').textContent = t(head);
+    $('luck-line').textContent = t(ADVICE[(day - mine + 5) % 5][s % 2]);
+    $('luck-why').textContent = talk('why', b, me, why);
   }
 
   /* 지금 세계는: 그곳의 시각과 실제 해 높이에 맞는 풍경을 보여 줍니다. 서쪽부터 동쪽 순서입니다. */
@@ -60,24 +60,25 @@
   }
   const clock = (zone) => { // 이 기기의 날짜와 다르면 어제, 내일을 붙입니다
     const f = (tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, dateStyle: 'short' }).format(new Date()), a = f(zone), b = f(undefined);
-    return `${a < b ? '어제 ' : a > b ? '내일 ' : ''}${new Intl.DateTimeFormat('ko-KR', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date())}`;
+    return `${a < b ? talk('ago') : a > b ? talk('ahead') : ''}${new Intl.DateTimeFormat(Lang.locale(), { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date())}`;
   };
   const rows = PLACES.map(([id, name, zone, lat, lon]) => {
     const x = scenes.find((q) => q.id === id), img = el('img', { alt: '', width: 88, height: 66, loading: 'lazy' }), time = el('time'), a = el('a', {}, img, el('b', {}, name), time);
     a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || !window.gnuinuStage.visit) return;
-      if (window.gnuinuStage.visit({ ...x, time: a.dataset.time, line: `지금 ${clock(zone)}`, href: a.getAttribute('href'), pic: a.dataset.time === x.time ? '' : `${id}-${a.dataset.time}-l` })) e.preventDefault();
+      if (window.gnuinuStage.visit({ ...x, time: a.dataset.time, line: talk('nowAt', clock(zone)), href: a.getAttribute('href'), pic: a.dataset.time === x.time ? '' : `${id}-${a.dataset.time}-l` })) e.preventDefault();
     });
     $('places').append(el('li', {}, a));
     return () => {
-      const t = light(Date.now(), lat, lon);
+      const part = light(Date.now(), lat, lon);
       time.textContent = clock(zone);
-      if (a.dataset.time === t) return;
-      a.dataset.time = t; img.src = `clips/${id}-${t}-s.webp`; a.href = x.href.replace(/time=\w+/, `time=${t}`);
+      if (a.dataset.time === part) return;
+      a.dataset.time = part; img.src = `clips/${id}-${part}-s.webp`; a.href = x.href.replace(/time=\w+/, `time=${part}`);
     };
   });
   const draw = () => { drawFortune(); try { rows.forEach((f) => f()); } catch { $('world-now').hidden = true; } };
   draw();
+  addEventListener('langchange', draw);
   // 분이 바뀔 때 맞춰 고칩니다.
   let tick;
   const next = () => { clearTimeout(tick); if (!document.hidden) tick = setTimeout(() => { draw(); next(); }, 60050 - (Date.now() % 60000)); };

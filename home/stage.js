@@ -67,10 +67,12 @@
 
   /* 창문(PC): 그림을 먼저 보이고, 고른 채로 잠깐 머물면 진짜 풍경이 그 위에 떠오릅니다. */
   let wait, cur, seenWindow = true;
+  const sign = () => { $('place').textContent = Lang.t(cur.title); $('place-line').textContent = Lang.t(cur.line); };
+  addEventListener('langchange', () => { sign(); mark(at); if (!phone.matches) slide(at); });
   function show(i, first, as) {
     const x = as || scenes[i = (i + scenes.length) % scenes.length]; cur = x;
     mark(i); if (!phone.matches) { slide(i, !first); if (!first) keep(x.id); }
-    $('place').textContent = x.title; $('place-line').textContent = x.line; $('enter').href = x.href;
+    sign(); $('enter').href = x.href;
     if (phone.matches) return;
     clearTimeout(wait);
     glass.querySelectorAll('iframe').forEach((f) => f.remove());

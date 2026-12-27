@@ -1,26 +1,28 @@
-:root{color-scheme:light dark;--bg:#eef1f7;--ink:#141722;--soft:#545c6e;--fill:#dfe4ee;--on:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#12151e;--ink:#eceff6;--soft:#a6aec0;--fill:#262b3a;--on:#3a4157}}
+:root{color-scheme:light;--bg:#eef1f7;--ink:#141722;--soft:#545c6e;--fill:#dfe4ee;--on:#fff;--line:#cfd6e4;--blue:#3350d8}
+[data-theme=dark]{color-scheme:dark;--bg:#12151e;--ink:#eceff6;--soft:#a6aec0;--fill:#262b3a;--on:#3a4157;--line:#2e3445;--blue:#9db0ff}
+[data-theme=paper]{--bg:#f7f0e1;--ink:#2e2418;--soft:#6c5c46;--fill:#e9dec6;--on:#fffaf0;--line:#dccfb3;--blue:#96451f}
+[data-theme=navy]{color-scheme:dark;--bg:#0d1a38;--ink:#eaf0ff;--soft:#a5b4d8;--fill:#1a2b54;--on:#31477e;--line:#24365f;--blue:#ffd166}
+[data-theme=blossom]{--bg:#fff1f4;--ink:#3b1626;--soft:#7d5262;--fill:#fbdbe3;--on:#fff;--line:#f1cbd6;--blue:#b32a5e}
+[data-theme=forest]{color-scheme:dark;--bg:#10231c;--ink:#e9f4ec;--soft:#a3bfb0;--fill:#1c372c;--on:#335644;--line:#264336;--blue:#8fdcae}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent}
 h1,h2,p,ul{margin:0;padding:0}
 ul{list-style:none}
 a{color:inherit}
-:focus-visible{outline:3px solid #3350d8;outline-offset:3px}
-@media(prefers-color-scheme:dark){:focus-visible{outline-color:#9db0ff}}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 header,main,footer{width:min(1480px,100% - 56px);margin-inline:auto}
 header{display:flex;justify-content:space-between;align-items:center;padding-block:12px}
-header .lang{padding-left:14px;background:var(--fill);font-size:1rem}
 .brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:1.5rem;font-weight:800;letter-spacing:-.04em;text-decoration:none}
 .top{display:flex;justify-content:space-between;align-items:end;gap:20px 40px;flex-wrap:wrap;padding-block:20px 8px}
 h1{font-size:clamp(2.25rem,4.4vw,3.5rem);line-height:1.15;font-weight:800;letter-spacing:-.045em}
 .top p{margin-top:8px;color:var(--soft)}
-fieldset{display:flex;margin:0;padding:4px;border:0;border-radius:27px;background:var(--fill)}
-fieldset input{position:absolute;opacity:0;pointer-events:none}
-fieldset span{display:grid;place-items:center;min-width:76px;height:46px;padding:0 18px;border-radius:23px;font-weight:600;cursor:pointer}
-fieldset :checked+span{background:var(--on);font-weight:700;box-shadow:0 1px 4px rgb(10 14 30/.16)}
-fieldset :focus-visible+span{outline:3px solid #3350d8}
+#times{display:flex;margin:0;padding:4px;border:0;border-radius:27px;background:var(--fill)}
+#times input{position:absolute;opacity:0;pointer-events:none}
+#times span{display:grid;place-items:center;min-width:76px;height:46px;padding:0 18px;border-radius:23px;font-weight:600;cursor:pointer}
+#times :checked+span{background:var(--on);font-weight:700;box-shadow:0 1px 4px rgb(10 14 30/.16)}
+#times :focus-visible+span{outline:3px solid var(--blue)}
 section{margin-top:40px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px}
 h2{font-size:1.5rem;letter-spacing:-.03em}
@@ -41,8 +43,8 @@ footer{padding-block:44px max(40px,env(safe-area-inset-bottom));color:var(--soft
 @media(max-width:760px){
   header,main,footer{width:calc(100% - 32px)}
   .top{padding-block:8px 0}
-  fieldset{width:100%}
-  fieldset label{flex:1}
+  #times{width:100%}
+  #times label{flex:1}
   section{margin-top:30px}
   ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   li{height:auto;aspect-ratio:1.12}

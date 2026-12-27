@@ -23,13 +23,28 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="배경화면">
+<script src="../js/theme.js?v=1227c"></script>
 <link rel="stylesheet" href="../lang.css?v=1227c">
+<link rel="stylesheet" href="../theme.css?v=1227c">
 <link rel="stylesheet" href="wallpaper.css?v=1227c">
 <script src="wallpaper.js?v=1223k" defer></script>
 <script src="../js/today.js?v=1226a" defer></script>
 </head>
 <body>
-<header><a class="brand" href="../home/"><img src="../favicon.svg" alt="" width="30" height="30">gnuinu</a><label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><select data-lang aria-label="언어" autocomplete="off"></select></label></header>
+<header><a class="brand" href="../home/"><img src="../favicon.svg" alt="" width="30" height="30">gnuinu</a><details id="look"><summary aria-label="화면 색과 언어"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></summary>
+    <div>
+      <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><select data-lang aria-label="언어" autocomplete="off"></select></label>
+      <fieldset><legend class="sr">화면 색</legend>
+        <label><input type="radio" name="theme" value="auto" checked><i style="--a:#fff;--b:#101218"></i><span>기기대로</span></label>
+        <label><input type="radio" name="theme" value="light"><i style="--a:#fff;--b:#f1f3f7"></i><span>밝게</span></label>
+        <label><input type="radio" name="theme" value="dark"><i style="--a:#101218;--b:#1f232d"></i><span>어둡게</span></label>
+        <label><input type="radio" name="theme" value="paper"><i style="--a:#f7f0e1;--b:#a4502c"></i><span>종이</span></label>
+        <label><input type="radio" name="theme" value="navy"><i style="--a:#0d1a38;--b:#ffd166"></i><span>밤바다</span></label>
+        <label><input type="radio" name="theme" value="blossom"><i style="--a:#fff1f4;--b:#c2386a"></i><span>벚꽃</span></label>
+        <label><input type="radio" name="theme" value="forest"><i style="--a:#10231c;--b:#8fdcae"></i><span>숲</span></label>
+      </fieldset>
+    </div>
+  </details></header>
 <main>
   <div class="top">
     <div><h1>배경화면</h1><p>지금 내 시간의 해와 날씨로 움직입니다. 전체 화면으로 띄우거나 4K 이미지로 저장하세요.</p></div>
