@@ -83,13 +83,14 @@
       const tr = el('tr', '');
       cells.slice(w * 7, w * 7 + 7).forEach((n) => {
         const td = el('td', '');
-        td.append(el('span', n || ''));
+        if (n) td.append(el('button', n, { type: 'button' })), td.firstChild.dataset.day = key(new Date(y, m, n));
         if (n && off[key(new Date(y, m, n))]) td.className = 'off';
         if (n && key(new Date(y, m, n)) === key(now)) td.setAttribute('aria-current', 'date');
         tr.append(td);
       });
       return tr;
     }));
+    dispatchEvent(new Event('calendar')); // notes.js 가 적어 둔 날에 점을 찍습니다
   }
   const turn = (by) => { shown = new Date(shown.getFullYear(), shown.getMonth() + by, 1); drawCalendar(); };
   $('prev-m').addEventListener('click', () => turn(-1));
@@ -255,8 +256,8 @@
   }
   function refresh() {
     const d = new Date();
-    if (!now || key(d) !== key(now)) { now = d; soon = nextOff(); shown = new Date(d.getFullYear(), d.getMonth(), 1); drawToday(); }
-    drawNext(); drawRecords();
+    if (!now || key(d) !== key(now)) { now = d; soon = nextOff(); shown = new Date(d.getFullYear(), d.getMonth(), 1); drawToday(); dispatchEvent(new Event('newday')); }
+    drawNext(); drawRecords(); $('mac-base').textContent = talk('base', price);
     start.checked = read('gnuinu:start') === 'home';
   }
   refresh();
@@ -264,7 +265,7 @@
   news();
   addEventListener('langchange', () => { drawToday(); news(); drawNext(); drawRecords(); drawAgain(); $('mac-base').textContent = talk('base', price); chips(goods); count(); });
   // search.js가 이어서 씁니다.
-  window.gnuinuHome = { site, read, write, stem: (d) => cycle(d) % 10, branch: (d) => cycle(d) % 12, comma, burgers, data, showRound: (n) => { view = draws.findIndex((d) => d.round === n); drawRound(); } };
+  window.gnuinuHome = { site, read, write, key, at, serial, long, md, stem: (d) => cycle(d) % 10, branch: (d) => cycle(d) % 12, comma, burgers, data, showRound: (n) => { view = draws.findIndex((d) => d.round === n); drawRound(); } };
   addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

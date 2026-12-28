@@ -130,4 +130,31 @@ window.WORDS = Object.assign(window.WORDS || {}, {
     stamp: ['오늘 출석 도장', "Today's stamp", '今日の出席スタンプ', '今日签到章'], stamped: ['찍었습니다', 'Done', '押しました', '已盖'], notYet: ['아직입니다', 'Not yet', 'まだです', '还没有'],
     drawOf: [(n) => `${comma(n)}회 당첨 번호`, (n) => `Results of draw ${comma(n)}`, (n) => `第${comma(n)}回の当選番号`, (n) => `第 ${comma(n)} 期开奖号码`], found: [(n) => `${n}개를 찾았습니다`, (n) => `${n} found`, (n) => `${n}件見つかりました`, (n) => `找到 ${n} 个`],
   };
+  // 오늘의 하늘과 달력 메모
+  Object.assign(window.WORDS, {
+    '오늘의 하늘': ['Sky today', '今日の空', '今天的天空'], '하루 중 시각 고르기': ['Pick a time of day', '時刻を選ぶ', '选择一天中的时刻'], '해 뜨는 때': ['Sunrise', '日の出', '日出'], '해 지는 때': ['Sunset', '日の入り', '日落'], '낮의 길이': ['Daylight', '昼の長さ', '白昼时长'], '오늘 달': ['Moon', '今日の月', '今天的月亮'],
+    '해마다': ['Every year', '毎年', '每年'], '적기': ['Save', '書く', '记下'], '접기': ['Show less', 'たたむ', '收起'], '적어 둔 날': ['Saved days', '書いた日', '记下的日子'],
+    '날짜를 누르면 기념일이나 할 일을 적을 수 있습니다.': ['Press a date to note an anniversary or a plan.', '日付を押すと、記念日や予定を書けます。', '点日期可以记下纪念日或要做的事。'], '이 브라우저에는 저장할 수 없습니다': ['This browser cannot save it', 'このブラウザには保存できません', '此浏览器无法保存'],
+    '달력 메모': ['Calendar notes', 'カレンダーのメモ', '日历备忘'], '내 이름 써 보기': ['Write your name', '名前を書いてみる', '写上名字'], '내 데이터': ['My data', '自分のデータ', '我的数据'], '좋은 날 달력': ['Good-day calendar', '良い日カレンダー', '好日子日历'],
+    '사다리 타기': ['Ladder', 'あみだくじ', '爬梯子'],
+    '홈에 오늘의 하늘과 달력 메모 추가': ['Sky today and calendar notes on the home page', 'ホームに今日の空とカレンダーのメモを追加', '主页新增今天的天空和日历备忘'],
+    '에 내 이름과 이모지 쓰기 추가': [' can now write your name or emoji', 'に名前や絵文字を書く機能を追加', '可以写上名字和表情了'],
+    '한잔각에 사다리 타기, Hex Refinery에 오늘의 판 추가': ['Ladder game in Hanjangak, daily board in Hex Refinery', 'ハンジャンガクにあみだくじ、Hex Refineryに今日の盤面を追加', 'Hanjangak 新增爬梯子，Hex Refinery 新增每日一局'],
+    '당첨각에 지난 회차 대조, 빅맥계산기에 견주기 추가': ['Past-draw check in Dangcheomgak, side-by-side in Big Mac Calculator', '当選角に過去の回との照合、ビッグマック計算機に比べる機能を追加', '中奖阁新增往期对照，巨无霸计算器新增对比'],
+    '운세 편의점에 좋은 날 달력, Viz Atlas에 내 데이터 추가': ['Good-day calendar in Fortune Store, your own data in Viz Atlas', '占いコンビニに良い日カレンダー、Viz Atlasに自分のデータを追加', '运势便利店新增好日子日历，Viz Atlas 可用自己的数据'],
+  });
+  const MOONS = [['그믐달', 'New moon', '新月', '新月'], ['초승달', 'Waxing crescent', '三日月', '蛾眉月'], ['상현달', 'First quarter', '上弦の月', '上弦月'], ['차오르는 달', 'Waxing gibbous', '満ちていく月', '盈凸月'], ['보름달', 'Full moon', '満月', '满月'], ['기우는 달', 'Waning gibbous', '欠けていく月', '亏凸月'], ['하현달', 'Last quarter', '下弦の月', '下弦月'], ['새벽 그믐달', 'Waning crescent', '有明の月', '残月']];
+  const moonOf = (p) => [0.03, 0.22, 0.28, 0.47, 0.53, 0.72, 0.78, 0.97].filter((x) => p >= x).length % 8;
+  const span = (s) => { const n = Math.abs(s), m = Math.floor(n / 60), r = n % 60; return [`${m ? `${m}분 ` : ''}${r}초`, `${m ? `${m} min ` : ''}${r} s`, `${m ? `${m}分` : ''}${r}秒`, `${m ? `${m}分` : ''}${r}秒`]; };
+  Object.assign(window.TALK, {
+    sunUp: [(c, a) => `${c}, 해 높이 ${a}도`, (c, a) => `${c}, sun ${a}° up`, (c, a) => `${c}、太陽の高さ${a}度`, (c, a) => `${c}，太阳高度 ${a} 度`],
+    sunDown: [(c, a) => `${c}, 해는 땅 아래 ${a}도`, (c, a) => `${c}, sun ${a}° below`, (c, a) => `${c}、太陽は地平線の下${a}度`, (c, a) => `${c}，太阳在地平线下 ${a} 度`],
+    none: ['없음', 'None', 'なし', '无'], hm: [(h, m) => `${h}시간 ${m}분`, (h, m) => `${h} h ${m} min`, (h, m) => `${h}時間${m}分`, (h, m) => `${h}小时${m}分`],
+    longer: four((i, s) => (Math.abs(s) < 2 ? ['어제와 같습니다', 'Same as yesterday', '昨日と同じ', '和昨天一样'] : s > 0 ? [`어제보다 ${span(s)[0]} 깁니다`, `${span(s)[1]} longer than yesterday`, `昨日より${span(s)[2]}長い`, `比昨天长${span(s)[3]}`] : [`어제보다 ${span(s)[0]} 짧습니다`, `${span(s)[1]} shorter than yesterday`, `昨日より${span(s)[2]}短い`, `比昨天短${span(s)[3]}`])[i]),
+    moonName: four((i, p) => MOONS[moonOf(p)][i]), moonUp: [(c) => `${c} 뜸`, (c) => `rises ${c}`, (c) => `${c}に出る`, (c) => `${c} 升起`], moonDown: [(c) => `${c} 짐`, (c) => `sets ${c}`, (c) => `${c}に沈む`, (c) => `${c} 落下`],
+    skyAt: [(z) => (z ? `${z} 시간대 기준` : ''), (z) => (z ? `Based on ${z}` : ''), (z) => (z ? `${z}基準` : ''), (z) => (z ? `以${z}为准` : '')],
+    left: four((i, n) => (n === 0 ? ['오늘', 'Today', '今日', '今天'] : n === 1 ? ['내일', 'Tomorrow', '明日', '明天'] : n > 0 ? [`${n}일 남음`, `${n} days`, `あと${n}日`, `还有 ${n} 天`] : [`${-n}일 지남`, `${-n} days ago`, `${-n}日前`, `${-n} 天前`])[i]),
+    nth: [(n) => `${n}번째 해`, (n) => `year ${n}`, (n) => `${n}年目`, (n) => `第 ${n} 年`], erase: [(x) => `${x} 지우기`, (x) => `Delete ${x}`, (x) => `${x}を消す`, (x) => `删除 ${x}`],
+    moreNotes: [(n) => `${n}개 더 보기`, (n) => `${n} more`, (n) => `あと${n}件`, (n) => `再看 ${n} 条`], writeOn: [(d) => `${d}에 적을 말`, (d) => `Note for ${d}`, (d) => `${d}のメモ`, (d) => `${d} 的备忘`],
+  });
 })();

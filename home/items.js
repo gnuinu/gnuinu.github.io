@@ -59,7 +59,7 @@
   });
 
   // 커플 밸런스는 두 명일 때만 열려서 뺐습니다.
-  const games = [['horse', 'horse-race', '경마'], ['spin', 'spin-wheel', '룰렛'], ['funnel', 'funnel-drop', '깔때기'], ['bomb', 'bomb-card', '폭탄 카드'], ['touch', 'touch-roulette', '손가락 룰렛'], ['nunchi', 'nunchi', '눈치게임'], ['reaction', 'reaction', '반응 속도'], ['five', 'stop-five', '5초 정지'], ['telepathy', 'telepathy', '텔레파시']]
+  const games = [['horse', 'horse-race', '경마'], ['spin', 'spin-wheel', '룰렛'], ['ladder', 'ladder', '사다리 타기'], ['funnel', 'funnel-drop', '깔때기'], ['bomb', 'bomb-card', '폭탄 카드'], ['touch', 'touch-roulette', '손가락 룰렛'], ['nunchi', 'nunchi', '눈치게임'], ['reaction', 'reaction', '반응 속도'], ['five', 'stop-five', '5초 정지'], ['telepathy', 'telepathy', '텔레파시']]
     .map(([id, path, title]) => ({ id, title, href: `/hanjan-gak/#/play/${path}` }));
 
   window.gnuinuItems = { WORLDS, scenes, games };

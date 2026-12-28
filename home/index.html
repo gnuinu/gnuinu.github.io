@@ -22,17 +22,21 @@
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="gnuinu">
 <script src="../sea/js/words.js?v=1229a"></script>
-<script src="words.js?v=1229a"></script>
+<script src="words.js?v=1229c"></script>
 <script src="../js/lang.js?v=1227c"></script>
 <script src="../js/theme.js?v=1227c"></script>
 <link rel="stylesheet" href="../lang.css?v=1227c">
 <link rel="stylesheet" href="../theme.css?v=1227c">
-<link rel="stylesheet" href="home.css?v=1227c">
-<script src="items.js?v=1229a" defer></script>
-<script src="home.js?v=1227c" defer></script>
-<script src="stage.js?v=1227c" defer></script>
-<script src="daily.js?v=1227c" defer></script>
-<script src="search.js?v=1229a" defer></script>
+<link rel="stylesheet" href="home.css?v=1229c">
+<script src="items.js?v=1229c" defer></script>
+<script src="home.js?v=1229c" defer></script>
+<script src="stage.js?v=1229c" defer></script>
+<script src="daily.js?v=1229c" defer></script>
+<script src="../sea/js/zones.js?v=1229a" defer></script>
+<script src="../sea/js/sky.js?v=1229a" defer></script>
+<script src="sky.js?v=1229c" defer></script>
+<script src="notes.js?v=1229c" defer></script>
+<script src="search.js?v=1229c" defer></script>
 <script src="../js/today.js?v=1226a" defer></script>
 </head>
 <body>
@@ -95,7 +99,17 @@
   </section>
 
   <section id="today" aria-labelledby="long-date">
-    <div class="date"><h2 id="long-date">오늘</h2><p id="lunar"></p></div>
+    <div class="date"><h2 id="long-date">오늘</h2><p id="lunar"></p><p id="today-note" hidden></p></div>
+    <section class="panel" id="sky" aria-labelledby="sky-t">
+      <div class="head"><h2 id="sky-t">오늘의 하늘</h2><p id="sky-where"></p></div>
+      <div class="band"><canvas id="sky-map" aria-hidden="true"></canvas><output id="sky-now" for="sky-time"></output><input id="sky-time" type="range" min="0" max="1440" step="5" value="720" aria-label="하루 중 시각 고르기" autocomplete="off"></div>
+      <dl>
+        <div><dt>해 뜨는 때</dt><dd id="sky-rise"></dd></div>
+        <div><dt>해 지는 때</dt><dd id="sky-set"></dd></div>
+        <div><dt>낮의 길이</dt><dd id="sky-long"></dd><dd id="sky-change" class="sub"></dd></div>
+        <div class="moon"><canvas id="moon-disc" width="40" height="40" aria-hidden="true"></canvas><dt>오늘 달</dt><dd id="sky-moon"></dd><dd id="sky-up" class="sub"></dd></div>
+      </dl>
+    </section>
     <div class="cols">
       <div>
     <section class="panel" id="lotto" aria-labelledby="lotto-t">
@@ -135,6 +149,11 @@
     <section class="panel" id="news" aria-labelledby="news-t">
       <div class="head"><h2 id="news-t">새 소식</h2></div>
       <ul>
+        <li><time datetime="2026-12-29">12월 29일</time><span>홈에 오늘의 하늘과 달력 메모 추가</span></li>
+        <li><time datetime="2026-12-29">12월 29일</time><span><a href="../?text=%EC%95%88%EB%85%95" data-key="첫 화면 소식">첫 화면</a>에 내 이름과 이모지 쓰기 추가</span></li>
+        <li><time datetime="2026-12-29">12월 29일</time><span>한잔각에 사다리 타기, Hex Refinery에 오늘의 판 추가</span></li>
+        <li><time datetime="2026-12-29">12월 29일</time><span>당첨각에 지난 회차 대조, 빅맥계산기에 견주기 추가</span></li>
+        <li><time datetime="2026-12-29">12월 29일</time><span>운세 편의점에 좋은 날 달력, Viz Atlas에 내 데이터 추가</span></li>
         <li><time datetime="2026-12-29">12월 29일</time><span><i data-key="배경화면에 넷">배경화면에 </i><a href="../undersea/" data-key="바닷속 소식">바닷속</a> 네 장면 추가</span></li>
         <li><time datetime="2026-12-27">12월 27일</time><span><a href="../" data-key="첫 화면 소식">첫 화면</a>의 색, 글자, 움직임을 고르는 창 추가</span></li>
         <li><time datetime="2026-12-27">12월 27일</time><span><a href="../" data-key="첫 화면 소식">첫 화면</a>에 액체, 수은, 블록, 밤, 네온 테마 추가</span></li>
@@ -161,6 +180,15 @@
       </table>
       <ul id="holidays" aria-label="이달의 공휴일"></ul>
       <p id="next-off"></p>
+      <form id="note" hidden>
+        <input id="note-text" type="text" maxlength="40" autocomplete="off" enterkeyhint="done">
+        <label><input id="note-year" type="checkbox" autocomplete="off">해마다</label>
+        <button type="submit">적기</button>
+      </form>
+      <p id="note-out" aria-live="polite"></p>
+      <ul id="notes" aria-label="적어 둔 날"></ul>
+      <button type="button" class="turn" id="more-notes" aria-controls="notes" hidden></button>
+      <p id="note-tip">날짜를 누르면 기념일이나 할 일을 적을 수 있습니다.</p>
     </section>
     <section class="panel" id="world-now" aria-labelledby="world-t">
       <div class="head"><h2 id="world-t">지금 세계는</h2></div>
