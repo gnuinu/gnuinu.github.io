@@ -77,6 +77,15 @@
     const { box, round } = a, x = 176, z = 78, y = a.ground(x, z) - 1; round(x, y, z, 5, 15, 3, 0.5); round(x, y + 15, z, 3.4, 3, 4, 0.01); round(x, y + 18, z, 4, 1.4, 8); box(x + 14, y - 1, z + 3, 18, 6, 9, 0.4, 3); box(x - 12, y - 2, z + 12, 11, 5, 8, 0.4, 3);
   }
 
+  // 순천만 갈대밭 사이를 지나는 나무 산책길
+  function boardwalk(a) {
+    const { bar, box, rnd } = a, way = [[330, -20], [262, -84], [196, -112], [150, -176], [92, -204], [70, -268], [128, -318], [206, -330], [262, -402], [352, -430], [430, -520]], y = 5.6;
+    for (let i = 0; i < way.length - 1; i++) { const [x0, z0] = way[i], [x1, z1] = way[i + 1], l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l; bar([x0 - ux, y, z0 - uz], [x1 + ux, y, z1 + uz], 0.3, 26, 0.5, 2.8);
+      [-1.4, 1.4].forEach((o) => { bar([x0 - uz * o, y + 1.1, z0 + ux * o], [x1 - uz * o, y + 1.1, z1 + ux * o], 0.14, 26); for (let t = 0; t < l; t += 5) { box(x0 + ux * t - uz * o, 0, z0 + uz * t + ux * o, 0.2, y + 1.1, 0.2, 0, 26); if (o > 0 && Math.round(t / 5) % 3 === 0) box(x0 + ux * t - uz * o, y + 1.1, z0 + uz * t + ux * o, 0.8, 0.8, 0.8, 0, 4, 0.01); } });
+      for (let n = 0; n < l / 16; n++) if (rnd() < 0.7) { const t = rnd() * l, o = (rnd() - 0.5) * 1.6; box(x0 + ux * t - uz * o, y + 0.1, z0 + uz * t + ux * o, 0.5, 1.7, 0.4, rnd() * 6, [8, 3, 15, 11, 12][Math.floor(rnd() * 5)], rnd()); } }
+    const [x, z] = way[5]; box(x, y, z, 9, 0.4, 9, 0.4, 26); [[-3, -3], [3, -3], [-3, 3], [3, 3]].forEach(([p, q]) => box(x + p, y, z + q, 0.3, 3.4, 0.3, 0, 26)); box(x, y + 3.3, z, 9, 2.6, 9, 0, 0, 0.6, 0.98);
+  }
+
   window.LandPlaces.korea = [
     { id: 'seongsan', label: '하늘에서 본 제주 성산일출봉', ground: 10, moonlit: 1.5, lake: 0, warm: [0.35, 0.6], at: [4100, 5200], map: [230, 26000, 300], near: 12, sway: 0.4, wood: [8, 3000, 0.60, 0.05], haze: 0.8, birds: gull(6, 90), reach: 1300, trees: { R: 1500, mix: [0.35, 0.65], max: 6500 }, builds: village, cloud: { ...clear, tint: white },
       views: [{ ang: 62, dist: 1010, eye: 430, pitch: -0.265 }, { ang: 18, dist: 1050, eye: 400, pitch: -0.245 }, { ang: -48, dist: 960, eye: 390, pitch: -0.245 }] },
@@ -90,7 +99,7 @@
       views: [{ ang: 168, dist: 1750, eye: 1010, pitch: -0.150 }, { ang: 14, dist: 1750, eye: 1080, pitch: -0.170 }, { ang: 205, dist: 1650, eye: 960, pitch: -0.140 }] },
     { id: 'dokdo', label: '하늘에서 본 동해의 독도', ground: 13, moonlit: 1.6, lake: 0, warm: [0.45, 0.5], at: [3300, 900], map: [200, 24000, 260], near: 10, sway: 0.35, wood: [8, 0, 0.99, -1], haze: 0.75, birds: gull(11, 105), reach: 1000, builds: lighthouse, cloud: { ...clear, tint: white },
       views: [{ ang: -4, dist: 860, eye: 270, pitch: -0.205 }, { ang: 158, dist: 900, eye: 280, pitch: -0.205 }, { ang: 42, dist: 880, eye: 250, pitch: -0.190 }] },
-    { id: 'suncheon', label: '하늘에서 본 순천만의 갈대밭과 물길', ground: 14, moonlit: 1.5, lake: 0, warm: [0.05, 0.95], leaf: true, at: [6100, 1300], map: [120, 24000, 170], near: 8, sway: 0.3, wood: [10, 900, 0.40, 0.3], haze: 1.15, birds: gull(9, 70), cloud: { lo: 40, hi: 150, soft: 80, thr: 1.60, den: 0.0030, spread: 2.2, tint: white },
+    { id: 'suncheon', label: '하늘에서 본 순천만의 갈대밭과 물길', ground: 14, moonlit: 1.5, lake: 0, warm: [0.05, 0.95], leaf: true, at: [6100, 1300], map: [120, 24000, 170], near: 8, sway: 0.3, wood: [10, 900, 0.40, 0.3], haze: 1.15, birds: gull(9, 70), reach: 700, glow: 1, builds: boardwalk, cloud: { lo: 40, hi: 150, soft: 80, thr: 1.60, den: 0.0030, spread: 2.2, tint: white },
       views: [{ ang: -14, dist: 0, c: [110, 120], eye: 178, pitch: -0.205 }, { ang: 10, dist: 0, c: [-40, 60], eye: 200, pitch: -0.225 }] },
     { id: 'boseong', label: '하늘에서 본 보성 녹차밭', ground: 15, moonlit: 1.6, lake: -2000, warm: [0.55, 0.45], leaf: true, at: [8800, 4700], map: [62, 14000, 90], near: 4, sway: 0.13, wood: [7.5, 900, 0.40, 0.2], haze: 1.5, birds: gull(3, 40), reach: 420, trees: { R: 340, mix: [0.45, 0.55], max: 5000, bare: 0.2 }, cloud: { lo: 20, hi: 120, soft: 60, thr: 1.42, den: 0.0036, spread: 2.0, tint: white },
       views: [{ ang: -24, dist: 0, c: [55, 60], eye: 104, pitch: -0.175 }, { ang: 26, dist: 0, c: [-75, 40], eye: 108, pitch: -0.180 }] },

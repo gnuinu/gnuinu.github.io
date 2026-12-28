@@ -139,6 +139,7 @@ window.WORDS = Object.assign(window.WORDS || {}, {
     '사다리 타기': ['Ladder', 'あみだくじ', '爬梯子'],
     '홈에 오늘의 하늘과 달력 메모 추가': ['Sky today and calendar notes on the home page', 'ホームに今日の空とカレンダーのメモを追加', '主页新增今天的天空和日历备忘'],
     '에 내 이름과 이모지 쓰기 추가': [' can now write your name or emoji', 'に名前や絵文字を書く機能を追加', '可以写上名字和表情了'],
+    '세계와 한국 풍경의 나무, 구름, 지붕, 야경을 새로 제작': ['Trees, clouds, rooftops and night lights rebuilt in the World and Korea scenes', '世界と韓国の風景の木、雲、屋根、夜景を作り直し', '重新制作世界与韩国风景中的树木、云、屋顶和夜景'],
     '한잔각에 사다리 타기, Hex Refinery에 오늘의 판 추가': ['Ladder game in Hanjangak, daily board in Hex Refinery', 'ハンジャンガクにあみだくじ、Hex Refineryに今日の盤面を追加', 'Hanjangak 新增爬梯子，Hex Refinery 新增每日一局'],
     '당첨각에 지난 회차 대조, 빅맥계산기에 견주기 추가': ['Past-draw check in Dangcheomgak, side-by-side in Big Mac Calculator', '当選角に過去の回との照合、ビッグマック計算機に比べる機能を追加', '中奖阁新增往期对照，巨无霸计算器新增对比'],
     '운세 편의점에 좋은 날 달력, Viz Atlas에 내 데이터 추가': ['Good-day calendar in Fortune Store, your own data in Viz Atlas', '占いコンビニに良い日カレンダー、Viz Atlasに自分のデータを追加', '运势便利店新增好日子日历，Viz Atlas 可用自己的数据'],

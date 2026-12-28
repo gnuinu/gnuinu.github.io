@@ -101,7 +101,8 @@ void main(){
     float st=texture(uTex,vec3(W.x/60.,W.y/17.,W.z/60.)).r;b=mix(vec3(.115,.095,.075),vec3(.34,.275,.205),st*.6+n2*.4)*(.55+.8*n3)*(.62+.75*n5);b=mix(b,mix(grass,vec3(.075,.12,.035),.5),smoothstep(.40,.62,up+(n2-.5)*.4)*smoothstep(12.,34.,P.y)*clamp(mt,0.,1.));b=mix(b,vec3(.42,.40,.36),smoothstep(.62,.75,n4)*smoothstep(30.,60.,P.y)*.35);b=mix(b,vec3(.05,.048,.042),smoothstep(7.,1.5,P.y));
   }else if(uKind==14){
     b=mix(vec3(.105,.090,.072),vec3(.165,.145,.115),n2)*(.90+.18*n4);float rd=clamp(-mt,0.,1.)*smoothstep(.36,.60,n4*.5+n3*.5);b=mix(b,mix(vec3(.20,.035,.040),vec3(.30,.075,.055),n3),rd*.9);
-    float s1=texture(uTex,vec3(W.x/7.,W.y/9.,W.z/3.4)).a,s2=texture(uTex,W/31.).a;vec3 re=mix(mix(vec3(.36,.255,.120),vec3(.215,.185,.075),smoothstep(.42,.62,n1*.6+n2*.4)),vec3(.120,.185,.050),uWarm*.7)*mix(1.,.35+1.25*s1,smoothstep(2600.,500.,D))*(.62+.72*s2);b=mix(b,re,smoothstep(.3,.6,mt));b=mix(b,leaf,smoothstep(.10,.30,wood));sp=0.;
+    float s1=texture(uTex,vec3(W.x/7.,W.y/9.,W.z/3.4)).a,s2=texture(uTex,W/31.).a;vec3 re=mix(mix(vec3(.36,.255,.120),vec3(.215,.185,.075),smoothstep(.42,.62,n1*.6+n2*.4)),vec3(.120,.185,.050),uWarm*.7)*mix(1.,.35+1.25*s1,smoothstep(2600.,500.,D))*(.74+.46*s2);{vec2 wq=W.xz/310.+vec2(uT*.014*(1.+uWind*.25),uT*.004);float gs=texture(uTex,vec3(wq,.35)).r*.65+texture(uTex,vec3(wq*2.9,.7)).r*.35;re*=mix(.80,1.34,smoothstep(.40,.62,gs));re=mix(re,vec3(.52,.44,.30)*(.6+.7*s1),smoothstep(.50,.66,gs)*smoothstep(.45,.62,texture(uTex,W/3.1).a)*.55*smoothstep(1500.,200.,D));} // 바람이 갈대밭을 쓸고 지나갑니다
+    b*=mix(.62,1.,smoothstep(1.2,2.6,P.y+n3*.8));b=mix(b,re,smoothstep(.3,.6,mt));b=mix(b,leaf,smoothstep(.10,.30,wood));sp=0.;
   }else if(uKind==15){
     b=mix(b,grass*vec3(1.1,1.,.8),.65);float tm=smoothstep(.35,.55,mt),bx=tea(Q),ph=bx/.92,fw=fwidth(ph),row=smoothstep(.90,.50,abs(fract(ph)-.5)*2.);row=mix(row,.62,smoothstep(.30,.75,fw))*mix(step(.075,fract(ph/13.+.3)),.93,smoothstep(.25,.9,fw/13.*6.));b=mix(grass,vec3(.17,.135,.07),smoothstep(.46,.70,n2*.6+n4*.4)*.35);b=mix(b,leaf*vec3(.8,1.,.8),smoothstep(.10,.30,wood)*(1.-tm));b=mix(b,mix(vec3(.040,.036,.022),mix(vec3(.060,.140,.018),vec3(.125,.225,.032),n1*.5+uWarm*.4)*(.70+.6*n4)*(.85+.3*n2),row),tm);
   }else{
@@ -120,7 +121,7 @@ void main(){
   let KG = G.slice(0, from) + MATS + G.slice(to);
   KG = KG.replace('vec3 am=mix(uAmbD*.75,uAmbU,up*.5+.5)*ao*ao;', 'vec3 am=mix(uAmbD*1.1,uAmbU,up*.5+.5)*mix(2.4,1.18,smoothstep(.03,.34,uSun.y))*ao*mix(ao,1.,.35);');
   KG = KG.replace('b*=mix(.5,1.,smoothstep(uLake+.5,uLake+12.,P.y));', 'if(uKind!=11&&uKind<14)b*=mix(.55,1.,smoothstep(uLake+.5,uLake+9.,P.y));').replace('vec3 ground(', POSE + NOISE + TEA + 'uniform vec4 uPave;vec3 ground(');
-  let L = S.landF.replace(G, KG);
+  let L = S.landF.replace(G, KG.replace('(uKind==2?3.4:2.2)*det', '(uKind==2?3.4:uKind==14?.7:2.2)*det'));
   const swap = (a, b) => { if (!L.includes(a)) throw new Error('korea: ' + a.slice(0, 40)); L = L.replace(a, b); };
   swap('float gust=smoothstep(.42', 'if(uKind==10||uKind==13||uKind==17){vec3 q4=vec3(w2/57.,uT*.02),q5=vec3(w/21.,uT*.045);float z=smoothstep(5200.,300.,D);a+=((texture(uTex,q4).r-.5)*1.5+(texture(uTex,q5).r-.5)*1.3)*z;b+=((texture(uTex,q4.yxz+.6).r-.5)*1.5+(texture(uTex,q5.yxz+.1).r-.5)*1.3)*z;}float gust=smoothstep(.42');
   swap('float wet=vP.y<uLake+.6?1.:0.;', 'float wet=vP.y<.6?1.:0.;if(uKind==11){vec2 K=toPlace(vP.xz)-vec2(118.,18.);if(vP.y<uLake+.5&&dot(K,K)<24000.)wet=1.;}else if(uLake<-100.)wet=0.;');

@@ -4,7 +4,7 @@
   if (!window.SeaEngine) return;
   const { gl, mul, mul3, add3, look, use, set, shadowTex, shadowF, SHN, none } = window.SeaEngine, S = window.LandShaders;
   // 종류: 0 낮은 집, 1 아파트, 2 유리 건물, 3 흰 구조물, 4 불빛, 5 콘크리트, 6 금빛 유리, 7 바닷가 집, 8 주황 철골, 9 찻길,
-  // 23 화강암, 24 피라미드 돌층, 25 피라미드 겉돌,
+  // 23 화강암, 24 피라미드 돌층, 25 피라미드 겉돌, 26 나무판,
   // 10 파리 석조, 11 벽돌, 12 흰 회벽, 13 갈색 철탑, 14 석회암, 15 파란 돔, 16 흰 타일, 17 청동, 18 검은 지붕, 19 금, 20 금문교 주홍, 21 짙은 강철, 22 동석
   S.buildV = S.HEAD + `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 iP;layout(location=3) in vec4 iS;layout(location=4) in vec3 iK;uniform mat4 uVP;out vec3 vP,vN,vL,vS;flat out vec3 fN;flat out vec2 vK,vY;
 void main(){vY=vec2(cos(iP.w),sin(iP.w));float cp=cos(iS.w),sp=sin(iS.w),cy=cos(iP.w),sy=sin(iP.w);vec3 l=aP*iS.xyz,n=aN;if(iK.z!=0.){l.xz*=1.-iK.z*(aP.y+.5);if(abs(aN.y)<.5)n=normalize(vec3(aN.x,iK.z*.5*(abs(aN.x)*iS.x+abs(aN.z)*iS.z)/iS.y,aN.z));}vec3 a=vec3(l.x,l.y*cp+l.z*sp,-l.y*sp+l.z*cp),b=vec3(n.x,n.y*cp+n.z*sp,-n.y*sp+n.z*cp);vP=vec3(a.x*cy+a.z*sy,a.y,-a.x*sy+a.z*cy)+iP.xyz;vN=vec3(b.x*cy+b.z*sy,b.y,-b.x*sy+b.z*cy);vL=l;vS=iS.xyz;vK=iK.xy;fN=aN;gl_Position=uVP*vec4(vP,1.);}`;
@@ -34,7 +34,7 @@ void main(){
       vec2 gc=q/5.2+sd*31.,ic=floor(gc),fc=abs(fract(gc)-.5);float on=step(.70,hs(ic+floor(sd*97.)))*step(3.4,em);vec2 sz=.16+.24*vec2(hs(ic+3.),hs(ic+8.));vec2 ou=(fract(gc)-.5)+vec2(.10,.10);
       b*=1.-.45*on*fin*step(abs(ou.x),sz.x)*step(abs(ou.y),sz.y);b=mix(b,vec3(.55,.56,.56)*(.8+.3*hs(ic+1.)),on*fin*step(fc.x,sz.x)*step(fc.y,sz.y));
     }
-    if(k==16||k==22)e=uLit*vec3(.95,.93,.88)*.22;else if(k==14)e=uLit*b*vec3(1.,.72,.42)*.12;b=mix(b,vec3(.80,.84,.90),uSnow*.85);}
+    if(k==16||k==22)e=uLit*vec3(.95,.93,.88)*.22;else if(k==14)e=uLit*b*vec3(1.,.72,.42)*(sd>.92?.12:.045);b=mix(b,vec3(.80,.84,.90),uSnow*.85);}
   else if(k==1){
     vec3 w=sd<.4?vec3(.62,.60,.555):sd<.7?vec3(.56,.575,.59):vec3(.60,.53,.45);b=w;b*=.80+.30*hs(vec2(sd*91.,3.));if(face<.5){vec2 m=vec2(bx(f.x,.09,.91,bw.x),bx(f.y,.27,.92,bw.y));win=mix(.55,m.x*m.y,sharp);b*=1.-.22*sharp*bx(f.y,0.,.18,bw.y);b*=mix(.80,1.,sharp);}
     else{win=0.;float s=smoothstep(.24,.20,abs(vL.z/vS.z))*smoothstep(.70,.72,y/vS.y)*smoothstep(.94,.92,y/vS.y);b=mix(b,sd<.33?vec3(.10,.24,.42):sd<.66?vec3(.42,.17,.09):vec3(.12,.34,.27),s*.75);}
@@ -45,7 +45,7 @@ void main(){
     vec2 m=vec2(bx(f.x,.25,.77,bw.x),bx(f.y,.33,.77,bw.y));win=mix(.24,m.x*m.y,sharp);b=k==7?vec3(.60,.585,.55):sd<.45?vec3(.31,.155,.105):sd<.75?vec3(.50,.45,.38):vec3(.42,.41,.40);e=uLit*mix(.13*grain,step(.60,r1)*win,sharp)*vec3(1.,.70,.40)*.7;gls=win*.6;
   }else if(k==10||k==11||k==14){
     vec2 m=vec2(bx(f.x,.29,.71,bw.x),bx(f.y,.21,.79,bw.y));win=mix(.26,m.x*m.y,sharp);b=k==10?mix(vec3(.60,.525,.405),vec3(.68,.62,.51),sd):k==11?(sd<.4?vec3(.225,.115,.085):sd<.7?vec3(.31,.235,.175):vec3(.42,.385,.335)):vec3(.56,.48,.35);
-    if(k==10){float bl=smoothstep(.10,.0,abs(f.y-.06))*step(.5,abs(fract(id.y/3.)-.33)*3.);b*=1.-.35*sharp*bl;}b*=.86+.22*texture(uTex,vP/31.).a;float on=step(k==14?.80:.58,r1)*win;e=uLit*mix(.17*grain,on,sharp)*vec3(1.,.72,.42)*.62;if(k==14)e+=uLit*b*vec3(1.,.72,.42)*.55*exp(-max(y,0.)/70.);gls=win*.6;
+    if(k==10){float bl=smoothstep(.10,.0,abs(f.y-.06))*step(.5,abs(fract(id.y/3.)-.33)*3.);b*=1.-.35*sharp*bl;}b*=.86+.22*texture(uTex,vP/31.).a;float on=step(k==14?.80:.58,r1)*win;e=uLit*mix(.17*grain,on,sharp)*vec3(1.,.72,.42)*.62;if(k==14)e+=uLit*b*vec3(1.,.72,.42)*(sd>.92?.60:.10+.5*sd*sd)*exp(-max(y,0.)/(sd>.92?70.:22.));gls=win*.6;
   }else if(k==12){
     vec2 m=vec2(bx(f.x,.37,.63,bw.x),bx(f.y,.25,.69,bw.y));win=m.x*m.y*step(.45,r2)*sharp;b=sd<.86?vec3(.62,.61,.585):sd<.93?vec3(.70,.50,.36):vec3(.74,.64,.45);b=mix(b,vec3(.06,.13,.25),win);e=uLit*(vec3(1.,.72,.40)*(win*step(.35,r1)*1.5+.30*exp(-abs(y-vS.y*.55)/5.)*step(.35,sd)+.05));
   }else if(k==13){b=vec3(.155,.108,.078);e=uLit*vec3(1.,.60,.20)*(.36+.22*smoothstep(0.,.5,abs(N.y)))*(1.+.5*step(.985,hs(floor(vP.xy*.4)+floor(uT*3.))));}
@@ -53,6 +53,7 @@ void main(){
   else if(k==17){b=vec3(.20,.385,.325);e=uLit*vec3(.7,1.,.85)*.10;}else if(k==18)b=vec3(.105,.118,.140);else if(k==19){b=vec3(.70,.45,.12);gls=.35;e=uLit*vec3(1.,.66,.2)*.25;}
   else if(k==22){b=vec3(.40,.39,.36)*(.93+.09*texture(uTex,vP/6.).a);e=uLit*vec3(.95,.93,.88)*.24;}else if(k==21){b=vec3(.135,.145,.155);e=uLit*vec3(1.,.74,.45)*.10;}else if(k==20){b=vec3(.52,.115,.045);e=uLit*vec3(1.,.42,.16)*.13;}else if(k==8)b=vec3(.55,.20,.07);else b=k==3?vec3(.66,.67,.68):vec3(.42,.41,.39);
   if(k==23){vec2 jt=abs(fract(vP.xz/6.)-.5);b=vec3(.47,.385,.32)*(.88+.2*texture(uTex,vP/7.).a);if(top)b*=1.-.22*smoothstep(.47,.49,max(jt.x,jt.y))*(1.-smoothstep(.3,1.2,fwidth(vP.x)+fwidth(vP.z)));e=uLit*b*vec3(1.,.74,.44)*(top?.20:.12);}
+  if(k==26){b=vec3(.33,.255,.18)*(.75+.5*texture(uTex,vP/vec3(3.,9.,3.)).a);e=uLit*vec3(1.,.70,.40)*.05;}
   if(k==24||k==25){float n1=texture(uTex,vP/90.).r,n2=texture(uTex,vP/23.).b,c0=(y+n1*1.2)/1.42,fw=fwidth(c0),ln=mix(smoothstep(.02,.34,abs(fract(c0)-.5)),.70,smoothstep(.25,.9,fw));float bk=hs(vec2(floor(u/2.1+hs(vec2(floor(c0),2.))*3.),floor(c0)));bk=mix(bk,.5,smoothstep(.25,.9,max(fw,fwidth(u)/2.1)));
     b=mix(vec3(.385,.285,.185),vec3(.60,.465,.315),n2*.55+n1*.45)*(.56+.52*ln)*(.82+.34*bk);b*=.80+.36*texture(uTex,vec3(u/40.,y/160.,sd)).b;N=normalize(N+vec3(0.,(ln-.5)*-.5,0.)+(vec3(n2,.5,texture(uTex,vP.zyx/23.).b)-.5)*.5);
     if(k==25)b=mix(b,vec3(.62,.535,.41)*(.80+.34*n2),.8);e=uLit*b*vec3(1.,.66,.30)*(.40+.42*max(dot(normalize(vN),normalize(vec3(.5,.3,.8))),0.))*exp(-max(y,0.)/80.);}
@@ -138,7 +139,7 @@ void main(){
       // 돌려 깎은 모양: 아래부터 [반지름, 높이]
       lathe(x, y, z, line, type, seed = 0.5, M = 20) { const g = []; for (let i = 0; i <= M; i++) { const t = (i / M) * 6.28318; g.push(line.map(([r, h]) => [x + Math.sin(t) * Math.max(r, 0.01), y + h, z + Math.cos(t) * Math.max(r, 0.01)])); } api.sheet(g, type, seed, [x, y + line[0][1] - 1, z]); },
       // 나무 한 그루 (y 는 밑동). 가까우면 촘촘한 모형을 씁니다
-      tree(x, y, z, h, kind = 1, seed = rnd(), w = kind === 0 ? 0.42 : kind === 3 ? 0.9 : 0.95) { const p = world(x, z), key = (Math.hypot(...p) < (phone ? 160 : 330) ? 'near' : 'far') + kind; (wood[key] = wood[key] || []).push(p[0], y, p[1], seed * 6.283, h * w, h, h * w, 0, kind, seed, 0); },
+      tree(x, y, z, h, kind = 1, seed = rnd(), w = kind === 0 ? 0.42 : kind === 3 ? 0.9 : 0.95) { const p = world(x, z), key = (Math.hypot(...p) < (phone ? 110 : kind === 0 ? 280 : 170) * Math.min(1, h / 9) ? 'near' : 'far') + kind; (wood[key] = wood[key] || []).push(p[0], y, p[1], seed * 6.283, h * w, h, h * w, 0, kind, seed, 0); },
       jet: (a, b, side) => { const A = world(a[0], a[2]), B = world(b[0], b[2]), o = world(cx, cz), q = world(cx + side[0], cz + side[1]); jets.push({ uA: [A[0], a[1], A[1]], uB: [B[0], b[1], B[1]], uSide: [q[0] - o[0], 0, q[1] - o[1]] }); },
       // 화면에 들어올 자리인지
       seen: (x, z, pad = 150) => { const [X, Z] = world(x, z), r = -Z; return r > -120 && Math.abs(X) < r * tan * 1.25 + pad + 160 ? r : -1; },
