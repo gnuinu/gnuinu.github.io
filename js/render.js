@@ -90,7 +90,7 @@ function createRenderer(canvas, count, shadowSize) {
   const BOX = `
   uniform mat3 uRot;
   // o 에서 d 로 가는 선이 한 변의 절반이 b 인 상자에 닿는 거리. 빗나가면 x>y
-  vec2 slab(vec3 o,vec3 d,float b){ vec3 k=abs(b/d),m=-o/d,n=m-k,f=m+k; return vec2(max(max(n.x,n.y),n.z),min(min(f.x,f.y),f.z)); }`;
+  vec2 slab(vec3 o,vec3 d,float b){ d+=(1.-step(1e-5,abs(d)))*1e-5; vec3 k=abs(b/d),m=-o/d,n=m-k,f=m+k; return vec2(max(max(n.x,n.y),n.z),min(min(f.x,f.y),f.z)); }`;
   const makeBlock = () => ({
     solid: link(COMMON + BEAD_IN + `
     void main(){
@@ -101,11 +101,11 @@ function createRenderer(canvas, count, shadowSize) {
     in vec2 vQ; flat in vec3 vO; flat in float vR; flat in vec3 vC;
     uniform vec3 uBg; out vec4 o;
     void main(){
-      vec3 eye=vec3(0.,0.,D),d=normalize(vO+vec3(vQ,0.)-eye);
-      vec3 lo=(eye-vO)*uRot,ld=d*uRot;
+      vec3 at=vec3(vQ,0.),d=normalize(vO+at-vec3(0.,0.,D));
+      vec3 lo=at*uRot,ld=d*uRot; // 눈이 아니라 상자 옆에서 재야 소수점이 모자라 지직거리지 않습니다
       vec2 t=slab(lo,ld,vR); float gap=t.y-t.x,a=clamp(gap/fwidth(gap)+.5,0.,1.);
       if(gap<=0.||a<=0.) discard;
-      vec3 p=(lo+ld*t.x)/vR,P=eye+d*t.x;
+      vec3 p=(lo+ld*t.x)/vR,P=vO+at+d*t.x;
       vec3 n=uRot*normalize(sign(p)*pow(min(abs(p),1.),vec3(18.)));
       gl_FragDepth=.5-P.z/32.;
       float sh=shadow(P+n*.035,.09,8),dif=max(dot(n,L),0.)*sh;

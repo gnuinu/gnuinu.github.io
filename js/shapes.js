@@ -109,6 +109,92 @@ function lettering(limit, lines, color, leading = 2.05, cut = CUTS.round) {
   return { spots, w, h };
 }
 
+// 방문자가 적은 글자. 이 기기의 글꼴로 한 번 그려 보고 그 안쪽에 알갱이를 놓습니다. 이모지는 제 색을 그대로 씁니다.
+// layers 의 앞은 획을 굵히거나(+) 깎는(-) 정도, 뒤는 층입니다.
+const HAND = {
+  round: { weight: 800, layers: [[0.1, 0], [0.02, 1], [-0.1, 1.75], [0.02, -1]] },
+  thin: { weight: 300, layers: [[0, 0], [-0.04, 1], [-0.04, -1]] },
+  pixel: { weight: 700, layers: [[0, 0], [0, 1], [0, 2], [0, -1]], dots: 16 },
+  slant: { weight: 800, layers: [[0.1, 0], [0.02, 1], [-0.1, 1.75], [0.02, -1]], lean: 0.24 },
+  wet: [[0, 0], [-0.03, 1.1], [-0.09, 2.1], [-0.16, 2.9], [-0.05, -1]],
+};
+const letters = (text) => (Intl.Segmenter ? [...new Intl.Segmenter().segment(text)].map((s) => s.segment) : [...text]);
+const tidy = (text, most = 14) => letters(String(text || '').replace(/[\s\p{Cc}]+/gu, ' ').trimStart()).slice(0, most).join('');
+const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+
+function handwriting(limit, text, room, color, look, wet) {
+  const cut = HAND[look], EM = 2, LINE = 2.2, UNIT = 60, lean = cut.lean || 0;
+  const font = (px) => `${cut.weight} ${px}px ${getComputedStyle(document.body).fontFamily}`;
+  pen.setTransform(1, 0, 0, 1, 0, 0); pen.font = font(100);
+  const wide = (s) => (pen.measureText(s).width / 100) * EM;
+  // 한 줄에서 세 줄까지 나눠 보고 가장 크게 보이는 쪽을 고릅니다. 낱말 가운데를 끊는 것은 훨씬 커질 때만 합니다.
+  const chars = letters(text.trim()), n = chars.length, line = (a, b) => chars.slice(a, b).join('').trim();
+  let best = null;
+  const weigh = (...cuts) => {
+    const at = [0, ...cuts, n], lines = at.slice(1).map((b, i) => line(at[i], b)).filter(Boolean);
+    const whole = cuts.every((c) => chars[c] === ' ' || chars[c - 1] === ' ');
+    const w = Math.max(...lines.map(wide)) + 0.3 + lean * 2, h = lines.length * LINE, score = Math.min(room / w, 1 / h) * (whole ? 1 : 0.78);
+    if (!best || score > best.score) best = { score, lines, w, h: h + 0.4 };
+  };
+  weigh();
+  for (let a = 1; a < n; a++) { weigh(a); for (let b = a + 1; b < n; b++) weigh(a, b); }
+  const { lines, w, h } = best;
+
+  // 글과 이모지를 나눠 그립니다. 획을 깎는 붓이 이모지를 지우지 않게 합니다.
+  const runs = lines.flatMap((words, row) => {
+    const list = [], from = -wide(words) / 2, y = (row - (lines.length - 1) / 2) * LINE;
+    for (const ch of letters(words)) {
+      const emoji = EMOJI.test(ch), end = list.at(-1);
+      if (end && end.emoji === emoji) end.text += ch; else list.push({ text: ch, emoji });
+    }
+    let past = '';
+    return list.map((r) => { const at = from + wide(past); past += r.text; return { ...r, x: at, y, w: wide(r.text) }; });
+  });
+  const paint = (scale, grow) => {
+    pad.width = Math.ceil(w * scale); pad.height = Math.ceil(h * scale);
+    pen.font = font(EM * scale); pen.textBaseline = 'alphabetic'; pen.fillStyle = pen.strokeStyle = '#000'; pen.lineJoin = pen.lineCap = 'round';
+    const m = pen.measureText('가H'), up = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    for (const r of runs) {
+      const x = (r.x + w / 2) * scale, y = (r.y + h / 2) * scale + up;
+      pen.setTransform(1, 0, -lean, 1, lean * y - lean * up, 0);
+      pen.globalCompositeOperation = 'source-over'; pen.fillText(r.text, x, y);
+      if (r.emoji || !grow) continue;
+      pen.lineWidth = Math.abs(grow) * scale;
+      if (grow < 0) pen.globalCompositeOperation = 'destination-out';
+      pen.strokeText(r.text, x, y);
+    }
+    pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalCompositeOperation = 'source-over';
+    return { data: pen.getImageData(0, 0, pad.width, pad.height).data, width: pad.width, scale };
+  };
+  const colored = (x, y) => { const row = Math.min(lines.length - 1, Math.max(0, Math.round(y / LINE + (lines.length - 1) / 2))); return runs.some((r) => r.emoji && Math.abs(r.y - (row - (lines.length - 1) / 2) * LINE) < 0.01 && x > r.x - 0.1 && x < r.x + r.w + 0.1); };
+  const plates = new Map();
+  const layers = (wet && !cut.dots && look !== 'thin' ? HAND.wet : cut.layers).map(([grow, layer]) => {
+    if (!plates.has(grow)) plates.set(grow, paint(cut.dots ? cut.dots / EM : UNIT, grow));
+    return [plates.get(grow), layer];
+  });
+  let box = null;
+  const spots = fit(limit, 0.049, (d) => {
+    const s = new Spots();
+    for (const [plate, layer] of layers) {
+      const shift = layer % 2 ? d / 2 : 0;
+      let row = 0;
+      for (let y = -h / 2 + d / 2; y < h / 2; y += d * 0.866, row++) {
+        for (let x = -w / 2 + (row % 2 ? d / 2 : d); x < w / 2; x += d) {
+          const k = (Math.floor((y + h / 2) * plate.scale) * plate.width + Math.floor((x + w / 2) * plate.scale)) * 4;
+          if (!(plate.data[k + 3] > (cut.dots ? 100 : 127))) continue;
+          const own = colored(x, y) && [0, 1, 2].map((i) => (plate.data[k + i] / 255) ** 2.2);
+          s.add(x + shift * 0.5, -y + shift * 0.3, layer * d * 0.8, d * (0.5 + Math.random() * 0.1), own || color(x, -y));
+        }
+      }
+    }
+    return s;
+  });
+  // 글꼴마다 위아래 빈자리가 달라 실제로 놓인 자리를 재서 가운데로 옮깁니다.
+  const xs = spots.list.map((p) => p[0]), ys = spots.list.map((p) => p[1]), low = (l) => l.reduce((a, b) => Math.min(a, b), Infinity), high = (l) => l.reduce((a, b) => Math.max(a, b), -Infinity);
+  if (xs.length) { box = [low(xs), high(xs), low(ys), high(ys)]; const cx = (box[0] + box[1]) / 2, cy = (box[2] + box[3]) / 2; spots.list.forEach((p) => { p[0] -= cx; p[1] -= cy; }); }
+  return { spots, w: box ? box[1] - box[0] + 0.3 : 1, h: box ? box[3] - box[2] + 0.3 : 1 };
+}
+
 // 옆모습 곡선 [[반지름, 높이], ...] 을 돌려서 겉면에 자리를 놓습니다.
 function revolve(spots, curve, d, color, place = (x, y, z) => [x, y, z]) {
   let carry = 0, ring = 0;

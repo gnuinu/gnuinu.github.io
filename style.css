@@ -54,7 +54,7 @@ main .text{transition:opacity .25s}
 html:has(.skin[open]) main .text,html:has(.skin[open]) .next{opacity:0;pointer-events:none}
 /* 고르는 창은 아래쪽에 띄워 바뀌는 로고가 계속 보이게 합니다. */
 .looks{
-  position:fixed;z-index:3;left:var(--edge);bottom:24px;display:grid;gap:14px;width:min(400px,100vw - 24px);max-height:calc(100svh - 96px);overflow:auto;overscroll-behavior:contain;
+  position:fixed;z-index:3;left:var(--edge);bottom:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:min(400px,100vw - 24px);max-height:calc(100svh - 96px);overflow:auto;overscroll-behavior:contain;
   padding:18px;border-radius:26px;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 16%,transparent),0 18px 44px rgb(8 10 22/.24);
 }
 .looks fieldset{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;min-width:0;margin:0;padding:0;border:0}
@@ -89,7 +89,11 @@ html:has(.skin[open]) main .text,html:has(.skin[open]) .next{opacity:0;pointer-e
 .words label:has(:checked){background:var(--ink);color:var(--bg)}
 .looks label:has(:focus-visible){outline:3px solid currentColor;outline-offset:2px;z-index:1}
 .words label:has(:checked:focus-visible){outline-color:var(--ink)}
-.looks button{justify-content:center;min-height:46px;color:inherit;border:0;border-radius:23px;background:color-mix(in srgb,var(--ink) 13%,transparent);font-weight:700;cursor:pointer}
+.looks>input{position:static;opacity:1;pointer-events:auto;width:100%;min-width:0;min-height:48px;padding:0 16px;border:0;border-radius:14px;background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:700}
+.looks>input::placeholder{color:inherit;opacity:.62;font-weight:500}
+.looks>input:focus-visible{outline:3px solid var(--ink);outline-offset:0}
+.deeds{display:grid;grid-template-columns:.7fr 1fr 1fr;gap:8px}
+.looks button{justify-content:center;min-height:46px;padding:0 6px;font-size:.9375rem;letter-spacing:-.02em;white-space:nowrap;color:inherit;border:0;border-radius:23px;background:color-mix(in srgb,var(--ink) 13%,transparent);font-weight:700;cursor:pointer}
 .looks button:active{transform:scale(.97)}
 
 section{
@@ -221,6 +225,9 @@ dialog li a:hover,dialog li a:focus-visible{background:var(--ink);color:var(--bg
   html:not(:lang(ko)) .menu .plain{padding-inline:6px;margin-right:6px}
 }
 @media(max-width:345px){.brand{display:none}header{justify-content:flex-end}}
+/* 낮은 화면에서는 고르는 창의 제목을 접어 글자가 보일 자리를 남깁니다. */
+@media(max-aspect-ratio:95/100) and (max-height:700px){.looks{gap:6px;padding:12px}.stuff legend,.hues legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.stuff label{padding:6px 0 5px;gap:4px}.looks>input{min-height:44px}.looks button{min-height:44px}}
+@media(max-width:374px){html:not(:lang(ko)) .looks label{font-size:.75rem}html:not(:lang(ko)) .stuff label{font-size:.6875rem}.looks button{font-size:.875rem;padding:0 2px}}
 @media(max-width:350px){
   html:not(:lang(ko)) .menu{gap:0}
   html:not(:lang(ko)) header button{padding:0 12px}

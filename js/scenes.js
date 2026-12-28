@@ -12,7 +12,7 @@ const HUES = {
   ink: { list: ['#14161c', '#2b2f39', '#4b515e', '#7d8493', '#a9afbb', '#7d8493', '#4b515e', '#2b2f39'], night: ['#ffffff', '#dfe3ec', '#b7bdcb', '#8a91a1', '#6a7182', '#8a91a1', '#b7bdcb', '#dfe3ec'], bg: '#f2f2f0', hue: 220, sat: 0.06 },
 };
 // 지금 고른 겉모습. app.js 가 채웁니다.
-const LOOK = { hue: 'rainbow', cut: 'round', move: 'still', dark: false, bg: '#eef1f7' };
+const LOOK = { hue: 'rainbow', cut: 'round', move: 'still', text: '', dark: false, bg: '#eef1f7' };
 const hues = () => { const h = HUES[LOOK.hue]; return ((LOOK.dark && h.night) || h.list).map(linear); };
 const byDiagonal = (w) => {
   const list = hues(), n = list.length, { band } = HUES[LOOK.hue];
@@ -32,6 +32,10 @@ const SCENES = {};
 SCENES.home = {
   bg: '#eef1f7', ink: '#141722', push: 1.25, stiff: 62, wide: true, par: 0.5, logo: true, rub: 0.068,
   build(limit, portrait) {
+    if (LOOK.text.trim()) {
+      const made = handwriting(limit, LOOK.text, (innerWidth / innerHeight) * (portrait ? 2.2 : 1.48), byDiagonal(portrait ? 4 : 8), LOOK.cut, LOOK.wet);
+      if (made.spots.count) { this.box = [made.w, made.h * 1.1]; return made.spots; }
+    }
     const { spots, w, h } = lettering(limit, portrait ? ['gnu', 'inu'] : ['gnuinu'], byDiagonal(portrait ? 4 : 8), LOOK.wet && portrait ? 2.7 : 2.05, logoCut());
     this.box = [w, portrait ? h : h - 0.2];
     return spots;

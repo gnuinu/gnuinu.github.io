@@ -31,6 +31,7 @@
     let kept = null; try { kept = localStorage.getItem('gnuinu:' + key); } catch {}
     LOOK[key] = [query.get(key), kept].find((v) => v && choices(key).includes(v)) || LOOK[key];
   }
+  { let kept = null; try { kept = localStorage.getItem('gnuinu:text'); } catch {} LOOK.text = tidy(query.get('text') ?? kept); }
   LOOK.dark = LOOK.skin in DARK; LOOK.wet = LOOK.skin === 'liquid' || LOOK.skin === 'mercury';
   const hsl = (h, s, l) => '#' + [0, 8, 4].map((n) => { const k = (n + h / 30) % 12, v = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }).join('');
   // 장면의 배경. 색 조합을 고르면 같은 밝기에서 색만 바꾸고(글씨가 읽히는 범위 안에서), 밤과 네온은 어둡게 내립니다.
@@ -96,7 +97,7 @@
       // 위 단추와 아래 글 사이에 남는 자리를 재서 그 안에 꼭 맞춥니다.
       const u = 10 / H, top = 64; let end = sections.find((s) => SCENES[s.id] === scene).querySelector('.text').offsetTop - 14;
       // 고르는 창이 열려 있으면 그 위에 맞춰 모양이 가려지지 않게 합니다
-      if (look.open) end = Math.max(top + 120, look.querySelector('.looks').getBoundingClientRect().top - 14);
+      if (look.open) end = Math.max(top + 80, look.querySelector('.looks').getBoundingClientRect().top - 14);
       x = 0; y = 5 - ((top + end) / 2) * u; w = wide * 0.88; h = Math.max(1, Math.min(5.2, (end - top) * u));
     }
     else if (scene.wide && look.open) { const a = look.querySelector('.looks').getBoundingClientRect().right + 24, b = W - 70; x = ((a + b) / 2 - W / 2) * (10 / H); y = 0.6; w = (b - a) * (10 / H); h = 5.4; }
@@ -154,7 +155,7 @@ cam.fine = scene.fine; cam.dye = scene.dye; cam.deep = scene.deep; cam.enamel = 
 
   // 겉모습 고르기. 바꾸면 알갱이가 한 번 흩어졌다가 새 모습으로 모입니다.
   function show() {
-    look.querySelectorAll('input').forEach((r) => { r.checked = r.value === LOOK[r.name]; r.closest('label').hidden = !choices(r.name).includes(r.value); });
+    look.querySelectorAll('input[type=radio]').forEach((r) => { r.checked = r.value === LOOK[r.name]; r.closest('label').hidden = !choices(r.name).includes(r.value); });
     document.getElementById('hue-now').textContent = look.querySelector('input[name=hue]:checked').closest('label').textContent.trim();
   }
   function wear(next) {
@@ -171,8 +172,53 @@ cam.fine = scene.fine; cam.dye = scene.dye; cam.deep = scene.deep; cam.enamel = 
   show();
   addEventListener('langchange', show);
   look.addEventListener('toggle', () => { place(); sim.wake(); });
-  look.addEventListener('change', (e) => wear({ [e.target.name]: e.target.value }));
+  look.addEventListener('change', (e) => { if (e.target.name) wear({ [e.target.name]: e.target.value }); });
   document.getElementById('mix').addEventListener('click', () => wear(Object.fromEntries(KEYS.map((key) => [key, pick(choices(key).filter((v) => v !== LOOK[key]))]))));
+
+  // 내 글자: 적는 대로 로고 자리에 모입니다. 비우면 원래 로고로 돌아옵니다.
+  const field = document.getElementById('mine');
+  field.value = LOOK.text;
+  let typing = 0;
+  const write = () => {
+    const text = tidy(field.value);
+    if (text === LOOK.text) return;
+    LOOK.text = text;
+    try { if (text.trim()) localStorage.setItem('gnuinu:text', text); else localStorage.removeItem('gnuinu:text'); } catch {}
+    if (scene === SCENES.home) { settle(scene, 0.6, 0.15); place(); } else document.getElementById('home').scrollIntoView();
+  };
+  field.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(write, 280); });
+  field.addEventListener('change', () => { clearTimeout(typing); write(); field.value = LOOK.text; });
+  field.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) field.blur(); });
+  document.getElementById('name-it').addEventListener('click', () => { look.open = true; field.focus({ preventScroll: true }); field.select(); });
+
+  // 단추의 말을 잠깐 바꿔 결과를 알립니다.
+  const tell = (button, ko) => { button.textContent = Lang.t(ko); clearTimeout(button.wait); button.wait = setTimeout(() => { button.textContent = Lang.t(button.dataset.ko); }, 1800); };
+  document.getElementById('send').addEventListener('click', async (e) => {
+    const url = new URL(location.pathname, location.origin);
+    if (LOOK.text.trim()) url.searchParams.set('text', LOOK.text.trim());
+    for (const key of KEYS) url.searchParams.set(key, LOOK[key]);
+    if (matchMedia('(pointer:coarse)').matches && navigator.share) { try { await navigator.share({ url: url.href }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url.href); tell(e.target, '복사했습니다'); } catch { prompt(Lang.t('주소 복사'), url.href); }
+  });
+  // 그림 저장: 지금 모양을 화면 비율 그대로 가운데에 두고 긴 쪽 3840 픽셀로 다시 그립니다.
+  document.getElementById('keep').addEventListener('click', (e) => {
+    const button = e.target, was = { x: cam.x, y: cam.y, scale: cam.scale }, [bw, bh] = scene.box;
+    const long = Math.min(small ? 2880 : 3840, view3d.gl.getParameter(view3d.gl.MAX_RENDERBUFFER_SIZE)), k = long / Math.max(W, H);
+    Object.assign(cam, { x: 0, y: 0, scale: Math.min((10 * W / H) * 0.84 / bw, 7 / bh) });
+    canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
+    let done;
+    try { draw(); done = new Promise((ok) => canvas.toBlob(ok, 'image/png')); } catch { done = Promise.resolve(null); }
+    Object.assign(cam, was); canvas.width = 1; resize(); draw();
+    tell(button, '만드는 중');
+    done.then(async (blob) => {
+      if (!blob) return tell(button, '저장하지 못했습니다');
+      const file = new File([blob], `gnuinu-${(LOOK.text.trim() || 'gnuinu').replace(/[\\/:*?"<>|\s]+/g, '-')}.png`, { type: 'image/png' });
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return tell(button, '저장했습니다'); } catch (err) { if (err.name === 'AbortError') return tell(button, button.dataset.ko); } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+      tell(button, '저장했습니다');
+    });
+  });
   document.addEventListener('pointerdown', (e) => { if (!look.contains(e.target)) look.open = false; });
   look.addEventListener('keydown', (e) => { if (e.key === 'Escape' && look.open) { look.open = false; look.querySelector('summary').focus(); } });
 
@@ -213,7 +259,7 @@ cam.fine = scene.fine; cam.dye = scene.dye; cam.deep = scene.deep; cam.enamel = 
     heat *= Math.exp(-2.6 * dt);
     if (scene.tick) scene.tick(dt, sim);
 
-    const ease = 1 - Math.exp(-5.5 * dt);
+    const ease = calm.matches ? 1 : 1 - Math.exp(-5.5 * dt);
     cam.rub = scene.rub; // 햄버거 수처럼 장면 안에서 바뀝니다
     cam.x += (goal.x - cam.x) * ease; cam.y += (goal.y - cam.y) * ease; cam.scale += (goal.scale - cam.scale) * ease;
     for (let k = 0; k < 3; k++) cam.bg[k] += (goal.bg[k] - cam.bg[k]) * (1 - Math.exp(-7 * dt));

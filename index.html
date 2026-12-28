@@ -24,14 +24,14 @@
 // 홈 화면(home/)에서 "이 화면부터 보기"를 켠 사람은 바로 그쪽으로 보냅니다. 사이트 안에서 온 링크와 #주소는 그대로 둡니다.
 try { if (localStorage.getItem('gnuinu:start') === 'home' && !location.hash && !document.referrer.startsWith(location.origin + '/')) location.replace('home/'); } catch {}
 </script>
-<script src="js/words.js?v=1227k"></script>
+<script src="js/words.js?v=1229a"></script>
 <script src="js/lang.js?v=1227c"></script>
 <link rel="stylesheet" href="lang.css?v=1227c">
-<link rel="stylesheet" href="style.css?v=1227k">
-<script src="js/render.js?v=1227k" defer></script>
-<script src="js/shapes.js?v=1227k" defer></script>
-<script src="js/scenes.js?v=1227k" defer></script>
-<script src="js/app.js?v=1227k" defer></script>
+<link rel="stylesheet" href="style.css?v=1229a">
+<script src="js/render.js?v=1229a" defer></script>
+<script src="js/shapes.js?v=1229a" defer></script>
+<script src="js/scenes.js?v=1229a" defer></script>
+<script src="js/app.js?v=1229a" defer></script>
 <script src="js/today.js?v=1226a" defer></script>
 </head>
 <body>
@@ -42,11 +42,12 @@ try { if (localStorage.getItem('gnuinu:start') === 'home' && !location.hash && !
   <a class="brand" href="#home">gnuinu</a>
   <div class="menu"><details class="skin" id="skin"><summary aria-label="겉모습 바꾸기" title="겉모습 바꾸기"><i></i></summary>
     <div class="looks">
+      <input id="mine" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="이름이나 이모지를 적어 보세요" aria-label="내 글자">
       <fieldset class="stuff"><legend>재질</legend><label><input type="radio" name="skin" value="bead" autocomplete="off"><i data-skin="bead"></i><span>구슬</span></label><label><input type="radio" name="skin" value="liquid" autocomplete="off"><i data-skin="liquid"></i><span>액체</span></label><label><input type="radio" name="skin" value="mercury" autocomplete="off"><i data-skin="mercury"></i><span>수은</span></label><label><input type="radio" name="skin" value="block" autocomplete="off"><i data-skin="block"></i><span>블록</span></label><label><input type="radio" name="skin" value="night" autocomplete="off"><i data-skin="night"></i><span>밤</span></label><label><input type="radio" name="skin" value="neon" autocomplete="off"><i data-skin="neon"></i><span>네온</span></label></fieldset>
       <fieldset class="hues"><legend>색 <b id="hue-now">무지개</b></legend><label><input type="radio" name="hue" value="rainbow" autocomplete="off"><i data-hue="rainbow"></i><span>무지개</span></label><label><input type="radio" name="hue" value="sunset" autocomplete="off"><i data-hue="sunset"></i><span>노을</span></label><label><input type="radio" name="hue" value="ocean" autocomplete="off"><i data-hue="ocean"></i><span>바다</span></label><label><input type="radio" name="hue" value="forest" autocomplete="off"><i data-hue="forest"></i><span>숲</span></label><label><input type="radio" name="hue" value="candy" autocomplete="off"><i data-hue="candy"></i><span>솜사탕</span></label><label><input type="radio" name="hue" value="gold" autocomplete="off"><i data-hue="gold"></i><span>금</span></label><label><input type="radio" name="hue" value="stripe" autocomplete="off"><i data-hue="stripe"></i><span>색동</span></label><label><input type="radio" name="hue" value="ink" autocomplete="off"><i data-hue="ink"></i><span>먹</span></label></fieldset>
       <fieldset class="words"><legend>글자</legend><label><input type="radio" name="cut" value="round" autocomplete="off"><span>둥글게</span></label><label><input type="radio" name="cut" value="thin" autocomplete="off"><span>가늘게</span></label><label><input type="radio" name="cut" value="pixel" autocomplete="off"><span>각지게</span></label><label><input type="radio" name="cut" value="slant" autocomplete="off"><span>기울게</span></label></fieldset>
       <fieldset class="words"><legend>움직임</legend><label><input type="radio" name="move" value="still" autocomplete="off"><span>가만히</span></label><label><input type="radio" name="move" value="wave" autocomplete="off"><span>물결</span></label><label><input type="radio" name="move" value="sway" autocomplete="off"><span>흔들</span></label><label><input type="radio" name="move" value="hop" autocomplete="off"><span>통통</span></label></fieldset>
-      <button type="button" id="mix">무작위로 섞기</button>
+      <div class="deeds"><button type="button" id="mix">섞기</button><button type="button" id="keep" data-ko="그림 저장">그림 저장</button><button type="button" id="send" data-ko="주소 복사">주소 복사</button></div>
     </div></details><label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></svg><select id="lang" data-lang aria-label="언어" autocomplete="off"></select></label><a class="plain" href="home/">홈으로</a><button type="button" data-all>전체 앱</button></div>
 </header>
 
@@ -67,7 +68,7 @@ try { if (localStorage.getItem('gnuinu:start') === 'home' && !location.hash && !
     <div class="text">
       <h1>바로 열리는<br>작은 웹 앱 여섯 개</h1>
       <p>설치도 가입도 없습니다. <span class="gl-only">알갱이를 건드려 보고, 아래로 내려가 하나씩 만져 보세요.</span><span class="nogl-only">아래로 내려가 하나씩 살펴보고 바로 열어 보세요.</span></p>
-      <p class="go"><a class="button" href="#hanjan"><span class="gl-only">만져 보기</span><span class="nogl-only">둘러보기</span></a><button type="button" class="plain" data-all>전체 앱 보기</button></p>
+      <p class="go"><a class="button" href="#hanjan"><span class="gl-only">만져 보기</span><span class="nogl-only">둘러보기</span></a><button type="button" class="plain gl-only" id="name-it">내 이름 써 보기</button><button type="button" class="plain nogl-only" data-all>전체 앱 보기</button></p>
     </div>
     <a class="next" href="#hanjan" aria-label="다음: 한잔각"></a>
   </section>
