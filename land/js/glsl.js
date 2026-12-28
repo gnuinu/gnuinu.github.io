@@ -219,6 +219,9 @@ void main(){
   if(uKeep>0.){vec3 P=uEye+d*D;vec4 c=uOldVP*vec4(P,1.);vec2 u=c.xy/c.w*.5+.5;if(all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec4 h=textureLod(uPast,u,0.);float hd=textureLod(uPastD,u,0.).g;float k=uKeep*smoothstep(.35,.05,abs(hd-far)/far);r=mix(r,h,k);}}
   o=r;oD=vec4(D,far,0.,1.);
 }`;
+  // 구름은 점마다 다른 자리에서 재므로, 이웃한 점끼리 고르게 섞어 알갱이를 지웁니다 (깊이가 다른 점은 섞지 않습니다)
+  S.calmF = HEAD + `in vec2 v;layout(location=0) out vec4 o;layout(location=1) out vec4 oD;uniform sampler2D uFogT,uFogD;
+void main(){ivec2 n=textureSize(uFogT,0)-1,i=ivec2(gl_FragCoord.xy);vec4 d=texelFetch(uFogD,i,0),a=vec4(0);float w=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(abs(x)+abs(y)>3)continue;ivec2 q=clamp(i+ivec2(x,y),ivec2(0),n);float g=exp(-float(x*x+y*y)*.28)/(.03+abs(texelFetch(uFogD,q,0).g-d.g)/d.g);a+=texelFetch(uFogT,q,0)*g;w+=g;}o=a/w;oD=d;}`;
   S.joinF = HEAD + `in vec2 v;out vec4 o;uniform sampler2D uScene,uFogT,uFogD;
 void main(){vec4 s=texture(uScene,v);float far=min(s.a,26000.);vec2 n=vec2(textureSize(uFogT,0)),p=v*n-.5,i=floor(p),f=p-i;vec4 a=vec4(0);float w=0.;for(int k=0;k<4;k++){vec2 c=vec2(k&1,k>>1);ivec2 q=clamp(ivec2(i+c),ivec2(0),ivec2(n)-1);float g=(c.x>.5?f.x:1.-f.x)*(c.y>.5?f.y:1.-f.y)+.002;g*=1./(.02+abs(texelFetch(uFogD,q,0).g-far)/far);a+=texelFetch(uFogT,q,0)*g;w+=g;}a/=w;o=vec4(s.rgb*a.a+a.rgb,1.);}`;
 

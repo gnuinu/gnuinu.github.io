@@ -50,7 +50,7 @@
   }
 
   let W = 0, H = 0, ratio = 1;
-  const px = (m) => (m / DAY) * W, ground = () => H * 0.74, py = (alt) => ground() - Math.sin(Math.max(-90, Math.min(90, alt)) * Math.PI / 180) * H * (alt > 0 ? 0.62 : 0.3);
+  const px = (m) => (m / DAY) * W, ground = () => H * 0.74, py = (alt) => ground() - Math.sin(Math.max(-90, Math.min(90, alt)) * Math.PI / 180) * H * (alt > 0 ? 0.62 : 0.2);
   function paintBackdrop() {
     backdrop = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
     const c = backdrop.getContext('2d'), base = ground(); c.scale(ratio, ratio);

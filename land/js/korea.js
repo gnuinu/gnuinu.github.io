@@ -71,14 +71,14 @@ void main(){
   float under=step(h,lv);o=vec4(max(h,lv),under>.5?1.+exp((h-lv)/6.):2.+min((h-lv)/6.,2.),dens,mat);
 }`;
   // 나무를 얹습니다. 마지막 값은 장소마다 다른 바닥 재질입니다.
-  S.coverK = HEAD_OF + POSE + `uniform sampler2D uH;uniform vec4 uWood;
+  S.coverK = HEAD_OF + POSE + `uniform sampler2D uH;uniform vec4 uWood;uniform float uNear;
 void main(){
   ivec2 i=ivec2(gl_FragCoord.xy),n=textureSize(uH,0)-1;vec4 c=texelFetch(uH,i,0);vec2 p=toWorld(v),q=toPlace(p)+uSeed;float r=uMap.w-p.y,px=r*uMap.y/2048.;
   if(uKind==15&&c.a>.4||uKind==14&&c.b<=0.||uKind==13){o=vec4(c.r,c.g,uKind==15?c.b*.5:0.,c.a);return;}
   vec2 pr=toWorld((vec2(min(i+ivec2(3,0),n))+.5)/2048.),pu=toWorld((vec2(min(i+ivec2(0,3),n))+.5)/2048.);float a=texelFetch(uH,min(i+ivec2(3,0),n),0).r,b=texelFetch(uH,min(i+ivec2(0,3),n),0).r;
   vec3 N=normalize(cross(vec3(pr.x-p.x,a-c.r,pr.y-p.y),vec3(pu.x-p.x,b-c.r,pu.y-p.y)));N*=sign(N.y);
   float dn=c.b*smoothstep(uWood.z,uWood.z+.16,N.y)*smoothstep(uWood.y,uWood.y-260.,c.r+fb(q/420.,3)*300.)*step(2.,c.g);dn*=smoothstep(-.30,.12,fb(q/(uWood.x*24.)+5.,4)+uWood.w);dn=max(dn,0.);
-  float t=trees(q,uWood.x*.62,uWood.x*1.5,dn*.95,px)*step(.004,dn);o=vec4(c.r+t,c.g,dn>.02?mix(.5*step(.0,-dn),1.,1.)*dn:0.,c.a);
+  float t=trees(q,uWood.x*.62,uWood.x*1.5,dn*.95,px)*step(.06,dn);if(uNear>0.)t*=smoothstep(uNear*.74,uNear,length(p)); /* 가까운 자리는 builds.js 가 진짜 모양의 나무를 심습니다 */o=vec4(c.r+t,c.g,dn>.02?mix(.5*step(.0,-dn),1.,1.)*dn:0.,c.a);
 }`;
 
   /* ---- 바닥 색 ---- */
@@ -86,7 +86,7 @@ void main(){
   const MATS = `
   float mt=texture(uLow,u).a;vec2 Q=toPlace(P.xz);
   vec3 grass=mix(vec3(.145,.125,.050),vec3(.060,.115,.028),uWarm)*(.62+.75*n4)*(.8+.4*n2);
-  vec3 leaf=mix(mix(vec3(.018,.042,.018),vec3(.048,.078,.024),n2),mix(vec3(.30,.13,.025),vec3(.24,.055,.02),smoothstep(.45,.6,n4)),uLeaf*smoothstep(.40,.56,n2*.6+n1*.4)*.85);leaf=mix(mix(vec3(.020,.044,.019),vec3(.050,.074,.026),n2),mix(vec3(.155,.110,.038),mix(vec3(.205,.075,.026),vec3(.235,.140,.035),smoothstep(.40,.55,texture(uTex,W/71.).r)),smoothstep(.42,.60,texture(uTex,W/170.).r)),uLeaf*smoothstep(.44,.58,texture(uTex,W/128.).r*.65+n1*.35)*.80);leaf*=(.50+1.0*wood)*(.8+.4*n4)*(.72+.56*texture(uTex,W/39.).b);
+  vec3 leaf=mix(mix(vec3(.018,.042,.018),vec3(.048,.078,.024),n2),mix(vec3(.30,.13,.025),vec3(.24,.055,.02),smoothstep(.45,.6,n4)),uLeaf*smoothstep(.40,.56,n2*.6+n1*.4)*.85);leaf=mix(mix(vec3(.020,.044,.019),vec3(.050,.074,.026),n2),mix(vec3(.155,.110,.038),mix(vec3(.205,.075,.026),vec3(.235,.140,.035),smoothstep(.40,.55,texture(uTex,W/71.).r)),smoothstep(.42,.60,texture(uTex,W/170.).r)),uLeaf*smoothstep(.44,.58,texture(uTex,W/128.).r*.65+n1*.35)*.80);leaf=mix(leaf,vec3(.058,.062,.026)*(.8+.4*n2),uLeaf*smoothstep(2200.,6500.,D)*.55);leaf*=(.50+1.0*wood)*(.8+.4*n4)*(.72+.56*texture(uTex,W/39.).b);
   if(uKind==10){
     float st=texture(uTex,vec3(W.x/90.,W.y/26.,W.z/90.)).r;b=mix(vec3(.10,.088,.070),vec3(.27,.235,.18),st)*(.6+.8*n3)*(.65+.7*n5);b=mix(b,grass,smoothstep(.52,.74,up+(n2-.5)*.30));
     float fk=clamp((mt-.12)/.88,0.,1.);vec3 fd=mix(vec3(.085,.15,.040),vec3(.15,.19,.065),smoothstep(.2,.35,fk));fd=mix(fd,vec3(.25,.21,.095),smoothstep(.46,.54,fk));fd=mix(fd,vec3(.115,.085,.060),smoothstep(.72,.78,fk));fd*=(.8+.4*n4)*(.85+.3*n3);b=mix(b,fd,smoothstep(.06,.12,mt)*smoothstep(.8,.95,up));
@@ -103,29 +103,33 @@ void main(){
     b=mix(vec3(.105,.090,.072),vec3(.165,.145,.115),n2)*(.90+.18*n4);float rd=clamp(-mt,0.,1.)*smoothstep(.36,.60,n4*.5+n3*.5);b=mix(b,mix(vec3(.20,.035,.040),vec3(.30,.075,.055),n3),rd*.9);
     float s1=texture(uTex,vec3(W.x/7.,W.y/9.,W.z/3.4)).a,s2=texture(uTex,W/31.).a;vec3 re=mix(mix(vec3(.36,.255,.120),vec3(.215,.185,.075),smoothstep(.42,.62,n1*.6+n2*.4)),vec3(.120,.185,.050),uWarm*.7)*mix(1.,.35+1.25*s1,smoothstep(2600.,500.,D))*(.62+.72*s2);b=mix(b,re,smoothstep(.3,.6,mt));b=mix(b,leaf,smoothstep(.10,.30,wood));sp=0.;
   }else if(uKind==15){
-    b=mix(b,grass*vec3(1.1,1.,.8),.65);float tm=smoothstep(.35,.55,mt),bx=tea(Q),ph=bx/.92,fw=fwidth(ph),row=smoothstep(.90,.50,abs(fract(ph)-.5)*2.);row=mix(row,.62,smoothstep(.30,.75,fw))*mix(step(.075,fract(ph/13.+.3)),.93,smoothstep(.25,.9,fw/13.*6.));b=mix(grass,vec3(.20,.14,.085),smoothstep(.55,.68,n3)*.5);b=mix(b,leaf*vec3(.8,1.,.8),smoothstep(.10,.30,wood)*(1.-tm));b=mix(b,mix(vec3(.040,.036,.022),mix(vec3(.060,.140,.018),vec3(.125,.225,.032),n1*.5+uWarm*.4)*(.70+.6*n4)*(.85+.3*n2),row),tm);
+    b=mix(b,grass*vec3(1.1,1.,.8),.65);float tm=smoothstep(.35,.55,mt),bx=tea(Q),ph=bx/.92,fw=fwidth(ph),row=smoothstep(.90,.50,abs(fract(ph)-.5)*2.);row=mix(row,.62,smoothstep(.30,.75,fw))*mix(step(.075,fract(ph/13.+.3)),.93,smoothstep(.25,.9,fw/13.*6.));b=mix(grass,vec3(.17,.135,.07),smoothstep(.46,.70,n2*.6+n4*.4)*.35);b=mix(b,leaf*vec3(.8,1.,.8),smoothstep(.10,.30,wood)*(1.-tm));b=mix(b,mix(vec3(.040,.036,.022),mix(vec3(.060,.140,.018),vec3(.125,.225,.032),n1*.5+uWarm*.4)*(.70+.6*n4)*(.85+.3*n2),row),tm);
   }else{
     float ct=1.-smoothstep(5.,24.,P.y-(uKind==16?12.:8.));vec2 g0=abs(fract(Q/96.)-.5)*96.,gb=abs(fract(Q/480.)-.5)*480.;float aa=max(D*.0011,.4);float rd=smoothstep(42.-aa,42.+aa,max(g0.x,g0.y)),bg=smoothstep(228.-aa,228.+aa,max(gb.x,gb.y));
     vec3 gr=mix(vec3(.15,.145,.14),vec3(.26,.245,.225),n3);gr=mix(gr,vec3(.07,.10,.04),smoothstep(.55,.62,n2)*.7);gr=mix(gr,vec3(.050,.051,.055),max(rd,bg));{float wv=smoothstep(3600.,8600.,D);gr=mix(gr,mix(vec3(.17,.17,.165),vec3(.34,.33,.32),texture(uTex,W/120.).a*.6+n2*.4),wv);}vec3 pk=mix(grass,vec3(.05,.085,.03),.4);float park=clamp(-mt,0.,1.);
     b=mix(pk,gr,ct*(1.-park));vec3 rk=mix(vec3(.30,.28,.25),vec3(.50,.46,.41),n2)*(.55+.7*n5);b=mix(b,rk,smoothstep(.80,.66,up)*smoothstep(130.,330.,P.y));b=mix(b,vec3(.60,.52,.39)*(.9+.2*n4),clamp(mt,0.,1.));b=mix(b,leaf,smoothstep(.10,.30,wood));
+    float pvd=0.;if(uPave.z>0.){vec2 pv=Q-uPave.xy;float pe=max(abs(pv.x)-uPave.z,abs(pv.y)-uPave.w)+fb(Q/60.,2)*8.;float pd=smoothstep(3.,-3.,pe)*smoothstep(uLake+3.,uLake+6.,P.y);vec2 jt=abs(fract(Q/7.)-.5);N=normalize(mix(N,vec3(0.,1.,0.),pd*.92));b=mix(b,vec3(.37,.325,.285)*(.92+.12*n4)*(1.-.18*smoothstep(.45,.49,max(jt.x,jt.y))*smoothstep(700.,200.,D)),pd);ct*=1.-pd;pvd=pd;}
     // 길 위의 불빛과 차
     float al=gb.x>gb.y?Q.y:Q.x,ln=gb.x>gb.y?fract(Q.x/480.)-.5:fract(Q.y/480.)-.5;float ac=gb.x>gb.y?Q.x:Q.y,of=(fract(ac/480.+.5)-.5)*480.,dir=sign(of),lane=floor(of/3.6),cx=al/21.-dir*uT*.6+lane*3.7,cs=step(.45,fract(sin(floor(cx)*91.7+lane*17.+floor(ac/480.+.5)*7.)*4375.5));float cw=max(aa*.7,.8);vec2 cp=vec2((fract(cx)-.5)*21.,(fract(of/3.6)-.5)*3.6);vec3 cars=cs*smoothstep(cw*1.6,cw*.5,length(cp))*min(1.,1.6/cw)*mix(vec3(1.,.88,.66)*2.2,vec3(1.,.10,.04)*1.8,step(0.,dir));
     float fr=smoothstep(7000.,1200.,D);e=uLit*ct*(1.-park)*(1.-clamp(mt,0.,1.))*(vec3(1.,.62,.28)*(rd*.10+bg*.30)+bg*cars*fr+vec3(1.,.72,.42)*.030);
-    if(uKind==16&&park>.5){float ew=abs(P.y-12.);e+=uLit*vec3(1.,.70,.38)*.05*n4;}if(uKind==17)e+=uLit*clamp(mt,0.,1.)*vec3(1.,.8,.55)*.07;
+    if(uKind==16&&park>.5){float ew=abs(P.y-12.);e+=uLit*vec3(1.,.70,.38)*.05*n4;}if(pvd>0.)e+=uLit*pvd*b*vec3(1.,.72,.42)*(.10+.16*smoothstep(.45,.7,texture(uTex,vec3(Q/70.,.4)).r));if(uKind==17)e+=uLit*clamp(mt,0.,1.)*vec3(1.,.8,.55)*.07;
   }
   if(uKind<16||wood>.1||mt<-.3)b=mix(b,vec3(.82,.86,.92),smoothstep(.50,.74,up+(n3-.5)*.12)*uSnow*(uKind==14||uKind==13?.55:.9));else b=mix(b,vec3(.70,.73,.78),uSnow*.5*up);
 `;
   const NOISE = HEAD_OF.slice(HEAD_OF.indexOf('vec2 h2('), HEAD_OF.indexOf('// 물길이 깎아')), TEA = S.placeF.match(/float tea\(.*\n/)[0];
   let KG = G.slice(0, from) + MATS + G.slice(to);
   KG = KG.replace('vec3 am=mix(uAmbD*.75,uAmbU,up*.5+.5)*ao*ao;', 'vec3 am=mix(uAmbD*1.1,uAmbU,up*.5+.5)*mix(2.4,1.18,smoothstep(.03,.34,uSun.y))*ao*mix(ao,1.,.35);');
-  KG = KG.replace('b*=mix(.5,1.,smoothstep(uLake+.5,uLake+12.,P.y));', 'if(uKind!=11&&uKind<14)b*=mix(.55,1.,smoothstep(uLake+.5,uLake+9.,P.y));').replace('vec3 ground(', POSE + NOISE + TEA + 'vec3 ground(');
+  KG = KG.replace('b*=mix(.5,1.,smoothstep(uLake+.5,uLake+12.,P.y));', 'if(uKind!=11&&uKind<14)b*=mix(.55,1.,smoothstep(uLake+.5,uLake+9.,P.y));').replace('vec3 ground(', POSE + NOISE + TEA + 'uniform vec4 uPave;vec3 ground(');
   let L = S.landF.replace(G, KG);
   const swap = (a, b) => { if (!L.includes(a)) throw new Error('korea: ' + a.slice(0, 40)); L = L.replace(a, b); };
   swap('float gust=smoothstep(.42', 'if(uKind==10||uKind==13||uKind==17){vec3 q4=vec3(w2/57.,uT*.02),q5=vec3(w/21.,uT*.045);float z=smoothstep(5200.,300.,D);a+=((texture(uTex,q4).r-.5)*1.5+(texture(uTex,q5).r-.5)*1.3)*z;b+=((texture(uTex,q4.yxz+.6).r-.5)*1.5+(texture(uTex,q5.yxz+.1).r-.5)*1.3)*z;}float gust=smoothstep(.42');
   swap('float wet=vP.y<uLake+.6?1.:0.;', 'float wet=vP.y<.6?1.:0.;if(uKind==11){vec2 K=toPlace(vP.xz)-vec2(118.,18.);if(vP.y<uLake+.5&&dot(K,K)<24000.)wet=1.;}else if(uLake<-100.)wet=0.;');
   swap('if(uKind==1)body=vec3(.10,.075,.04)*(uAmbU+uKeyC*.4);if(uKind==3)body=vec3(.01,.06,.075)*(uAmbU*1.3+uKeyC*.3)+uLit*vec3(0.,.05,.06);',
     'float sh0=min(texture(uLow,vU).g,2.),shal=smoothstep(1.02,1.7,sh0),sf=sh0;if(uKind==10||uKind==13||uKind==17){float rr=uKind==13?11.:8.;for(int i=0;i<6;i++){float a=float(i)*1.047+.4;sf=max(sf,min(texture(uLow,toUV(vP.xz+vec2(cos(a),sin(a))*rr)).g,2.));}}vec3 li=uAmbU*1.25+uKeyC*.35;if(uKind==10)body=mix(vec3(.004,.050,.085),vec3(.03,.21,.21),shal)*li;if(uKind==13)body=mix(vec3(.004,.034,.078),vec3(.015,.14,.16),shal)*li;if(uKind==14)body=mix(vec3(.055,.060,.052),vec3(.10,.09,.07),shal)*li;if(uKind==16)body=vec3(.030,.050,.048)*li;if(uKind==17)body=mix(vec3(.006,.045,.072),vec3(.05,.17,.17),shal)*li;');
-  swap('c+=uSunC*pow(max(dot(R,uSun),0.),500.)', `if(uKind>=16&&uLit>.01){vec2 rd=normalize(R.xz);float city=0.,tt=170.;for(int i=0;i<9;i++){vec2 qx=vP.xz+rd*tt,uu=toUV(qx);if(uu.x<0.||uu.x>1.||uu.y>1.)break;vec4 lw=texture(uLow,uu);if(lw.g>2.&&lw.r<45.&&lw.a>-.6)city=max(city,exp(-max(R.y,0.)*tt/(uKind==16?150.:190.))*smoothstep(9000.,3000.,tt));tt*=1.55;}float rp=texture(uTex,vec3(w/vec2(19.,19.),uT*.06)).r,az=atan(V.x,-V.z)*170.+(rp-.5)*2.2*k+(texture(uTex,vec3(w/90.,uT*.02)).r-.5)*2.*k;float id=floor(az);vec3 z=fract(sin(vec3(id,id+7.,id+13.))*vec3(4375.5,2371.3,9137.1));float f=fract(az);c+=uLit*F*1.5*sin(f*3.1416)*(.25+z.x*z.x)*mix(.7,smoothstep(.34,.62,rp)*1.5,smoothstep(6000.,1500.,D))*mix(vec3(1.,.66,.32),mix(vec3(.7,.85,1.),vec3(1.,.25,.2),step(.8,z.z)),step(.72,z.y))*city;
+  swap('c+=uSunC*pow(max(dot(R,uSun),0.),500.)', `if(uKind>=16&&uLit>.01){vec2 rd=normalize(R.xz);float rp=texture(uTex,vec3(w/vec2(23.,15.),uT*.06)).r,r2=texture(uTex,vec3(w/71.,uT*.03)).r,nr=smoothstep(2600.,300.,D),az=atan(V.x,-V.z)*150.+((rp-.5)*(1.6+3.2*nr)+(r2-.5)*(2.+3.*nr))*k;float id=floor(az),f=fract(az);vec3 z=fract(sin(vec3(id,id+7.,id+13.))*vec3(4375.5,2371.3,9137.1));
+      // 빛기둥마다 높이가 달라 길이가 다릅니다: 낮은 창은 건너편 물가에만, 높은 건물은 길게 비칩니다
+      float hc=mix(9.,uKind==16?95.:150.,z.y*z.y*z.y),city=0.,glo=0.,tt=170.;for(int i=0;i<9;i++){vec2 qx=vP.xz+rd*tt,uu=toUV(qx);if(uu.x<0.||uu.x>1.||uu.y>1.)break;vec4 lw=texture(uLow,uu);if(lw.g>2.&&lw.r<45.&&lw.a>-.6){float fd=smoothstep(9000.,3000.,tt),ry=max(R.y,0.)*tt;city=max(city,exp(-ry/hc)*fd);glo=max(glo,exp(-ry/26.)*fd);}tt*=1.55;}
+      float brk=mix(.75,smoothstep(.36,.66,rp*.7+r2*.3)*1.7,smoothstep(5000.,900.,D)),cl=smoothstep(.35,1.,z.x);c+=uLit*F*1.5*sin(f*3.1416)*(cl*cl*1.9*city+.10*glo)*brk*mix(vec3(1.,.64,.30),mix(vec3(.72,.86,1.),mix(vec3(1.,.22,.16),vec3(.25,1.,.7),step(.93,z.z)),step(.86,z.z)),step(.74,fract(z.y*7.)))+uLit*F*vec3(1.,.62,.30)*.22*glo*brk;
       if(uKind==17){vec2 q0=toPlace(vP.xz),dr=vec2(uPose.x*R.x-uPose.y*R.z,uPose.y*R.x+uPose.x*R.z);float t0=(2360.-q0.x)/(abs(dr.x)<.001?.001:dr.x);if(t0>0.&&t0<4000.){float zz=q0.y+dr.y*t0,yy=R.y*t0;float on=smoothstep(-1150.,-950.,zz)*smoothstep(900.,700.,zz);vec3 hc=clamp(abs(fract(.56+(350.-zz)/2600.+uT*.012+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);float cb=smoothstep(-560.,-500.,zz)*smoothstep(360.,300.,zz);c+=uLit*F*on*(vec3(1.,.72,.42)*.55*exp(-abs(yy-38.)/26.)+hc*cb*.55*exp(-abs(yy-70.)/46.));}}}
     if(uKind==10||uKind==13||uKind==17){float fn=texture(uTex,vec3(w/61.+uT*.004,uT*.012)).r*.6+texture(uTex,vec3(w/17.,uT*.03)).r*.4;float f3=texture(uTex,vec3(w/7.5,uT*.05)).b,sw=.5+.5*sin((sh0-1.)*17.-uT*.7+fn*9.);sf=mix(sh0,sf,smoothstep(.38,.60,texture(uTex,vec3(w/83.,uT*.01)).r));float fo=smoothstep(.52,.80,fn*.95+f3*.5+.42*smoothstep(1.5,2.,sf)+.26*sw*smoothstep(1.15,1.7,sh0)-.42);fo+=smoothstep(.70,.78,fn)*smoothstep(3.,9.,uWind)*.4;c=mix(c,vec3(.80,.86,.88)*(uAmbU*1.1+uKeyC*.55),clamp(fo,0.,1.)*.85);}
     c+=uSunC*pow(max(dot(R,uSun),0.),500.)`);

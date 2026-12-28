@@ -27,7 +27,7 @@ ${TURN}float form(vec2 q,out float park,out float sand,out float lawn){float w=1
     float east=smoothstep(520.,900.,q.x+fb(n/420.,4)*260.+q.y*.12);float du=fb(n/1500.,4);h=58.+du*46.+fb(n/210.,4)*9.+smoothstep(500.,-6000.,q.x)*70.;
     float dn=q.x*.35+q.y+fb(n/700.,3)*520.;h+=(1.-east)*smoothstep(1100.,2600.,length(q-vec2(-250.,250.)))*(24.*pow(1.-abs(fract(dn/360.)-.5)*2.,1.6)+abs(fract(dn/92.+.3)-.5)*5.);h=mix(h,60.+fb(n/160.,3)*3.,smoothstep(1500.,900.,length((q-vec2(-250.,260.))*vec2(1.,.9))));h=mix(h,20.+fb(n/600.,3)*3.,east);
     vec4 py[9]=vec4[](vec4(0.,0.,115.,146.),vec4(-334.,354.,107.,143.),vec4(-574.,738.,52.,65.),vec4(150.,-50.,24.,30.),vec4(150.,5.,24.,30.),vec4(150.,60.,24.,30.),vec4(-520.,836.,20.,28.),vec4(-575.,836.,20.,26.),vec4(-630.,836.,20.,24.));
-    for(int i=0;i<9;i++){vec2 e=abs(q-py[i].xy);float m=max(e.x,e.y),k=1.-m/py[i].z;if(k>0.){float ru=fb(n/7.,3)*1.0*smoothstep(3.,1.,px)+fb(n/23.,3)*1.1;float yy=60.+py[i].w*min(k,i==0?.955:1.)+ru*(1.-smoothstep(.72,.76,k)*(i==1?.8:0.));if(yy>h){h=yy;mat=i==1&&k>.74?2.:1.;}}}
+    for(int i=0;i<9;i++){vec2 e=abs(q-py[i].xy);float m=max(e.x,e.y),k=1.-m/(py[i].z*.94);if(k>0.){float ru=fb(n/7.,3)*1.0*smoothstep(3.,1.,px)+fb(n/23.,3)*1.1;float yy=57.+py[i].w*.94*min(k,i==0?.955:1.)+ru*(1.-smoothstep(.72,.76,k)*(i==1?.8:0.));if(yy>h){h=yy;mat=1.;}}else if(m<py[i].z*1.35)h=mix(h,58.,smoothstep(1.35,1.05,m/py[i].z));}
     // 스핑크스
     vec2 sp=(q-vec2(505.,372.));if(abs(sp.x)<60.&&abs(sp.y)<40.){h=mix(h,46.,smoothstep(40.,34.,abs(sp.y))*smoothstep(60.,50.,abs(sp.x)));float bd=smoothstep(8.5,6.5,abs(sp.y))*smoothstep(36.,33.,abs(sp.x+2.));float hd=smoothstep(5.4,4.2,length((sp-vec2(21.,0.))*vec2(1.,.9)));float pw=smoothstep(2.6,1.8,abs(abs(sp.y)-5.2))*step(26.,sp.x)*step(sp.x,38.);h+=bd*step(sp.x,24.)*(8.+2.*cos(sp.x*.08))+hd*19.*step(.01,hd)-hd*bd*9.+pw*4.5;mat=max(mat,step(.3,max(bd,hd)));}
     float nl=abs(q.x-7800.-500.*sin(q.y/2600.))-330.;h=mix(4.,h,smoothstep(-20.,20.,nl));mat=mat>.5?mat:-east;dens=smoothstep(.7,.95,east)*smoothstep(-.02,.10,fb(n/260.,4))*.55;
@@ -39,7 +39,7 @@ ${TURN}float form(vec2 q,out float park,out float sand,out float lawn){float w=1
     float g=rock(n/2500.,3.4,.12,ero);float md=smoothstep(9800.,12600.,q.y+fb(n/1500.,3)*1300.)*smoothstep(1500.,3300.,abs(q.x+300.)+fb(n/900.,3)*900.)+smoothstep(7500.,12000.,abs(q.x))*.8*smoothstep(1000.,7000.,q.y);h+=clamp(md,0.,1.3)*max(140.+g*640.,0.);h+=smoothstep(-6000.,-15000.,q.y)*max(300.+g*900.,0.);
     ld=max(ld,-(length((k0-vec2(500.,150.))*vec2(.8,1.))-170.));h=mix(812.,max(h,832.),smoothstep(-60.,60.,ld));
     vec2 pg=q-vec2(150.,15060.);float ph=exp(-dot(pg*vec2(.62,1.),pg*vec2(.62,1.))/19000.);h+=88.*ph;
-    float ch=(ld>0.?1.:0.)*(1.-smoothstep(0.,.2,md));mat=ch*smoothstep(7200.,9500.,q.y);dens=(1.-.93*smoothstep(1300.,500.,ld)*(1.-smoothstep(.05,.25,md)))*smoothstep(2550.,2150.,h)*smoothstep(-.10,.08,fb(n/700.,4)+md*.4-.30*ch*smoothstep(9300.,10600.,q.y)+.30);dens=max(dens,.85*smoothstep(.10,.25,ph)*smoothstep(13.,19.,length(pg))*smoothstep(34.,18.,pg.y));if(pg.y>22.&&ph>.12)dens=0.;lv=length(k0*vec2(.40,1.))<1900.?uLake:0.;
+    float ch=(ld>0.?1.:0.)*(1.-smoothstep(0.,.2,md))*(1.-smoothstep(.02,.10,ph));mat=ch*smoothstep(7200.,9500.,q.y);dens=(1.-.93*smoothstep(1300.,500.,ld)*(1.-smoothstep(.05,.25,md)))*smoothstep(2550.,2150.,h)*smoothstep(-.10,.08,fb(n/700.,4)+md*.4-.30*ch*smoothstep(9300.,10600.,q.y)+.30);dens=max(dens,.85*smoothstep(.10,.25,ph)*smoothstep(13.,19.,length(pg))*smoothstep(34.,18.,pg.y));if(pg.y>22.&&ph>.12)dens=0.;lv=length(k0*vec2(.40,1.))<1900.?uLake:0.;
   }else if(uKind==21){
     // 산토리니: 서쪽은 화산이 무너져 생긴 절벽, 동쪽은 완만한 비탈
     float c=700.*sin(q.y/2300.+.9)-250.*sin(q.y/900.)+fb(n/420.,4)*260.,s=q.x-c;float top=235.+95.*sin(q.y/1500.+1.)+fb(n/500.,3)*50.;float rb=fb(vec2(q.y/46.,s/260.),4),st=(s+rb*70.)/230.;
@@ -55,10 +55,14 @@ ${TURN}float form(vec2 q,out float park,out float sand,out float lawn){float w=1
   S.coverK = swap(S.coverK, 'o=vec4(c.r+t,', 'if(uKind==18){float H=uWood.x*1.5;t=H*.85*sqrt(clamp(t/H,0.,1.));}o=vec4(c.r+t,'); // 도시의 나무는 둥근 활엽수
   let L = S.landK;
   L = swap(L, '  }else{\n    float ct=1.-smoothstep(5.,24.,', `  }else if(uKind==19){
-    float ri=texture(uTex,vec3(W.x/9.,W.z/34.,.3)).a;b=mix(vec3(.50,.355,.205),vec3(.62,.46,.285),n1*.6+n2*.4)*(.88+.16*ri*smoothstep(3500.,600.,D)+.08*n4);b=mix(b,vec3(.34,.25,.165),smoothstep(.55,.72,n3)*.35);
+    float wv=texture(uTex,vec3(W.xz/420.,.2)).r*2.6,rf=smoothstep(1500.,250.,D),cr=W.x*.82+W.z*.57,rp=sin(cr*.62+wv*9.+texture(uTex,vec3(W.xz/61.,.6)).r*7.),r2=sin(cr*.083+wv*7.);
+    b=mix(vec3(.43,.315,.195),vec3(.57,.435,.285),n1*.55+n2*.45)*mix(.80,1.06,smoothstep(.40,.60,texture(uTex,vec3(W.xz/1300.,.8)).r*.7+n2*.3))*(1.+.055*rp*rf*(1.-smoothstep(.6,2.5,fwidth(cr*.62)))+.05*r2);b=mix(b,vec3(.40,.30,.205),smoothstep(.56,.74,texture(uTex,W/210.).b)*.30);b*=.93+.14*n4;
+    // 유적 둘레는 돌 부스러기로 조금 어둡고, 그 사이로 아스팔트 길이 지납니다
+    float ruin=smoothstep(330.,150.,length((Q-vec2(170.,-20.))*vec2(.8,1.)))+smoothstep(260.,120.,length((Q-vec2(-250.,-20.))*vec2(1.,.8)));b=mix(b,vec3(.36,.275,.19)*(.7+.6*n3),clamp(ruin,0.,1.)*.45);
+    {vec2 pt[10]=vec2[](vec2(620.,-330.),vec2(210.,-230.),vec2(-170.,-200.),vec2(-420.,60.),vec2(-520.,420.),vec2(-790.,560.),vec2(-900.,860.),vec2(-600.,1010.),vec2(-60.,760.),vec2(430.,520.));float dr=1e5,al=0.;for(int i=0;i<9;i++){vec2 A=pt[i],B=pt[i+1]-A,q=Q+vec2(sin(Q.y/90.),cos(Q.x/110.))*14.-A;float t=clamp(dot(q,B)/dot(B,B),0.,1.),dd=length(q-B*t);if(dd<dr){dr=dd;al=t*length(B);}}float aa=max(D*.0011,.5);b=mix(b,b*.86,smoothstep(17.+aa,8.,dr)*.6);b=mix(b,vec3(.215,.190,.165)*(.85+.3*n4),smoothstep(4.+aa,4.-aa,dr)*min(1.,4./aa)*.85);b=mix(b,vec3(.55,.52,.45),smoothstep(.35+aa*.5,.1,dr)*step(.5,fract(al/9.))*min(1.,.35/aa));e+=uLit*vec3(1.,.62,.28)*.42*smoothstep(15.,0.,dr)*exp(-pow((fract(al/46.)-.5)*5.2,2.));}
     if(mt>.5){float c0=P.y/1.45,fw=fwidth(c0),cs=mix(smoothstep(.0,.30,abs(fract(c0)-.5)),.62,smoothstep(.3,.9,fw));float bl=texture(uTex,vec3(W.x/7.,W.y/3.,W.z/7.)).a;b=mix(vec3(.40,.29,.18),vec3(.60,.46,.30),n3*.6+bl*.4)*(.62+.44*cs)*(.82+.32*n5);if(mt>1.5)b=vec3(.66,.555,.41)*(.86+.2*n4);}
     float gr=clamp(-mt,0.,1.);if(gr>.01){vec2 id;vec2 fq=floor(Q/vec2(170.,110.));float fr=fract(sin(dot(fq,vec2(12.98,78.23)))*43758.5);vec3 fd=mix(vec3(.055,.115,.028),vec3(.13,.155,.05),fr);fd=mix(fd,vec3(.30,.225,.14),step(.62,fr)*.8);b=mix(b,fd*(.8+.4*n4),gr);}
-    b=mix(b,vec3(.035,.062,.022)*(.5+wood),smoothstep(.10,.30,wood));e=uLit*step(.5,mt)*vec3(1.,.66,.30)*.16*smoothstep(230.,60.,P.y)+uLit*gr*vec3(1.,.62,.3)*.03*smoothstep(.5,.7,n3);
+    b=mix(b,vec3(.035,.062,.022)*(.5+wood),smoothstep(.10,.30,wood));e+=uLit*step(.5,mt)*vec3(1.,.66,.30)*.16*smoothstep(230.,60.,P.y)+uLit*gr*vec3(1.,.62,.3)*.03*smoothstep(.5,.7,n3);
   }else if(uKind==20){
     float r0=length(Q);b=mix(vec3(.125,.085,.075),vec3(.225,.155,.130),n2)*(.70+.6*n3)*(.75+.5*n5);b=mix(b,mix(grass,vec3(.10,.115,.05),.4),smoothstep(2450.,1900.,P.y+(n2-.5)*500.));
     float sl=mix(2150.,3000.,uWarm)-uSnow*1300.;float a0=atan(Q.y,Q.x),st=texture(uTex,vec3(a0*2.1,r0/9000.,.4)).b+.5*texture(uTex,vec3(a0*6.3,r0/5000.,.7)).b;float sn=smoothstep(sl-240.,sl+260.,P.y+(st-.75)*1250.)*step(P.y,4200.);b=mix(b,vec3(.84,.88,.94),sn*.97);sp=sn*.2;
@@ -77,7 +81,7 @@ ${TURN}float form(vec2 q,out float park,out float sand,out float lawn){float w=1
   L = swap(L, 'uniform sampler2D uNrm,', TURN.replace('vec2 turn', 'uniform vec3 uSea,uShoal;uniform float uSurf,uTurn;vec2 turn') + 'uniform sampler2D uNrm,');
   L = swap(L, 'P.y-(uKind==16?12.:8.));', 'P.y-(uKind==16?12.:8.));if(uKind==18)Q=turn(Q);');
   L = swap(L, "if(uKind==11){vec2 K=toPlace(vP.xz)", "if(uKind==20)wet=vP.y<uLake+.6&&toPlace(vP.xz).y>9000.?1.:0.;if(uKind==11){vec2 K=toPlace(vP.xz)");
-  L = swap(L, 'N=normalize(N-(dn*(uKind==2?3.4:2.2)*det', 'N=normalize(N-(dn*(uKind==2?3.4:uKind==19?.7:2.2)*det');
+  L = swap(L, 'N=normalize(N-(dn*(uKind==2?3.4:2.2)*det', 'N=normalize(N-(dn*(uKind==2?3.4:uKind==19?.22:2.2)*det');
   // 먼 땅은 하늘에 녹아듭니다
   L = swap(L, 'o=vec4(air(c,V,D,vP.y),D);', 'c=air(c,V,D,vP.y);if(uKind>17)c=mix(c,skyBase(normalize(vec3(V.x,.012,V.z))),smoothstep(9000.,25000.,D)*(uKind==20?.0:.92));o=vec4(c,D);');
   // 바위산은 숲 대신 화강암 빛
