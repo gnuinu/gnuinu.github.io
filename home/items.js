@@ -2,7 +2,7 @@
    clips/이름-l.webp(큰 창문), 이름-w(가로), 이름-p(세로) 그림과 영상을 함께 넣습니다. */
 (() => {
   'use strict';
-  const WORLDS = { korea: '한국', world: '세계', drive: '드라이브', land: '자연', alien: '외계', space: '우주', fantasy: '판타지', sea: '바다', city: '미래 도시' };
+  const WORLDS = { korea: '한국', world: '세계', drive: '드라이브', land: '자연', alien: '외계', space: '우주', fantasy: '판타지', sea: '바다', undersea: '바닷속', city: '미래 도시' };
   // 이름 | 주소 뒤 | 영상의 시간 | 제목 | 한 줄 | 찾는 말(메모용) | 드라이브 시점
   const SCENES = {
     korea: `seoul|1u|night|서울|남산 너머로 불 켜진 한강|한강,남산타워,북한산,롯데타워,야경
@@ -44,6 +44,10 @@
       skycastle|5e|dusk|구름 위의 성|구름바다를 건너는 긴 돌다리|중세,판타지,성,구름,다리`,
     sea: `lighthouse|2t|dusk|등대섬|노을 진 바다의 작은 등대|섬,노을,바다,파도
       windmill|b8|day|풍차섬|풍차가 도는 한낮의 섬|섬,바다,파도`,
+    undersea: `reef|1s|day|산호초|빛 그물이 일렁이는 산호 정원|바닷속,물고기,산호,열대어,거북
+      whale|1u|day|고래|수면 아래를 천천히 지나는 혹등고래|바닷속,혹등고래,새끼 고래
+      jelly|1v|night|해파리|어두운 물속에서 저절로 켜지는 등불|바닷속,발광,심해,밤
+      kelp|1t|day|해초 숲|햇살이 기둥처럼 내려오는 초록 숲|바닷속,다시마,켈프,물고기 떼`,
     city: `downtown|e1|dusk|고층 지구|유리 빌딩 사이로 차가 나는 도심|미래 도시,빌딩,야경,노을,강
       elevator|e2|night|우주 엘리베이터|강 위의 섬에서 하늘로 오르는 길|미래 도시,보름달,야경,강
       riverside|8f|dusk|강변|산책로에서 건너다본 유리 탑들|미래 도시,빌딩,노을,강,산책로`,

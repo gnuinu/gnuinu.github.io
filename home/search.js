@@ -65,6 +65,8 @@
     ['꽃 언덕의 성', '../fantasy/#5c', 'poppy', '중세 판타지,양귀비,꽃밭,성,마을,노을'], ['달빛 항구', '../fantasy/#5d', 'harbor', '중세 판타지,등대,돛배,보름달,항구,야경'], ['구름 위의 성', '../fantasy/#5e', 'skycastle', '중세 판타지,성,구름바다,다리'],
     ['바다', '../sea/', 'lighthouse', '지금 바다'],
     ['등대섬', '../sea/#2t', 'lighthouse', '바다,섬,노을'], ['풍차섬', '../sea/#b8', 'windmill', '바다,섬,노을'],
+    ['바닷속', '../undersea/', 'reef', '바다,수족관,아쿠아리움,물고기,잠수'],
+    ['산호초', '../undersea/#1s', 'reef', '바닷속,물고기,산호,열대어,거북'], ['고래', '../undersea/#1u', 'whale', '바닷속,혹등고래,새끼 고래'], ['해파리', '../undersea/#1v', 'jelly', '바닷속,발광,심해,밤'], ['해초 숲', '../undersea/#1t', 'kelp', '바닷속,다시마,켈프,물고기 떼'],
     ['미래 도시', '../city/', 'downtown', '지금 미래 도시'],
     ['고층 지구', '../city/#e1', 'downtown', '미래 도시,빌딩,야경'], ['우주 엘리베이터', '../city/#e2', 'elevator', '미래 도시,승강기,야경'], ['강변', '../city/#8f', 'riverside', '미래 도시,빌딩,야경,산책로'],
   ].forEach(([title, href, img, words, still]) => fixed.push(item(title, '배경화면', href, `../wallpaper/img/${img}${still ? '' : '-day'}.webp`, `월페이퍼,풍경,${words}`)));

@@ -30,6 +30,7 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '의 섬과 등대, 풍차, 배를 새로 제작': [': islands, lighthouses, windmills and boats rebuilt', 'の島、灯台、風車、船を作り直しました', '的岛屿、灯塔、风车和船全部重做'],
   '에 파도 소리와 빗소리 추가': [': wave and rain sounds added', 'に波の音と雨の音を追加', '新增海浪声和雨声'],
   '를 새로 짓고 우주 엘리베이터 장면 추가': [' rebuilt, with a new space elevator scene', 'を作り直し、宇宙エレベーターのシーンを追加', '重新搭建，并新增太空电梯场景'],
+  '배경화면에 넷': ['Four', '壁紙に', '壁纸新增'],   '네 장면 추가': ['scenes added to the wallpapers', 'の4シーンを追加', '四个场景'], '바닷속 소식': ['undersea', '海の中', '海底'],
   '배경화면에': ['Three', '壁紙に', '壁纸新增'], '세 장면 추가': ['scenes added to the wallpapers', 'の3シーンを追加', '三个场景'],
   '홈에 큰 창문, 오늘의 운세, 지금 세계는 추가': ['Home gets a big window, a daily fortune and world times', 'ホームに大きな窓、今日の運勢、世界のいまを追加', '主页新增大窗口、今日运势和世界此刻'],
   '여덟 장면 추가': ['scenes added to the wallpapers', 'の8シーンを追加', '八个场景'], '배경화면에 여덟': ['Eight', '壁紙に', '壁纸新增'], '중세 판타지 소식': ['medieval fantasy', '中世ファンタジー', '中世纪奇幻'], '우주 소식': ['space', '宇宙', '宇宙'], '바다 소식': ['Sea', '海', '大海'], '미래 도시 소식': ['Future city', '未来都市', '未来都市'],
@@ -41,6 +42,8 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '내 기록은 이 브라우저에만 저장되고, 방문자는 숫자만 셉니다.': ['Your records stay in this browser, and visitors are only counted.', '自分の記録はこのブラウザにだけ保存され、訪問者は数だけを数えます。', '你的记录只保存在这个浏览器里，访客也只统计人数。'],
   '배경화면 모음': ['Wallpapers', '壁紙一覧', '壁纸合集'], '알갱이 체험': ['Playground', '粒の体験', '小球体验'], 'Claude 무료 이용권': ['Free week of Claude', 'Claude無料体験', 'Claude 免费体验'],
   // 풍경의 한 줄
+  '빛 그물이 일렁이는 산호 정원': ['A coral garden under rippling light', '光の網が揺れるサンゴの庭', '光网摇曳的珊瑚花园'], '수면 아래를 천천히 지나는 혹등고래': ['Humpbacks passing slowly beneath the surface', '水面の下をゆっくり行くザトウクジラ', '在水面下缓缓游过的座头鲸'],
+  '어두운 물속에서 저절로 켜지는 등불': ['Lanterns that light themselves in dark water', '暗い水の中でひとりでに灯るランタン', '在幽暗水中自己亮起的灯笼'], '햇살이 기둥처럼 내려오는 초록 숲': ['A green forest with pillars of sunlight', '日差しが柱のように降りる緑の森', '阳光如柱般洒下的绿色森林'],
   '남산 너머로 불 켜진 한강': ['The Han River lit up beyond Namsan', '南山の向こうに灯る漢江', '南山那边灯火通明的汉江'], '밤바다 위로 길게 켜진 다리': ['A long bridge glowing over the night sea', '夜の海に長く灯る橋', '夜海上长长亮起的大桥'], '바다에서 해가 떠오르는 분화구': ['A crater where the sun rises from the sea', '海から日が昇る噴火口', '海上日出映照的火山口'], '동쪽 끝, 파도 위의 두 섬': ['Two islets on the waves, far to the east', '東の果て、波の上の二つの島', '最东端，波涛上的两座小岛'],
   '구름보다 높은 화구호': ['A crater lake above the clouds', '雲より高い火口湖', '高过云层的火山湖'], '노을이 물든 바위 병풍': ['A wall of rock in the last light', '夕焼けに染まる岩の屏風', '晚霞染红的岩石屏风'], '비탈을 따라 굽이치는 초록 줄': ['Green rows winding along the slopes', '斜面に沿ってうねる緑の列', '沿坡蜿蜒的绿色茶垄'], '갈대밭 사이로 휘어지는 물길': ['Channels curving through the reeds', '葦原の間を曲がる水路', '芦苇间弯弯的水道'],
   '창문마다 불이 켜진 맨해튼': ['Manhattan with every window lit', '窓という窓が灯るマンハッタン', '每扇窗都亮着灯的曼哈顿'], '센강 옆 에펠탑의 저녁': ['Evening by the Seine at the Eiffel Tower', 'セーヌ川のほとり、エッフェル塔の夕べ', '塞纳河畔埃菲尔铁塔的傍晚'], '절벽 끝에 붙은 흰 마을': ['White villages at the edge of a cliff', '断崖の端に寄り添う白い村', '紧贴悬崖边的白色村庄'], '호수 건너 첫 햇빛을 받는 봉우리': ['First light on the peak across the lake', '湖の向こうで朝日を浴びる峰', '湖对岸迎来第一缕阳光的山峰'],

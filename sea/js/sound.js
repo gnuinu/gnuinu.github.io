@@ -16,6 +16,7 @@
     alien: { float: { alien: 0.9, stream: 0.2 }, rings: { alien: 0.8, wind: 0.4 }, dream: { alien: 1 } },
     space: { '*': { space: 1 } },
     fantasy: { poppy: { forest: 0.9, night: 0.9 }, harbor: { lapping: 1, waves: 0.4 }, skycastle: { wind: 0.9 } },
+    undersea: { '*': { lapping: 0.5 }, kelp: { lapping: 0.6 }, whale: { lapping: 0.35 }, jelly: { lapping: 0.35 } },
     city: { '*': { future: 1 }, riverside: { future: 0.8, lapping: 0.5 } },
   };
 
@@ -56,7 +57,7 @@
   const { Sea, SeaSky: Sky, Lang } = window, button = document.getElementById('sound'), AC = window.AudioContext || window.webkitAudioContext; if (!button) return; if (!Sea || !AC) { button.hidden = true; return; }
   const page = document.body.dataset.world || 'sea', use = button.querySelector('use'), icon = use.getAttribute('href').replace(/#.*/, ''); let ctx = null, master = null, play = null, on = false, timer = 0, scene = null;
   const mix = () => { const m = MIX[page] || {}; return m[scene] && typeof m[scene] === 'object' ? m[scene] : m['*'] || (page === 'sea' ? m : {}); };
-  const weather = () => { const { ms, place } = Sea.world, n = Sea.now, air = page === 'space' ? 0 : 1; return { alt: Sky.sun(ms, place.lat, place.lon).alt, temp: n.temp, wind: n.wind * air, rain: n.rain * air, snow: n.snow * air }; };
+  const weather = () => { const { ms, place } = Sea.world, n = Sea.now, air = page === 'space' || page === 'undersea' ? 0 : 1; return { alt: Sky.sun(ms, place.lat, place.lon).alt, temp: n.temp, wind: n.wind * air, rain: n.rain * air, snow: n.snow * air }; };
   const want = () => levels(mix(), weather());
   const tick = () => { if (on && ctx.state === 'running') play(want()); };
   const offer = () => { const v = want(); button.hidden = !READY.some((k) => mix()[k] || v[k] >= 0.02); }; // 들려줄 소리가 아직 없는 장면에서는 단추를 감춥니다
