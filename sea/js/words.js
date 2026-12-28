@@ -229,6 +229,6 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '깊은 바다를 지나는 어미 고래와 새끼': ['A mother whale and calf crossing deep water', '深い海を行く母クジラと子クジラ', '游过深海的鲸鱼母子'],
   '푸른 물에 떠 있는 해파리 떼': ['Jellyfish drifting in blue water', '青い水に漂うクラゲの群れ', '漂浮在蓝色海水中的水母群'],
   '빛과 생물의 모습을 본떠 상상으로 빚은 바닷속입니다': ['An imagined sea, modeled on real light and real creatures', '実際の光と生き物をもとに想像で作った海の中です', '参照真实的光与生物想象而成的海底'],
-  '화면을 끌면 돌려 볼 수 있습니다. Claude Opus 5.6 제작': ['Drag to look around. Made by Claude Opus 5.6', '画面をドラッグすると見回せます。制作：Claude Opus 5.6', '拖动画面可以环顾四周。由 Claude Opus 5.6 制作'],
+  '화면을 끌면 돌려 볼 수 있습니다.': ['Drag to look around.', '画面をドラッグすると見回せます。', '拖动画面可以环顾四周。'],
 });
 ['풍경', '바다', '도시'].forEach((n) => { window.WORDS[`이 브라우저에서는 3D ${n}${n === '풍경' ? '을' : '를'} 그릴 수 없습니다. 크롬, 사파리, 엣지의 최신 버전에서 열어 주세요.`] = ["This browser can't draw the 3D scene. Please open it in the latest Chrome, Safari or Edge.", 'このブラウザでは3Dの景色を描けません。Chrome、Safari、Edgeの最新版で開いてください。', '这个浏览器无法绘制 3D 场景，请用最新版的 Chrome、Safari 或 Edge 打开。']; });
