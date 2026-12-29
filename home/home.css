@@ -91,6 +91,12 @@ header nav a:hover{color:var(--blue)}
 #window .step button{width:52px;height:52px;background:#fff}
 #window .step button::before{border-color:#11141d}
 #window :focus-visible{outline-color:#fff}
+/* 마우스를 쓰는 PC 에서는 그림만 두고, 올렸을 때와 풍경이 막 바뀌었을 때(.tell) 글과 단추를 보입니다 */
+@media(hover:hover) and (pointer:fine){
+  .sign,#window .step{opacity:0;transition:opacity .5s}
+  #window.tell .sign{opacity:1}
+  #window:hover :is(.sign,.step),#window:has(:focus-visible) :is(.sign,.step){opacity:1;transition-duration:.2s}
+}
 
 /* 풍경 띠 */
 #worlds{position:relative;display:flex;gap:4px;padding:16px calc(var(--gap) - 12px) 6px;overflow-x:auto;scrollbar-width:none}

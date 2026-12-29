@@ -66,7 +66,7 @@
   }
 
   /* 창문(PC): 그림을 먼저 보이고, 고른 채로 잠깐 머물면 진짜 풍경이 그 위에 떠오릅니다. */
-  let wait, cur, seenWindow = true;
+  let wait, told, cur, seenWindow = true;
   const sign = () => { $('place').textContent = Lang.t(cur.title); $('place-line').textContent = Lang.t(cur.line); };
   addEventListener('langchange', () => { sign(); mark(at); if (!phone.matches) slide(at); });
   function show(i, first, as) {
@@ -74,6 +74,7 @@
     mark(i); if (!phone.matches) { slide(i, !first); if (!first) keep(x.id); }
     sign(); $('enter').href = x.href;
     if (phone.matches) return;
+    $('window').classList.add('tell'); clearTimeout(told); told = setTimeout(() => $('window').classList.remove('tell'), 3000);
     clearTimeout(wait);
     glass.querySelectorAll('iframe').forEach((f) => f.remove());
     const img = el('img', { src: `clips/${x.pic || `${x.id}-l`}.webp`, alt: '', loading: 'eager', ...(first ? { fetchPriority: 'high' } : {}) });
