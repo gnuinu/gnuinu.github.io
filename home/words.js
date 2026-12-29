@@ -4,6 +4,8 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '본문으로 건너뛰기': ['Skip to content', '本文へ移動', '跳到正文'], '이 화면에서 이동': ['On this page', 'このページ内の移動', '本页导航'],
   '게임과 앱': ['Games and apps', 'ゲームとアプリ', '游戏和应用'], '게임과 앱 메뉴': ['Games', 'ゲーム', '游戏'], '풍경 메뉴': ['Views', '景色', '风景'], '오늘': ['Today', '今日', '今天'],
   '찾기': ['Search', '検索', '搜索'], '사이트 안에서 찾기': ['Search this site', 'サイト内を検索', '搜索本站'], '게임, 물건, 회차 찾기': ['Games, prices, places', 'ゲーム、商品、景色を検索', '搜索游戏、商品、风景'],
+  '미니어처 서울': ['Miniature Seoul', 'ミニチュアソウル', '微缩首尔'], '돌리면 하루가 지나가는 작은 도시': ['A small city where one turn is a day', '回すと一日が過ぎる小さな街', '转一圈就过一天的小城'], '들어가 보기': ['Step inside', '入ってみる', '进去看看'], '바로 내려가 볼 곳': ['Places to drop into', 'すぐに降りられる場所', '可以直接前往的地方'],
+  '경복궁': ['Gyeongbokgung', '景福宮', '景福宫'], '북촌': ['Bukchon', '北村', '北村'], '한강공원': ['Han River Park', '漢江公園', '汉江公园'], '남산': ['Namsan', '南山', '南山'], '반포대교': ['Banpo Bridge', '盤浦大橋', '盘浦大桥'], '을지로 골목': ['Euljiro Alley', '乙支路の路地', '乙支路小巷'],
   '크게 열기': ['Open full view', '大きく開く', '放大打开'], '이전 풍경': ['Previous view', '前の景色', '上一处风景'], '다음 풍경': ['Next view', '次の景色', '下一处风景'], '풍경 묶음': ['Groups of views', '景色のまとまり', '风景分组'], '풍경 고르기': ['Choose a view', '景色を選ぶ', '选择风景'],
   // 앱
   '한잔각': ['Hanjangak', 'ハンジャンガク', 'Hanjangak'], '당첨각': ['Dangcheomgak', '当選角', '中奖阁'], '빅맥계산기': ['Big Mac Calculator', 'ビッグマック計算機', '巨无霸计算器'], '운세 편의점': ['Fortune Store', '占いコンビニ', '运势便利店'],

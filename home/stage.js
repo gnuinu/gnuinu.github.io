@@ -21,6 +21,7 @@
     if (box.querySelector('video')) return;
     const v = el('video', { muted: true, loop: true, playsInline: true, src: `clips/${file}.mp4`, tabIndex: -1 });
     v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    if (box.dataset.start) v.addEventListener('loadedmetadata', () => { v.currentTime = box.dataset.start * v.duration; }, { once: true });
     v.addEventListener('playing', () => v.classList.add('on'), { once: true });
     (box.querySelector('picture') || box.querySelector('img')).after(v);
     v.play().catch(() => {});
@@ -129,6 +130,16 @@
   }));
   const tiles = [...document.querySelectorAll('.apps a')];
   tiles.forEach((a) => { a.dataset.clip += '-w'; hover(a, a.dataset.clip); });
+
+  /* 미니어처 서울: 지금 시간대의 그림을 걸고, 올리면 그 시각부터 하루가 돌아갑니다. 옆의 이름을 가리키면 그곳을 보여 줍니다. */
+  const mini = $('mini-pic'), look = (id) => el('img', { src: `clips/miniature-${id}.webp`, alt: '', width: 1280, height: 800, decoding: 'async' });
+  mini.prepend(Object.assign(look(part), { loading: 'lazy' })); mini.dataset.start = { dawn: 6.7, day: 12, dusk: 17.3, night: 21 }[part] / 24;
+  tiles.push(mini); hover(mini, mini.dataset.clip);
+  document.querySelectorAll('#spots a').forEach((a) => {
+    let pic; const on = () => { if (!pic) { pic = look(a.dataset.spot); pic.className = 'spot'; mini.append(pic); pic.getBoundingClientRect(); } pic.classList.add('on'); }, off = () => pic?.classList.remove('on');
+    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(); }); a.addEventListener('pointerleave', off);
+    a.addEventListener('focus', () => { if (a.matches(':focus-visible')) on(); }); a.addEventListener('blur', off);
+  });
   const tileEye = eye(null, 0.85);
 
   function lay() {
