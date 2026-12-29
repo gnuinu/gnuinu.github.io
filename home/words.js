@@ -30,7 +30,7 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '의 섬과 등대, 풍차, 배를 새로 제작': [': islands, lighthouses, windmills and boats rebuilt', 'の島、灯台、風車、船を作り直しました', '的岛屿、灯塔、风车和船全部重做'],
   '에 파도 소리와 빗소리 추가': [': wave and rain sounds added', 'に波の音と雨の音を追加', '新增海浪声和雨声'],
   '를 새로 짓고 우주 엘리베이터 장면 추가': [' rebuilt, with a new space elevator scene', 'を作り直し、宇宙エレベーターのシーンを追加', '重新搭建，并新增太空电梯场景'],
-  '돌리면 하루가 지나가는': ['New:', '回すと一日が過ぎる', '新增'], '미니어처 소식 끝': [', a day in one turn', 'を追加', '，转一圈就是一天'],
+  '돌리면 하루가 지나가는': ['New:', '回すと一日が過ぎる', '新增'], '미니어처 소식 끝': ['where one turn is a day', 'を追加', '，转一圈就是一天'],
   '배경화면에 넷': ['Four', '壁紙に', '壁纸新增'],   '네 장면 추가': ['scenes added to the wallpapers', 'の4シーンを追加', '四个场景'], '바닷속 소식': ['undersea', '海の中', '海底'],
   '배경화면에': ['Three', '壁紙に', '壁纸新增'], '세 장면 추가': ['scenes added to the wallpapers', 'の3シーンを追加', '三个场景'],
   '홈에 큰 창문, 오늘의 운세, 지금 세계는 추가': ['Home gets a big window, a daily fortune and world times', 'ホームに大きな窓、今日の運勢、世界のいまを追加', '主页新增大窗口、今日运势和世界此刻'],
