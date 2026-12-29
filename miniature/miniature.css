@@ -12,6 +12,7 @@ button,input,select{font:inherit;color:inherit}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;transition:opacity 1.2s}
 #view.hold{cursor:grabbing}
 .wait #view{opacity:0}
+.embed>:not(#view){display:none!important}
 .wait #city,.wait #tags{visibility:hidden}
 header{position:fixed;left:calc(var(--in) - 8px);right:calc(max(20px,env(safe-area-inset-right)) - 8px);top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 header>*{pointer-events:auto}

@@ -29,7 +29,7 @@
   function stop(box) { const v = box.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }
   function hover(a, file) {
     let t;
-    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !quiet()) t = setTimeout(() => play(a, file), 80); });
+    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !quiet() && !a.dataset.live) t = setTimeout(() => play(a, file), 80); });
     a.addEventListener('pointerleave', () => { clearTimeout(t); if (!a.dataset.on) stop(a); });
   }
   // 손가락으로 쓰는 화면에서는 충분히 보이는 것만 움직입니다.
@@ -135,8 +135,29 @@
   const mini = $('mini-pic'), look = (id) => el('img', { src: `clips/miniature-${id}.webp`, alt: '', width: 1280, height: 800, decoding: 'async' });
   mini.prepend(Object.assign(look(part), { loading: 'lazy' })); mini.dataset.start = { dawn: 6.7, day: 12, dusk: 17.3, night: 21 }[part] / 24;
   tiles.push(mini); hover(mini, mini.dataset.clip);
+
+  /* PC 에서는 그림 위에 진짜 모형을 띄웁니다. 보일 때만 돌고, 느리거나 그릴 수 없으면 그림과 영상으로 돌아갑니다. */
+  const mouse = matchMedia('(hover:hover) and (pointer:fine)'), idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+  let room = null, tired = false, inView = false, going, turning;
+  const home = () => (mini.dataset.live ? room.contentWindow.MiniHome : null);
+  const clear = () => { delete mini.dataset.live; room?.remove(); room = null; };
+  function build() {
+    if (room || tired || !inView || phone.matches || !mouse.matches || quiet()) return;
+    const f = room = el('iframe', { src: `../miniature/?embed&lang=${Lang.id}`, title: '', tabIndex: -1 }); f.setAttribute('aria-hidden', 'true');
+    f.addEventListener('ready', () => { if (room !== f) return; mini.dataset.live = 1; f.className = 'on'; setTimeout(() => stop(mini), 800); home().rest(!inView); if (mini.matches(':hover')) home().turn(true); });
+    f.addEventListener('giveup', () => { tired = true; if (room === f) setTimeout(clear); });
+    mini.append(f);
+  }
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; home()?.rest(!inView); if (inView) idle(build); }, { threshold: 0.1 }).observe(mini);
+  addEventListener('langchange', () => { if (room) { clear(); build(); } });
+  phone.addEventListener('change', () => { if (phone.matches) clear(); else build(); });
+  mini.addEventListener('pointerenter', () => { clearTimeout(going); turning = setTimeout(() => home()?.turn(true), 80); });
+  mini.addEventListener('pointerleave', () => { clearTimeout(turning); home()?.turn(false); home()?.visit(null); }); // 장소를 보다가 그림으로 건너오면 그대로 둘러볼 수 있습니다
+
   document.querySelectorAll('#spots a').forEach((a) => {
-    let pic; const on = () => { if (!pic) { pic = look(a.dataset.spot); pic.className = 'spot'; mini.append(pic); pic.getBoundingClientRect(); } pic.classList.add('on'); }, off = () => pic?.classList.remove('on');
+    const id = a.dataset.spot; let pic;
+    const on = () => { clearTimeout(going); if (home()) { going = setTimeout(() => home()?.visit(id), 180); return; } if (!pic) { pic = look(id); pic.className = 'spot'; mini.append(pic); pic.getBoundingClientRect(); } pic.classList.add('on'); };
+    const off = () => { clearTimeout(going); pic?.classList.remove('on'); going = setTimeout(() => home()?.visit(null), 250); };
     a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(); }); a.addEventListener('pointerleave', off);
     a.addEventListener('focus', () => { if (a.matches(':focus-visible')) on(); }); a.addEventListener('blur', off);
   });

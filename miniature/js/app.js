@@ -3,12 +3,13 @@
   'use strict';
   const $ = (id) => document.getElementById(id), { sin, cos, tan, min, max, abs, hypot, floor, round, PI, exp } = Math, TAU = PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => min(b, max(a, v)), ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
   const canvas = $('view'), body = document.body, { LIST } = window.MiniPlaces, L = window.Lang, asked = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(pointer: coarse)').matches && min(screen.width, screen.height) < 820;
+  const embed = asked.has('embed'), tell = (n) => window.frameElement?.dispatchEvent(new Event(n)); if (embed) body.classList.add('embed'); // 홈 안에 놓일 때: 모형만 보이고, 1초에 30장만 그립니다
   const NAME = { palace: '경복궁', bukchon: '북촌', hangang: '한강공원', namsan: '남산', banpo: '반포대교', euljiro: '을지로 골목' };
   const NOTE = { palace: '근정전 앞마당에 하루의 첫 빛이 들어옵니다. 문 세 개를 지나야 닿는 곳입니다.', bukchon: '기와지붕이 비탈을 따라 내려가고, 그 끝에 남산이 서 있습니다.', hangang: '강 쪽으로 돗자리를 펴고, 해가 다리 뒤로 넘어가기를 기다립니다.', namsan: '탑에 불이 들어오면 도시가 한 바퀴 빙 둘러 켜집니다.', banpo: '다리 양옆에서 물줄기가 쏟아지고, 빛이 그 위를 천천히 지나갑니다.', euljiro: '낮에는 철물과 인쇄, 밤에는 탁자와 맥주잔이 골목을 채웁니다.' };
   // 이 시각부터 보여 줄 한마디
   const LINES = [[0, '막차는 떠났고, 간판은 아직 안 잡니다.'], [2, '택시 지붕의 불빛만 길을 압니다.'], [4, '첫차를 기다리는 사람이 벌써 있습니다.'], [5.5, '산부터 밝아집니다.'], [6.6, '궁궐 지붕에 해가 닿습니다.'], [8, '모두가 같은 열차를 타려고 합니다.'], [9.5, '골목은 조용하고, 카페는 문을 엽니다.'], [11.6, '점심 줄이 건물보다 깁니다.'], [13.3, '해가 강을 건너갑니다.'], [15.3, '그림자가 길 하나를 건넜습니다.'], [16.8, '강가에 돗자리를 펴기 좋은 때입니다.'], [17.8, '퇴근길 위로 하늘이 식습니다.'], [18.8, '창문이 하나씩 켜집니다.'], [20, '다리가 물을 뿌립니다.'], [21.5, '골목은 이제 시작입니다.']];
   const day = (h) => ((h % 24) + 24) % 24, seoul = () => ((Date.now() / 36e5 + 9) % 24), say = (h) => new Intl.DateTimeFormat(L.locale(), { hour: L.id === 'en' ? 'numeric' : '2-digit', minute: '2-digit', hour12: L.id === 'en', hourCycle: L.id === 'en' ? undefined : 'h23', timeZone: 'UTC' }).format(new Date(round(day(h) * 60) * 6e4));
-  const fail = () => { body.classList.add('wait'); $('load').textContent = L.t('이 브라우저에서는 모형을 그릴 수 없습니다. WebGL 2 를 켜거나 다른 브라우저로 열어 보세요.'); };
+  const fail = () => { if (embed) tell('giveup'); body.classList.add('wait'); $('load').textContent = L.t('이 브라우저에서는 모형을 그릴 수 없습니다. WebGL 2 를 켜거나 다른 브라우저로 열어 보세요.'); };
 
   /* ---- 상태 ---- hour 는 24를 넘어 이어집니다. 카메라는 늘 그 시각의 눈금 앞에 섭니다 */
   let E = null, ratio = 0.5, hour = asked.has('hour') ? clamp(+asked.get('hour') || 0, 0, 23.99) : seoul(), goal = hour, live = !asked.has('hour'), spin = 0, tilt = 0, tiltTo = 0, zoom = 1, zoomTo = 1, play = false, hold = false, touched = 0, still = 0, clock = 0, before = 0;
@@ -45,25 +46,25 @@
 
   /* ---- 한 장 ---- */
   const spots = new Float32Array(8).fill(-1); LIST.forEach((p, i) => { spots[i] = p.hour; }); let raf = 0, slow = 0, count = 0, drops = 0, weak = false;
-  const wake = () => { still = 0; if (!raf && E) { before = 0; raf = requestAnimationFrame(tick); } };
+  let rest = false; const wake = () => { still = 0; if (!raf && E && !rest) { before = 0; raf = requestAnimationFrame(tick); } };
   function tick(ms) {
-    raf = 0; const gap = before ? ms - before : 16, dt = min(gap, 60) / 1000; // 오래 두면 한 장씩 걸러 그립니다
-    if (before && ms - touched > 25000 && gap < 30 && !play && !flight) { raf = requestAnimationFrame(tick); return; } before = ms; if (!calm.matches) clock += dt;
+    raf = 0; if (rest) return; const gap = before ? ms - before : 16, dt = min(gap, 60) / 1000; // 오래 두면 한 장씩 걸러 그립니다
+    if (before && gap < 30 && (embed ? !hold && !flight : ms - touched > 25000 && !play && !flight)) { raf = requestAnimationFrame(tick); return; } before = ms; if (!calm.matches) clock += dt;
     let moving = hold || !!flight;
     if (flight) { flight.t += min(gap, 250) / 1000 / flight.d; if (flight.t >= 1) { flight = null; from = null; } }
     if (!at) {
       if (play) { goal += dt * 24 / 44; hour = goal; moving = true; } else if (live && !hold) { const n = seoul(); goal += ((n - goal) % 24 + 36) % 24 - 12; if (abs(goal - hour) < 0.004) hour = goal; }
-      if (!hold && abs(spin) > 0.002) { goal += spin * dt; hour = goal; spin *= exp(-dt * 2.4); moving = true; } const d = goal - hour; if (abs(d) > 0.0005) { hour += d * (1 - exp(-dt * 9)); if (abs(d) > 0.006) moving = true; } else hour = goal;
+      if (!hold && abs(spin) > 0.002) { goal += spin * dt; hour = goal; spin *= exp(-dt * 2.4); moving = true; } const d = goal - hour; if (abs(d) > 0.0005) { hour += d * (1 - exp(-dt * (embed && live ? 2 : 9))); if (abs(d) > 0.006) moving = true; } else hour = goal;
       for (const [a, b, s] of [[tilt, tiltTo, 'tilt'], [zoom, zoomTo, 'zoom']]) if (abs(a - b) > 0.0008) { const v = a + (b - a) * (1 - exp(-dt * 10)); if (s === 'tilt') tilt = v; else zoom = v; moving = true; }
     } else for (let i = 0; i < 2; i++) if (abs(look[i] - lookTo[i]) > 0.0003) { look[i] += (lookTo[i] - look[i]) * (1 - exp(-dt * 7)); moving = true; }
     if (calm.matches) { hour = goal; tilt = tiltTo; zoom = zoomTo; look = [...lookTo]; }
     const v = pose(), t = flight ? ease(flight.t) : 1, deep = at ? (from && from.haze > 0.0002 ? 1 : t) : flight ? 1 - t : 0, h = day(v.hour), asp = E.aspect, wide = min(asp < 1 ? 0.9 : 0.62, 0.46 / (asp * ratio)); f = deep;
     const far = E.project(v, [-sin((v.hour - 15) / 24 * TAU) * 620, 50, -cos((v.hour - 15) / 24 * TAU) * 620]), rise = 1 - far[1] + wide * asp * ratio * 0.72;
-    const s = { ...v, shift: asp < 1 ? [0, -0.2 * deep] : [-0.2 * deep * clamp(asp - 1, 0, 1), 0], hour: h, t: 40 + clock, moving, spots, calm: calm.matches, dial: 1 - deep, word: [0.5, min(asp < 1 ? 0.86 : 0.975, rise), wide, clamp(1 - deep * 3, 0, 1)], jet: clamp(min(h - 19.2, 22.4 - h) * 2, 0, 1), shade: at && deep > 0.5 || !at && deep > 0.5 ? 260 : 0, rush: flight ? sin(PI * t) * 0.075 : 0, keep: calm.matches ? 32 : 7, mirror: !weak };
-    if (at) was = at; if (s.shade) { s.focus = v.to; s.detail = was.eye; } const light = E.draw(s); write(at ? at.hour : hour); if (!at && deep < 0.5) placeTags(v);
+    const s = { ...v, shift: asp < 1 ? [0, -0.2 * deep] : [embed ? 0 : -0.2 * deep * clamp(asp - 1, 0, 1), 0], hour: h, t: 40 + clock, moving, spots, calm: calm.matches, dial: 1 - deep, word: [0.5, min(asp < 1 ? 0.86 : 0.975, rise), wide, clamp(1 - deep * 3, 0, 1)], jet: clamp(min(h - 19.2, 22.4 - h) * 2, 0, 1), shade: at && deep > 0.5 || !at && deep > 0.5 ? 260 : 0, rush: flight ? sin(PI * t) * 0.075 : 0, keep: calm.matches ? 32 : 7, mirror: !weak };
+    if (at) was = at; if (s.shade) { s.focus = v.to; s.detail = was.eye; } const light = E.draw(s); write(at ? at.hour : hour); if (!at && deep < 0.5 && !embed) placeTags(v);
     if (light) { const n = light.lamp > 0.45 || light.bg[0] + light.bg[1] + light.bg[2] < 0.9; if (n !== night) { night = n; body.classList.toggle('night', n); document.querySelector('meta[name=theme-color]').content = n ? '#0f1736' : '#d9cfbd'; } }
     // 느린 기기에서는 해상도를 낮춥니다. 잠깐 바빴던 것이면 다시 올리고, 여러 번 되풀이되면 낮은 채로 둡니다. 일부러 걸러 그리는 동안은 재지 않습니다
-    if (gap < 4000 && (ms - touched < 25000 || play || flight)) { slow = mix(slow || min(gap, 60), min(gap, 300), 0.06); count += max(1, gap / 50); if (count > 45 && slow > 34) { const q = E.quality(); if (q > 0.5) E.quality(slow > 90 ? 0.5 : max(0.5, q * 0.82)); else weak = true; drops++; count = 0; slow = 0; } else if (count > 240 && slow < 20 && drops < 7 && E.quality() < 1) { E.quality(min(1, E.quality() / 0.82)); count = 0; slow = 0; } }
+    if (gap < 4000 && (embed || ms - touched < 25000 || play || flight)) { slow = mix(slow || min(gap, 60), min(gap, 300), 0.06); count += max(1, gap / 50); if (count > 45 && slow > (embed ? 48 : 34)) { const q = E.quality(); if (q > 0.5) E.quality(slow > 90 ? 0.5 : max(0.5, q * 0.82)); else weak = true; if (++drops > 3 && embed) { rest = true; tell('giveup'); return; } count = 0; slow = 0; } else if (count > 240 && slow < (embed ? 40 : 20) && drops < 7 && E.quality() < 1) { E.quality(min(1, E.quality() / 0.82)); count = 0; slow = 0; } }
     still = moving ? 0 : still + 1; if (!calm.matches || still < 34) raf = requestAnimationFrame(tick);
   }
 
@@ -78,18 +79,20 @@
     if (at) { const k = 1.1 / canvas.clientHeight; lookTo = [clamp(lookTo[0] + dx * k, -0.36, 0.36), clamp(lookTo[1] + dy * k * 0.7, -0.10, 0.16)]; return; }
     const v = overview(hour), rad = 620 / (tan(v.fov * PI / 360) * v.near) * canvas.clientHeight / 2, dh = -dx / rad / TAU * 24, dt = max(e.timeStamp - last, 4) / 1000; last = e.timeStamp; goal += dh; hour = goal; spin = mix(spin, clamp(dh / dt, -26, 26), 0.35); tiltTo = clamp(tiltTo + dy * 0.12, -20, 32); if (abs(dx) > 2) hush();
   });
-  const up = (e) => { if (!fingers.delete(e.pointerId)) return; pinch = 0; if (fingers.size) return; hold = false; canvas.classList.remove('hold'); if (e.timeStamp - last > 90 || calm.matches) spin = 0; poke(); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  grip('wheel', (e) => { e.preventDefault(); if (at) return; if (e.ctrlKey || abs(e.deltaY) > abs(e.deltaX)) zoomTo = clamp(zoomTo * exp(clamp(e.deltaY, -80, 80) * 0.0016), 0.42, 1); else { live = false; goal += e.deltaX * 0.006; } poke(); }, { passive: false });
+  const up = (e) => { if (!fingers.delete(e.pointerId)) return; pinch = 0; if (fingers.size) return; hold = false; canvas.classList.remove('hold'); if (embed && trail < 8 && e.type === 'pointerup') window.frameElement?.closest('a')?.click(); if (e.timeStamp - last > 90 || calm.matches) spin = 0; poke(); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  if (!embed) grip('wheel', (e) => { e.preventDefault(); if (at) return; if (e.ctrlKey || abs(e.deltaY) > abs(e.deltaX)) zoomTo = clamp(zoomTo * exp(clamp(e.deltaY, -80, 80) * 0.0016), 0.42, 1); else { live = false; goal += e.deltaX * 0.006; } poke(); }, { passive: false });
   $('hour').addEventListener('input', (e) => { live = false; setPlay(false); spin = 0; const h = +e.target.value / 60; goal = hour + (((h - hour) % 24 + 36) % 24 - 12); shown = ''; hush(); poke(); });
   $('play').addEventListener('click', () => setPlay(!play)); $('today').addEventListener('click', () => { setPlay(false); spin = 0; live = true; hush(); poke(); }); $('back').addEventListener('click', back); $('next').addEventListener('click', () => enter(LIST[(LIST.indexOf(at) + 1) % LIST.length]));
   addEventListener('keydown', (e) => { if (e.altKey || e.ctrlKey || e.metaKey || /^(SELECT|INPUT)$/.test(e.target.tagName)) return; if (e.key === 'Escape' && at) { back(); return; } const x = { ArrowLeft: -1, ArrowRight: 1 }[e.key], y = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!x && !y) return; e.preventDefault(); if (at) lookTo = [clamp(lookTo[0] - (x || 0) * 0.06, -0.36, 0.36), clamp(lookTo[1] + (y || 0) * 0.03, -0.10, 0.16)]; else { live = false; setPlay(false); goal += (x || 0) / 4; tiltTo = clamp(tiltTo + (y || 0) * 4, -20, 32); hush(); } poke(); });
   addEventListener('resize', () => { tags.forEach((t) => { t.w = t.h = 0; }); wake(); }); addEventListener('langchange', () => { tags.forEach((t) => { t.w = t.h = 0; }); words(); }); calm.addEventListener('change', wake); document.addEventListener('visibilitychange', () => { before = 0; count = 0; slow = 0; });
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); E = null; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); E = null; if (embed) tell('giveup'); }); canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   /* ---- 시작 ---- 안내 글이 먼저 보이도록 한 박자 쉬고 모형을 만듭니다 */
   words(); write(hour); requestAnimationFrame(() => setTimeout(() => {
     try { E = window.MiniEngine.create(canvas, { phone }); } catch (e) { console.error(e); } if (!E) return fail(); words(); touched = performance.now(); const p = LIST.find((q) => `#${q.id}` === location.hash); if (p) { at = p; body.classList.add('in'); fill(p); $('card').hidden = false; live = false; }
     if (!calm.matches && !p) { const h = goal; goal = h; hour = h - 2.6; } wake(); requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove('wait'))); setTimeout(hush, 12000);
+    // 홈이 부르는 것들: turn 하루 돌리기, visit 장소로 내려가기(없으면 돌아오기), rest 안 보이는 동안 쉬기
+    if (embed) { window.MiniHome = { turn(on) { if (at) return; setPlay(on); if (!on) { spin = 0; live = true; poke(); } }, visit(id) { const q = LIST.find((o) => o.id === id); if (q) enter(q, { push: false }); else if (at) { leave(); live = true; } }, rest(on) { rest = on; if (!on) wake(); } }; setTimeout(() => tell('ready'), 300); }
     if (asked.has('test')) window.Mini = { E, enter, leave, set: (h) => { live = false; goal = hour = h; wake(); }, get state() { return { hour, at: at && at.id, flight: !!flight, zoom, tilt, q: E.quality(), slow, load: E.load }; } };
   }, 30));
 })();
