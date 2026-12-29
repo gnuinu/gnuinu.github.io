@@ -94,16 +94,17 @@ void main(){vec3 V=vP-uEye;float D=length(V);V/=D;vec2 w=vP.xz;vec4 a=texture(uN
 
   // 바탕: 눈금이 새겨진 바닥과, 끝없이 이어지는 벽, 그 위의 큰 글자
   S.backV = HEAD + `out vec2 q;void main(){q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(q*2.-1.,.99999,1.);}`;
+  // 글자는 textureGrad 로 읽습니다. if 안에서 그냥 읽으면 네모 테두리의 점이 엉뚱하게 흐린 단계를 집어 가는 선이 생깁니다.
   S.backF = HEAD + `in vec2 q;out vec4 o;` + LIT + BX + `uniform mat4 uInv,uVP;uniform float uFloor,uRim,uHour,uDial,uTitle,uWide;uniform vec4 uBox;uniform vec3 uInk,uWord,uHot;uniform sampler2D uName;uniform vec4 uSpots[2];
 void main(){gl_FragDepth=.99999;vec4 a=uInv*vec4(q*2.-1.,-1.,1.),z=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(z.xyz/z.w-a.xyz/a.w);vec3 c=uBg*mix(1.10,.86,smoothstep(.2,1.05,length((q-vec2(.42,.62))*vec2(1.1,1.))));
   if(uDial<.999){vec3 y=mix(uBg*1.05,uUp*1.05,smoothstep(-.02,.5,d.y));y+=uSunC*(pow(max(dot(d,uSunD),0.),24.)*.12+pow(max(dot(d,uSunD),0.),1500.)*3.);c=mix(y,c,uDial);}
   if(d.y<-.0001){float s=(uFloor-uEye.y)/d.y;vec3 p=uEye+d*s;float r=length(p.xz),k=exp(-max(r-uRim*1.12,0.)/(uRim*.34));
     float sh=mix(shadow(p,vec3(0,1,0)),1.,smoothstep(uRim*1.12,uRim*1.7,r)),ct=smoothstep(uRim*.90,uRim*1.30,r);vec3 f=uBg2*(mix(.52,1.,sh)*mix(.42,1.,ct));f+=uLamp*vec3(1.,.55,.25)*.05*exp(-(r-uRim)/60.);
     if(uDial>.001){float g=atan(p.x,p.z)/6.2831853*24.+15.;float w=fwidth(r)+.001,an=fract(g/24.)*24.,arc=r*.2618;float m=abs(fract(an+.5)-.5)*arc,qm=abs(fract(an*4.+.5)-.5)*arc*.25;float ln=0.;float r0=uRim+16.;ln=max(ln,(1.-smoothstep(.8,.8+w,m))*bx(r,r0,r0+20.,w));ln=max(ln,(1.-smoothstep(.45,.45+w,qm))*bx(r,r0,r0+9.,w)*.75);ln=max(ln,(1.-smoothstep(.45,.45+w,abs(r-r0)))*.7);
-      float id=mod(floor(an+.5),24.);vec2 lp=vec2((an-floor(an+.5))*arc,r-(r0+44.));vec2 t=vec2(lp.x/64.,lp.y/32.)+.5;if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.)ln=max(ln,texture(uText,(vec2(mod(id,8.),5.+floor(id/8.))+t)/vec2(8.,12.)).r);
+      float id=mod(floor(an+.5),24.);vec2 lp=vec2((an-floor(an+.5))*arc,r-(r0+44.));vec2 t=vec2(lp.x/64.,lp.y/32.)+.5,tx=dFdx(t)/vec2(8.,12.),ty=dFdy(t)/vec2(8.,12.);if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.)ln=max(ln,textureGrad(uText,(vec2(mod(id,8.),5.+floor(id/8.))+t)/vec2(8.,12.),tx,ty).r);
       float df=abs(mod(an-uHour+12.,24.)-12.);f=mix(f,mix(uInk,uHot,smoothstep(.55,.0,df)*.0),ln*.82);for(int i=0;i<8;i++){float h=i<4?uSpots[0][i]:uSpots[1][i-4];if(h<0.)continue;vec2 e=vec2((mod(an-h+12.,24.)-12.)*arc,r-(r0+20.));f=mix(f,uHot,1.-smoothstep(3.4,3.4+w,length(e)));}}
     c=mix(c,f,k*uDial);vec4 h=uVP*vec4(p,1.);if(k*uDial>.02)gl_FragDepth=min(h.z/h.w*.5+.5,.99999);}
-  if(uTitle>.001){vec2 t=(q-uBox.xy)/uBox.zw;if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){float w=texture(uName,vec2(t.x,1.-t.y)).r;c=mix(c,uWord,w*uTitle*mix(.62,1.,smoothstep(.0,.6,t.y)));if(w>.02)gl_FragDepth=.99999;}}
+  if(uTitle>.001){vec2 t=(q-uBox.xy)/uBox.zw,m=vec2(1.,-1.)/uBox.zw,tx=dFdx(q)*m,ty=dFdy(q)*m;if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){float w=textureGrad(uName,vec2(t.x,1.-t.y),tx,ty).r;c=mix(c,uWord,w*uTitle*mix(.62,1.,smoothstep(.0,.6,t.y)));if(w>.02)gl_FragDepth=.99999;}}
   o=vec4(c,1.);}`;
 
   // 분수의 물줄기와 빛의 막: 빛을 더하기만 합니다
