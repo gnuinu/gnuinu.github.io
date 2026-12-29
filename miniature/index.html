@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/words.js?v=1229a"></script>
+<script src="../js/lang.js?v=1227c"></script>
+<title>gnuinu: 미니어처 서울</title>
+<meta name="description" content="원판 위에 올려놓은 작은 서울입니다. 돌리면 하루가 지나가고, 이름표를 누르면 그곳이 가장 좋은 시각으로 내려갑니다.">
+<meta name="theme-color" content="#d9cfbd">
+<link rel="canonical" href="https://www.gnuinu.com/miniature/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="gnuinu">
+<meta property="og:url" content="https://www.gnuinu.com/miniature/">
+<meta property="og:title" content="미니어처 서울">
+<meta property="og:description" content="돌리면 하루가 지나가는 작은 도시.">
+<meta property="og:image" content="https://www.gnuinu.com/og/miniature.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-title" content="미니어처 서울">
+<link rel="stylesheet" href="../lang.css?v=1227c">
+<link rel="stylesheet" href="miniature.css?v=1229a">
+<script src="js/kit.js?v=1229a" defer></script>
+<script src="js/places.js?v=1229a" defer></script>
+<script src="js/seoul.js?v=1229a" defer></script>
+<script src="js/glsl.js?v=1229a" defer></script>
+<script src="js/engine.js?v=1229a" defer></script>
+<script src="js/app.js?v=1229a" defer></script>
+<script src="../js/today.js?v=1226a" defer></script>
+</head>
+<body class="wait">
+<canvas id="view" role="img" aria-label="둥근 원판 위에 놓인 서울의 작은 모형"></canvas>
+<h1 class="sr">미니어처 서울</h1>
+
+<header>
+  <a class="round" href="../home/" aria-label="gnuinu 홈으로" title="gnuinu 홈으로"><img src="../favicon.svg" alt="" width="26" height="26"></a>
+  <label class="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><select data-lang aria-label="언어"></select></label>
+</header>
+
+<nav id="tags" aria-label="들어가 볼 수 있는 곳"></nav>
+
+<p id="load" role="status">모형을 만드는 중입니다.</p>
+
+<section id="city" aria-label="시각">
+  <div class="now">
+    <p id="clock"></p>
+    <p id="line"></p>
+  </div>
+  <div class="acts">
+    <button type="button" id="play" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="stop" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span>하루 돌리기</span></button>
+    <button type="button" id="today"><span>지금 시각</span></button>
+  </div>
+  <div class="day">
+    <input id="hour" type="range" min="0" max="1439" step="1" aria-label="시각 고르기">
+    <div id="ticks" aria-hidden="true"></div>
+  </div>
+  <p id="hint">돌리면 하루가 지나갑니다. 이름표를 누르면 그곳으로 내려갑니다.</p>
+</section>
+
+<section id="card" aria-labelledby="name" hidden>
+  <p id="when"></p>
+  <h2 id="name" tabindex="-1"></h2>
+  <p id="note"></p>
+  <div class="acts">
+    <button type="button" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M11 5l-7 7 7 7M4 12h16"/></svg><span>도시로 돌아가기</span></button>
+    <button type="button" id="next"><span>다음 장소</span></button>
+  </div>
+</section>
+<noscript><p id="load">이 화면을 보려면 자바스크립트가 필요합니다.</p></noscript>
+</body>
+</html>
