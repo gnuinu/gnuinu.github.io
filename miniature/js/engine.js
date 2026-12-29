@@ -18,13 +18,14 @@ window.MiniEngine = (() => {
     [9, [3.6, 2.75, 1.85], [.40, .47, .60], [.25, .21, .17], [.92, .78, .59], [.88, .75, .57], [.70, .14, .045], [.20, .17, .13]],
     [13, [3.7, 3.15, 2.45], [.42, .50, .64], [.27, .23, .19], [.93, .80, .61], [.90, .77, .59], [.70, .13, .04], [.18, .17, .15]],
     [16, [3.7, 2.7, 1.62], [.38, .45, .57], [.26, .21, .16], [.94, .74, .49], [.90, .71, .48], [.74, .13, .035], [.22, .16, .10]],
-    [17.4, [2.9, 1.22, .42], [.40, .40, .52], [.24, .18, .15], [.84, .46, .26], [.66, .38, .24], [1.10, .86, .58], [.30, .13, .06]],
+    [17.4, [2.9, 1.22, .42], [.40, .40, .52], [.24, .18, .15], [.84, .46, .26], [.66, .38, .24], [.70, .11, .035], [.30, .13, .06]],
     [18.1, [.05, .03, .02], [.23, .22, .38], [.12, .10, .12], [.44, .20, .19], [.28, .15, .19], [1.05, .64, .28], [.80, .58, .48]],
     [19.1, [.055, .08, .16], [.055, .066, .15], [.030, .030, .046], [.030, .036, .104], [.030, .038, .100], [.98, .68, .12], [.46, .48, .64]],
     [24, [.065, .095, .19], [.036, .050, .112], [.022, .022, .034], [.010, .019, .056], [.014, .024, .064], [.95, .66, .10], [.42, .47, .62]],
   ];
   const light = (h) => {
-    const i = DAY.findIndex((d, k) => k && d[0] >= h), a = DAY[i - 1], b = DAY[i], t = (h - a[0]) / (b[0] - a[0]), v = a.slice(1).map((c, k) => c.map((x, j) => mix(x, b[k + 1][j], t))), day = h > 6.3 && h < 18.1; let az, el;
+    const i = DAY.findIndex((d, k) => k && d[0] >= h), a = DAY[i - 1], b = DAY[i], t = (h - a[0]) / (b[0] - a[0]), tw = a[0] === 17.4 ? step(17.58, 17.7, h) : t, v = a.slice(1).map((c, k) => c.map((x, j) => mix(x, b[k + 1][j], k === 5 ? tw : t))), // 저녁에 큰 글자가 벽과 같은 색을 지나는 때를 짧게
+      day = h > 6.3 && h < 18.1; let az, el;
     if (day) { const q = (h - 6.3) / 11.8; az = mix(98, -98, q); el = 5 + 46 * sin(q * PI) ** 0.9; } else { const q = (h > 12 ? h - 18.1 : h + 5.9) / 12.2; az = mix(70, -60, q); el = 26 + 24 * sin(q * PI); }
     const A = az * PI / 180, E = el * PI / 180, on = (l) => l.reduce((p, [x, y]) => (h >= p[0] && h <= x ? [x, mix(p[2], y, (h - p[0]) / (x - p[0])), y, 1] : p[3] ? p : [x, p[1], y]), [0, 0, l[0][1]])[1];
     return { sunC: v[0], up: v[1], dn: v[2], bg: v[3], bg2: v[4], word: v[5], ink: v[6], dir: [sin(A) * cos(E), sin(E), cos(A) * cos(E)], lamp: h > 12 ? step(17.2, 18.5, h) : 1 - step(5.9, 6.9, h), on: [on([[0, .24], [2, .07], [4.5, .05], [6, .32], [7, .4], [17, .22], [20, .46], [22.5, .38], [24, .24]]), on([[0, .55], [2, .30], [5, .22], [7, .45], [18, .85], [23, .82], [24, .55]]), on([[0, .16], [3, .09], [6, .2], [17, .75], [19, .74], [21, .46], [23, .24], [24, .16]])] };
@@ -124,7 +125,7 @@ window.MiniEngine = (() => {
       const j = HALTON[frame % 16], view = lookAt(s.eye, s.to), proj = persp(s.fov * PI / 180, asp, s.zn, s.zf, s.moving ? 0 : j[0] * 2 / w, s.moving ? 0 : j[1] * 2 / h); proj[8] += s.shift ? s.shift[0] : 0; proj[9] += s.shift ? s.shift[1] : 0; const VP = mul(proj, view);
       const v = { uVP: VP, uClip: 0, uEye: s.eye, uSunD: L.dir, uSunC: L.sunC, uUp: L.up, uDn: L.dn, uBg: L.bg, uBg2: L.bg2, uLamp: L.lamp, uOn: L.on, uT: s.t, uSpan: SPAN, uFrame: frame % 64, uHaze: s.haze, uSM: SM, uTexel: texel, uWind: s.calm ? 0 : 1, uPass: 0, uTrain: 0 };
       at(0, shadowT); at(1, sky3, gl.TEXTURE_3D); at(2, map); at(3, glow); at(4, noise); at(5, text); at(7, name); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
-      const spray = (u) => { if (!(s.jet > 0.01)) return; gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.depthMask(false); use(P.jet, { ...u, uJet: s.jet }); gl.bindVertexArray(jets.vao); gl.drawElements(gl.TRIANGLES, jets.n, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND); gl.depthMask(true); };
+      const spray = (u) => { if (!(s.jet > 0.01)) return; gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); use(P.jet, { ...u, uJet: s.jet }); gl.bindVertexArray(jets.vao); gl.drawElements(gl.TRIANGLES, jets.n, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND); gl.depthMask(true); };
       // 물에 비친 모습
       const mirror = s.mirror !== false; if (mirror) { const y = WATER, F = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 2 * y, 0, 1]), RP = mul(VP, F); gl.bindFramebuffer(gl.FRAMEBUFFER, B.rff); gl.viewport(0, 0, B.mw, B.mh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); drawAll(P.mesh, P.inst, { ...v, uVP: RP, uEye: [s.eye[0], 2 * y - s.eye[1], s.eye[2]], uClip: 1, uPass: 1 }, { skip: (t) => t === fleet.metro || t.sort === 2 }); spray({ ...v, uVP: RP }); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, B.ms); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); drawAll(P.mesh, P.inst, v);

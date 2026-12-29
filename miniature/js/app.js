@@ -15,7 +15,7 @@
   let swiped = false, at = null, was = null, f = 0, from = null, look = [0, 0], lookTo = [0, 0]; // at: 들어간 곳, f: 0 도시 .. 1 그곳, from: 곳에서 곳으로 갈 때 떠난 자리
   const overview = (h) => {
     const asp = E.aspect, tall = asp < 1, fov = tall ? 32 : 27, a = (h - 15) / 24 * TAU, e = clamp((tall ? 40 : 31) + tilt, 13, 66) * PI / 180, D = max(2380, 690 / (tan(fov * PI / 360) * asp)) * zoom, y = tall ? mix(-60, 10, 1 - zoom) : mix(26, 14, (1 - zoom) * 1.6);
-    return { eye: [sin(a) * cos(e) * D, sin(e) * D + y, cos(a) * cos(e) * D], to: [0, y, 0], fov, near: D - 60, blur: 1.05 * min(1.6, 2250 / D), haze: 0, hour: h, zn: D * 0.2, zf: D + 6500 };
+    return { eye: [sin(a) * cos(e) * D, sin(e) * D + y, cos(a) * cos(e) * D], to: [0, y, 0], fov, near: D - 60, blur: 1.05 * min(2250 / D, clamp(D / 2250, 0.7, 1)), haze: 0, hour: h, zn: D * 0.2, zf: D + 6500 };
   };
   const spotView = (p) => { const asp = E.aspect, d = p.to.map((v, i) => v - p.eye[i]), r = hypot(d[0], d[2]), yaw = Math.atan2(d[0], d[2]) + look[0], pit = Math.atan2(d[1], r) + look[1], l = hypot(...d), side = look[0] * p.near * 0.12, c = [cos(yaw), 0, -sin(yaw)]; return { eye: p.eye.map((v, i) => v + c[i] * side), to: [p.eye[0] + sin(yaw) * cos(pit) * l, p.eye[1] + sin(pit) * l, p.eye[2] + cos(yaw) * cos(pit) * l], fov: asp < 1 ? p.fov * 1.42 : p.fov, near: p.near, blur: p.blur, haze: 0.00035, hour: p.hour, zn: 0.5, zf: 4000 }; };
   // 두 자리 사이: 멀리서는 빠르게, 가까이서는 천천히 다가갑니다
@@ -44,7 +44,7 @@
   const pose = () => { const v = at ? spotView(at) : overview(hour); return flight && from ? between(from, v, ease(flight.t)) : v; };
 
   /* ---- 한 장 ---- */
-  const spots = new Float32Array(8).fill(-1); LIST.forEach((p, i) => { spots[i] = p.hour; }); let raf = 0, slow = 0, count = 0, weak = false;
+  const spots = new Float32Array(8).fill(-1); LIST.forEach((p, i) => { spots[i] = p.hour; }); let raf = 0, slow = 0, count = 0, drops = 0, weak = false;
   const wake = () => { still = 0; if (!raf && E) { before = 0; raf = requestAnimationFrame(tick); } };
   function tick(ms) {
     raf = 0; const gap = before ? ms - before : 16, dt = min(gap, 60) / 1000; // 오래 두면 한 장씩 걸러 그립니다
@@ -62,8 +62,8 @@
     const s = { ...v, shift: asp < 1 ? [0, -0.2 * deep] : [-0.2 * deep * clamp(asp - 1, 0, 1), 0], hour: h, t: 40 + clock, moving, spots, calm: calm.matches, dial: 1 - deep, word: [0.5, min(asp < 1 ? 0.86 : 0.975, rise), wide, clamp(1 - deep * 3, 0, 1)], jet: clamp(min(h - 19.2, 22.4 - h) * 2, 0, 1), shade: at && deep > 0.5 || !at && deep > 0.5 ? 260 : 0, rush: flight ? sin(PI * t) * 0.075 : 0, keep: calm.matches ? 32 : 7, mirror: !weak };
     if (at) was = at; if (s.shade) { s.focus = v.to; s.detail = was.eye; } const light = E.draw(s); write(at ? at.hour : hour); if (!at && deep < 0.5) placeTags(v);
     if (light) { const n = light.lamp > 0.45 || light.bg[0] + light.bg[1] + light.bg[2] < 0.9; if (n !== night) { night = n; body.classList.toggle('night', n); document.querySelector('meta[name=theme-color]').content = n ? '#0f1736' : '#d9cfbd'; } }
-    // 느린 기기에서는 해상도를 낮춥니다
-    if (gap < 4000) { slow = mix(slow || min(gap, 60), min(gap, 300), 0.06); count += max(1, gap / 50); if (count > 45 && slow > 34) { const q = E.quality(); if (q > 0.5) E.quality(slow > 90 ? 0.5 : max(0.5, q * 0.82)); else weak = true; count = 0; slow = 0; } }
+    // 느린 기기에서는 해상도를 낮춥니다. 잠깐 바빴던 것이면 다시 올리고, 여러 번 되풀이되면 낮은 채로 둡니다. 일부러 걸러 그리는 동안은 재지 않습니다
+    if (gap < 4000 && (ms - touched < 25000 || play || flight)) { slow = mix(slow || min(gap, 60), min(gap, 300), 0.06); count += max(1, gap / 50); if (count > 45 && slow > 34) { const q = E.quality(); if (q > 0.5) E.quality(slow > 90 ? 0.5 : max(0.5, q * 0.82)); else weak = true; drops++; count = 0; slow = 0; } else if (count > 240 && slow < 20 && drops < 7 && E.quality() < 1) { E.quality(min(1, E.quality() / 0.82)); count = 0; slow = 0; } }
     still = moving ? 0 : still + 1; if (!calm.matches || still < 34) raf = requestAnimationFrame(tick);
   }
 
