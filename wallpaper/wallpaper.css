@@ -30,7 +30,7 @@ h1{font-size:clamp(2.25rem,4.4vw,3.5rem);line-height:1.15;font-weight:800;letter
 #bar a:focus-visible{outline-offset:-3px}
 #times{flex:none;display:flex;margin:0;padding:4px;border:0;border-radius:27px;background:var(--fill)}
 #times input{position:absolute;opacity:0;pointer-events:none}
-#times span{display:grid;place-items:center;min-width:76px;height:46px;padding:0 18px;border-radius:23px;font-weight:600;cursor:pointer}
+#times span{display:grid;place-items:center;min-width:76px;height:46px;padding:0 18px;border-radius:23px;font-weight:600;white-space:nowrap;cursor:pointer}
 #times :checked+span{background:var(--on);font-weight:700;box-shadow:0 1px 4px rgb(10 14 30/.16)}
 #times :focus-visible+span{outline:3px solid var(--blue)}
 section{margin-top:44px}

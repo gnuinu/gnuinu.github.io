@@ -232,9 +232,9 @@ void main(){ivec2 n=textureSize(uFogT,0)-1,i=ivec2(gl_FragCoord.xy);vec4 d=texel
   const DEEP = `uniform sampler2D uZ;uniform vec2 uTan,uNF;float dz(ivec2 i){float z=texelFetch(uZ,i,0).r*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}vec3 at(ivec2 i){ivec2 n=textureSize(uZ,0);i=clamp(i,ivec2(0),n-1);return vec3(((vec2(i)+.5)/vec2(n)*2.-1.)*uTan,-1.)*dz(i);}`;
   S.aoF = HEAD + DEEP + `in vec2 v;out vec4 o;uniform vec2 uRad;
 void main(){vec2 n=vec2(textureSize(uZ,0));ivec2 i0=ivec2(gl_FragCoord.xy)*2;vec3 P=at(i0);float z=-P.z;if(z>16000.){o=vec4(1.,z,0.,1.);return;}
-  vec3 l=P-at(i0-ivec2(1,0)),r=at(i0+ivec2(1,0))-P,d=P-at(i0-ivec2(0,1)),u=at(i0+ivec2(0,1))-P;vec3 N=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(d.z)<abs(u.z)?d:u));
+  vec3 l=P-at(i0-ivec2(1,0)),r=at(i0+ivec2(1,0))-P,d=P-at(i0-ivec2(0,1)),u=at(i0+ivec2(0,1))-P;vec3 N=normalize(cross(i0.x>0&&abs(l.z)<abs(r.z)?l:r,i0.y>0&&abs(d.z)<abs(u.z)?d:u)); // 화면 왼쪽 끝과 맨 아래 줄은 안쪽 이웃만 봅니다
   float R=min(uRad.x+z*uRad.y,170.),px=min(R/(z*uTan.y)*.5,.11),a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,s=0.;vec2 as=vec2(uTan.y/uTan.x,1.);
-  for(int i=0;i<16;i++){float t=(float(i)+.5)/16.,g=a+float(i)*2.3999632;vec2 q=v+vec2(cos(g),sin(g))*as*px*t*sqrt(t);vec3 w=at(ivec2(q*n))-P;float m=dot(w,w);s+=max(dot(w,N)-.006*z*.12-.4,0.)/(m+R*R*.012)*R*smoothstep(R*R*1.6,R*R*.3,m);}
+  for(int i=0;i<16;i++){float t=(float(i)+.5)/16.,g=a+float(i)*2.3999632;vec2 q=v+vec2(cos(g),sin(g))*as*px*t*sqrt(t);q=1.-abs(1.-abs(q));vec3 w=at(ivec2(min(q*n,n-1.)))-P;float m=dot(w,w);s+=max(dot(w,N)-.006*z*.12-.4,0.)/(m+R*R*.012)*R*smoothstep(R*R*1.6,R*R*.3,m);}
   o=vec4(clamp(1.-s*.145,0.,1.),z,0.,1.);}`;
   S.aoB = HEAD + `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uD;void main(){vec4 c=textureLod(uA,v,0.);float s=c.r,w=1.;for(int i=1;i<=3;i++)for(int k=-1;k<=1;k+=2){vec4 t=textureLod(uA,v+uD*float(i*k),0.);float g=exp(-float(i*i)*.16)*max(0.,1.-abs(t.g-c.g)/(c.g*.02+1.5));s+=t.r*g;w+=g;}o=vec4(s/w,c.g,0.,1.);}`;
   /* ---- 물에 비친 도시: 화면에 이미 그린 건물과 다리, 불빛을 물결 따라 세로로 늘여 비춥니다 ---- */

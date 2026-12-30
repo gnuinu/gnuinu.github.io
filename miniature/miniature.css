@@ -52,7 +52,8 @@ body:not(.wait) #load{display:none}
 
 /* 왼쪽 아래: 시각과 한마디 */
 #city{position:fixed;left:var(--in);right:var(--out);bottom:calc(var(--low) + var(--dayh) + 14px);display:flex;align-items:flex-end;gap:14px 22px;pointer-events:none}
-#city button{pointer-events:auto;margin-bottom:5px;min-height:40px;padding:0 15px;border:0;border-radius:20px;background:var(--veil);color:var(--tagink);font-size:15px;font-weight:700}
+.now{min-width:0}#clock{white-space:nowrap}
+#city button{pointer-events:auto;flex:none;white-space:nowrap;margin-bottom:5px;min-height:40px;padding:0 15px;border:0;border-radius:20px;background:var(--veil);color:var(--tagink);font-size:15px;font-weight:700}
 #city button:hover{background:var(--hot);color:var(--hotink)}
 #air{margin-bottom:9px;font-size:clamp(14px,1.2vw,17px);font-weight:700}
 #clock{font-size:clamp(46px,7.4vw,104px);font-weight:800;line-height:.95;letter-spacing:-.045em;font-variant-numeric:tabular-nums}

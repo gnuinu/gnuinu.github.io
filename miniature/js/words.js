@@ -38,7 +38,7 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '산부터 밝아집니다.': ['The mountains get the light first.', '山から明るくなります。', '山先亮起来。'],
   '궁궐 지붕에 해가 닿습니다.': ['The sun reaches the palace roofs.', '宮殿の屋根に日が届きます。', '阳光照到宫殿的屋顶。'],
   '모두가 같은 열차를 타려고 합니다.': ['Everyone wants the same train.', '誰もが同じ電車に乗ろうとしています。', '所有人都想挤上同一班车。'],
-  '골목은 조용하고, 카페는 문을 엽니다.': ['The alleys are quiet and the cafés are opening.', '路地は静かで、カフェが店を開けます。', '小巷很安静，咖啡馆正在开门。'],
+  '골목은 조용하고, 카페는 문을 엽니다.': ['The alleys are quiet and the cafes are opening.', '路地は静かで、カフェが店を開けます。', '小巷很安静，咖啡馆正在开门。'],
   '점심 줄이 건물보다 깁니다.': ['The lunch line is longer than the building.', '昼の行列が建物より長いです。', '午饭的队比楼还长。'],
   '해가 강을 건너갑니다.': ['The sun is crossing the river.', '日が川を渡っていきます。', '太阳正在过江。'],
   '그림자가 길 하나를 건넜습니다.': ['The shadows have crossed a street.', '影が通りを一つ渡りました。', '影子过了一条马路。'],
