@@ -6,9 +6,9 @@ window.MiniPlaces = (() => {
   const LIST = [
     { id: 'palace', hour: 7, eye: [-116, 31, -184], to: [-147, 9, -330], pin: [-150, 26, -358], fov: 34, near: 96, blur: 0.34, vol: [-150, -320, 260, 40], shade: 130, focus: [-146, 0, -300] },
     { id: 'bukchon', hour: 10, eye: [98.6, 34, -433], to: [91, 30.4, -340], pin: [98, 30, -372], fov: 46, near: 52, blur: 0.24, expo: [0.80, 1], vol: [98, -350, 220, 60], shade: 110, focus: [98, 0, -366] },
-    { id: 'hangang', hour: 17.4, eye: [214, 11, 374], to: [118, 2, 344], pin: [138, 12, 356], fov: 36, near: 52, blur: 0.5, vol: [140, 350, 200, 34], shade: 100, focus: [146, 0, 352] },
+    { id: 'hangang', hour: 17.4, eye: [214, 11, 374], to: [118, 2, 344], pin: [138, 12, 356], fov: 36, near: 54, blur: 0.42, vol: [140, 350, 200, 34], shade: 100, focus: [146, 0, 352] },
     { id: 'namsan', hour: 18.3, eye: [-62, 128, 236], to: [36, 122, 60], pin: [40, 196, 60], fov: 38, near: 200, blur: 0.3, vol: [40, 60, 300, 190], shade: 170, focus: [40, 60, 60] },
-    { id: 'banpo', hour: 20.5, eye: [326, 10, 326], to: [205, 15, 214], pin: [230, 24, 262], fov: 40, near: 110, blur: 0.42, vol: [230, 262, 300, 60], shade: 150, focus: [240, 0, 262] },
+    { id: 'banpo', hour: 20.5, eye: [326, 10, 326], to: [205, 15, 214], pin: [230, 24, 262], fov: 40, near: 116, blur: 0.32, vol: [230, 262, 300, 60], shade: 150, focus: [240, 0, 262] },
     { id: 'euljiro', hour: 22.5, eye: [39, 6.2, -96.2], to: [80, 2.4, -97.4], pin: [82, 22, -97], fov: 46, near: 19, blur: 0.36, expo: [1.2, 0.56], vol: [82, -97, 110, 26], shade: 60, focus: [76, 0, -97], wetAt: 0.12 },
   ];
 

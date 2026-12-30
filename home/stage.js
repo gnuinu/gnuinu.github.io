@@ -116,13 +116,13 @@
   const clock = () => { const t = performance.now(), k = 1 - Math.exp(-Math.min(0.1, (t - then) / 1000) * 7); then = t; now += (want - now) * k; return base + now * HOUR; };
   function turn(h) { // 24시를 넘겨도 다음 날로 이어집니다
     if (!sea) return; want = h; if (!turned) { turned = true; then = performance.now(); sea.setClock(clock, 0); } if (!painting) painting = requestAnimationFrame(paint);
+    const Sky = window.SeaSky, p = Sky.zonePlace(), s = Sky.sun(base + want * HOUR, p.lat, p.lon); $('enter').href = cur.href.replace(/time=\w+/, `time=${s.alt > 9 ? 'day' : s.alt < -7 ? 'night' : s.hour < 0 ? 'dawn' : 'dusk'}`); // 크게 열기도 그 시간으로
   }
   function paint() {
     const m = Math.round((((now % 24) + 24) % 24) * 12) * 5 % 1440; painting = 0;
     dial.style.setProperty('--h', (((now % 24) + 24) % 24 / 24).toFixed(4)); $('dial-now').textContent = new Date(base + m * 6e4).toLocaleTimeString(Lang.locale(), { hour: 'numeric', minute: '2-digit' });
     if (!hand.matches(':active')) hand.value = m;
     if (Math.abs(want - now) > 0.01 && seenWindow) painting = requestAnimationFrame(paint);
-    else if (turned) { const Sky = window.SeaSky, p = Sky.zonePlace(), s = Sky.sun(base + want * HOUR, p.lat, p.lon); $('enter').href = cur.href.replace(/time=\w+/, `time=${s.alt > 9 ? 'day' : s.alt < -7 ? 'night' : s.hour < 0 ? 'dawn' : 'dusk'}`); }
   }
   hand.addEventListener('input', () => turn(Math.floor(want / 24) * 24 + hand.value / 60));
   win.addEventListener('pointerdown', (e) => { if (sea && !e.button && !e.target.closest('a,button,input')) hold = { id: e.pointerId, x: e.clientX, last: e.clientX, t: e.timeStamp, v: 0, from: want, on: false }; });
