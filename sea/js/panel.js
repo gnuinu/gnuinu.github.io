@@ -52,7 +52,7 @@
     show();
   }
   async function loadWeather(quick) {
-    if (airless) return show();
+    if (airless || (self !== top && asked.has('sky'))) return show(); // 홈의 큰 창문처럼 하늘을 정해서 끼워 넣은 곳에서는 날씨를 묻지 않습니다
     try { live = await Sky.weather(Sea.world.place); failed = false; } catch { failed = true; }
     if (!failed) applySky(quick); else show();
   }

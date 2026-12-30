@@ -261,7 +261,8 @@
     start.checked = read('gnuinu:start') === 'home';
   }
   refresh();
-  const news = () => document.querySelectorAll('#news time').forEach((x) => { x.textContent = md(at(x.dateTime)); });
+  const more = document.getElementById('more-news'), old = document.querySelector('#news ul'); more.addEventListener('click', () => { const on = old.classList.toggle('all'); more.setAttribute('aria-expanded', on); news(); });
+  const news = () => document.querySelectorAll('#news time').forEach((x) => { x.textContent = md(at(x.dateTime)); }) || (more.textContent = old.classList.contains('all') ? t('접기') : talk('moreNotes', old.children.length - 6));
   news();
   addEventListener('langchange', () => { drawToday(); news(); drawNext(); drawRecords(); drawAgain(); $('mac-base').textContent = talk('base', price); chips(goods); count(); });
   // search.js가 이어서 씁니다.

@@ -116,7 +116,7 @@ void main(){vec2 p=toWorld(v);float r=uMap.w-p.y,y=texture(uLow,v).r+r*.0016+1.,
   S.landV = HEAD + MAP + `uniform mat4 uVP;uniform sampler2D uH;uniform ivec3 uGrid;out vec2 vU;out vec3 vP;
 void main(){int c=uGrid.x;ivec2 i=min(ivec2(gl_VertexID%c,gl_VertexID/c)*uGrid.z,ivec2(2047));vU=(vec2(i)+.5)/2048.;vec2 p=toWorld(vU);vP=vec3(p.x,texelFetch(uH,i,0).r,p.y);gl_Position=uVP*vec4(vP,1.);}`;
   const GROUND = `
-uniform sampler2D uNrm,uSha,uLow;uniform sampler3D uTex;uniform int uKind;uniform float uSnow,uWarm,uWet,uLit,uLake,uWind,uLeaf;uniform vec2 uSeed;uniform mat4 uSM;uniform highp sampler2DShadow uShadow;uniform float uIsles;
+uniform sampler2D uNrm,uSha,uLow;uniform sampler3D uTex;uniform int uKind;uniform float uSnow,uWarm,uWet,uLit,uLake,uWind,uLeaf,uPark;uniform vec2 uSeed;uniform mat4 uSM;uniform highp sampler2DShadow uShadow;uniform float uIsles;
 float cloudShade(vec3 P){if(uKeyC.g<.02)return 1.;vec2 q=(P.xz+uSeed+uKey.xz/max(uKey.y,.15)*(1500.-P.y))/9000.+vec2(uT*.0011*(1.+uWind*.12),0.);float f=texture(uTex,vec3(q,.37)).r*.65+texture(uTex,vec3(q*2.7,.71)).r*.35;return 1.-smoothstep(.62-uCover*.32,.74-uCover*.25,f)*.72*smoothstep(.02,.2,uCover)*(1.-smoothstep(.7,.95,uCover));}
 float isleShade(vec3 P){if(uIsles<.5)return 1.;vec4 q=uSM*vec4(P,1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return 1.;float a=0.,t=1.6/2048.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)a+=texture(uShadow,vec3(s.xy+vec2(x,y)*t,s.z-.0016));return a/9.;}
 vec3 ground(vec2 u,vec3 P,float D,bool fine){

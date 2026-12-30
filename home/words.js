@@ -136,6 +136,10 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   // 오늘의 하늘과 달력 메모
   Object.assign(window.WORDS, {
     '오늘의 하늘': ['Sky today', '今日の空', '今天的天空'], '하루 중 시각 고르기': ['Pick a time of day', '時刻を選ぶ', '选择一天中的时刻'], '해 뜨는 때': ['Sunrise', '日の出', '日出'], '해 지는 때': ['Sunset', '日の入り', '日落'], '낮의 길이': ['Daylight', '昼の長さ', '白昼时长'], '오늘 달': ['Moon', '今日の月', '今天的月亮'],
+    '창문 속 시각': ['Time of day in the window', '窓の中の時刻', '窗中的时刻'],
+    '미니어처 새 소식 끝': [' gains weather, seasons, flight and New Year fireworks', 'に天気と季節、飛行、新年の花火を追加', '新增天气与季节、飞行和新年烟花'],
+    '도시의 불빛이 물에 비치고, 방마다 다른 빛이 켜지게 변경': ['City lights now reflect on the water, and each room has its own glow', '街の灯りが水面に映り、部屋ごとに違う光がともるように変更', '城市灯光倒映在水面，每个房间亮起不同的光'],
+    '홈의 큰 창문을 옆으로 끌면 하루가 지나가게 변경': ['Drag the big window on the home page and a day goes by', 'ホームの大きな窓を横に引くと一日が過ぎるように変更', '拖动主页的大窗口，一天就会过去'],
     '해마다': ['Every year', '毎年', '每年'], '적기': ['Save', '書く', '记下'], '접기': ['Show less', 'たたむ', '收起'], '적어 둔 날': ['Saved days', '書いた日', '记下的日子'],
     '날짜를 누르면 기념일이나 할 일을 적을 수 있습니다.': ['Press a date to note an anniversary or a plan.', '日付を押すと、記念日や予定を書けます。', '点日期可以记下纪念日或要做的事。'], '이 브라우저에는 저장할 수 없습니다': ['This browser cannot save it', 'このブラウザには保存できません', '此浏览器无法保存'],
     '달력 메모': ['Calendar notes', 'カレンダーのメモ', '日历备忘'], '내 이름 써 보기': ['Write your name', '名前を書いてみる', '写上名字'], '내 데이터': ['My data', '自分のデータ', '我的数据'], '좋은 날 달력': ['Good-day calendar', '良い日カレンダー', '好日子日历'],
