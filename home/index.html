@@ -21,20 +21,21 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="gnuinu">
-<script src="../sea/js/words.js?v=1229b"></script>
-<script src="words.js?v=1229g"></script>
+<script src="../sea/js/words.js?v=1231a"></script>
+<script src="words.js?v=1231a"></script>
 <script src="../js/lang.js?v=1227c"></script>
 <script src="../js/theme.js?v=1227c"></script>
 <link rel="stylesheet" href="../lang.css?v=1227c">
 <link rel="stylesheet" href="../theme.css?v=1227c">
-<link rel="stylesheet" href="home.css?v=1229h">
+<link rel="stylesheet" href="home.css?v=1231a">
 <script src="items.js?v=1229e" defer></script>
-<script src="home.js?v=1229e" defer></script>
-<script src="stage.js?v=1229h" defer></script>
+<script src="home.js?v=1231a" defer></script>
+<script src="../miniature/js/sky.js?v=1231a" defer></script>
+<script src="stage.js?v=1231a" defer></script>
 <script src="daily.js?v=1229e" defer></script>
 <script src="../sea/js/zones.js?v=1229a" defer></script>
 <script src="../sea/js/sky.js?v=1229a" defer></script>
-<script src="sky.js?v=1229e" defer></script>
+<script src="sky.js?v=1231a" defer></script>
 <script src="notes.js?v=1229e" defer></script>
 <script src="search.js?v=1229f" defer></script>
 <script src="../js/today.js?v=1226a" defer></script>
@@ -74,8 +75,8 @@
     <div id="window">
       <div id="glass"></div>
       <div class="sign">
-        <h2 id="place" aria-live="polite"></h2>
-        <p id="place-line"></p>
+        <div><h2 id="place" aria-live="polite"></h2><p id="place-line"></p></div>
+        <div id="dial"><output id="dial-now" for="dial-hour"></output><input id="dial-hour" type="range" min="0" max="1440" step="10" value="720" aria-label="창문 속 시각" autocomplete="off"></div>
         <a id="enter" href="../wallpaper/">크게 열기</a>
       </div>
       <div class="step"><button type="button" id="prev-s">이전 풍경</button><button type="button" id="next-s">다음 풍경</button></div>
@@ -85,15 +86,15 @@
   </section>
 
   <section id="mini" aria-labelledby="mini-t">
-    <div class="mini-t"><h2 id="mini-t">미니어처 서울</h2><p>돌리면 하루가 지나가는 작은 도시</p></div>
+    <div class="mini-t"><h2 id="mini-t">미니어처 서울</h2><p id="mini-line">돌리면 하루가 지나가는 작은 도시</p></div>
     <a id="mini-pic" href="../miniature/" data-clip="miniature-w"><span>들어가 보기</span></a>
     <ul id="spots" aria-label="바로 내려가 볼 곳">
-      <li><a href="../miniature/#palace" data-spot="palace"><time>07:00</time><b>경복궁</b></a></li>
-      <li><a href="../miniature/#bukchon" data-spot="bukchon"><time>10:00</time><b>북촌</b></a></li>
-      <li><a href="../miniature/#hangang" data-spot="hangang"><time>17:24</time><b>한강공원</b></a></li>
-      <li><a href="../miniature/#namsan" data-spot="namsan"><time>18:18</time><b>남산</b></a></li>
-      <li><a href="../miniature/#banpo" data-spot="banpo"><time>20:30</time><b>반포대교</b></a></li>
-      <li><a href="../miniature/#euljiro" data-spot="euljiro"><time>23:00</time><b>을지로 골목</b></a></li>
+      <li><a href="../miniature/#palace" data-spot="palace"><time data-hour="7">07:00</time><b>경복궁</b></a></li>
+      <li><a href="../miniature/#bukchon" data-spot="bukchon"><time data-hour="10">10:00</time><b>북촌</b></a></li>
+      <li><a href="../miniature/#hangang" data-spot="hangang"><time data-hour="17.4">17:24</time><b>한강공원</b></a></li>
+      <li><a href="../miniature/#namsan" data-spot="namsan"><time data-hour="18.3">18:18</time><b>남산</b></a></li>
+      <li><a href="../miniature/#banpo" data-spot="banpo"><time data-hour="20.5">20:30</time><b>반포대교</b></a></li>
+      <li><a href="../miniature/#euljiro" data-spot="euljiro"><time data-hour="22.5">23:00</time><b>을지로 골목</b></a></li>
     </ul>
   </section>
 
@@ -161,7 +162,10 @@
     </section>
     <section class="panel" id="news" aria-labelledby="news-t">
       <div class="head"><h2 id="news-t">새 소식</h2></div>
-      <ul>
+      <ul id="news-list">
+        <li><time datetime="2026-12-31">12월 31일</time><span><a href="../miniature/">미니어처 서울</a><i data-key="미니어처 새 소식 끝">에 날씨와 계절, 비행, 새해 불꽃 추가</i></span></li>
+        <li><time datetime="2026-12-31">12월 31일</time><span>도시의 불빛이 물에 비치고, 방마다 다른 빛이 켜지게 변경</span></li>
+        <li><time datetime="2026-12-31">12월 31일</time><span>홈의 큰 창문을 옆으로 끌면 하루가 지나가게 변경</span></li>
         <li><time datetime="2026-12-29">12월 29일</time><span>돌리면 하루가 지나가는 <a href="../miniature/">미니어처 서울</a><i data-key="미니어처 소식 끝"> 추가</i></span></li>
         <li><time datetime="2026-12-29">12월 29일</time><span>세계와 한국 풍경의 나무, 구름, 지붕, 야경을 새로 제작</span></li>
         <li><time datetime="2026-12-29">12월 29일</time><span>홈에 오늘의 하늘과 달력 메모 추가</span></li>
@@ -181,6 +185,7 @@
         <li><time datetime="2026-12-23">12월 23일</time><span>홈에 큰 창문, 오늘의 운세, 지금 세계는 추가</span></li>
         <li><time datetime="2026-12-23">12월 23일</time><span><i data-key="배경화면에 여덟">배경화면에 </i><a href="../space/" data-key="우주 소식">우주</a> 여덟 장면 추가</span></li>
       </ul>
+      <button type="button" class="turn" id="more-news" aria-controls="news-list" aria-expanded="false"></button>
     </section>
       </div>
       <div>

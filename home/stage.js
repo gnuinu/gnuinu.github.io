@@ -66,49 +66,94 @@
     cards.forEach((a, n) => (n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
   }
 
-  /* 창문(PC): 그림을 먼저 보이고, 고른 채로 잠깐 머물면 진짜 풍경이 그 위에 떠오릅니다. */
-  let wait, told, cur, seenWindow = true;
-  const sign = () => { $('place').textContent = Lang.t(cur.title); $('place-line').textContent = Lang.t(cur.line); };
+  /* 창문(PC): 창틀이 지나가듯 옆 풍경으로 넘어가고, 고른 채로 잠깐 머물면 진짜 풍경이 그 위에 떠오릅니다. */
+  let wait, told, cur, pane, slid = -1e4, seenWindow = true;
+  const win = $('window'), sign = () => { $('place').textContent = Lang.t(cur.title); $('place-line').textContent = Lang.t(cur.line); };
   addEventListener('langchange', () => { sign(); mark(at); if (!phone.matches) slide(at); });
   function show(i, first, as) {
-    const x = as || scenes[i = (i + scenes.length) % scenes.length]; cur = x;
+    const way = as || i > at ? 1 : -1, x = as || scenes[i = (i + scenes.length) % scenes.length]; cur = x;
     mark(i); if (!phone.matches) { slide(i, !first); if (!first) keep(x.id); }
     sign(); $('enter').href = x.href;
     if (phone.matches) return;
-    $('window').classList.add('tell'); clearTimeout(told); told = setTimeout(() => $('window').classList.remove('tell'), 3000);
+    win.classList.add('tell'); clearTimeout(told); told = setTimeout(() => win.classList.remove('tell'), 3000);
     clearTimeout(wait);
-    glass.querySelectorAll('iframe').forEach((f) => f.remove());
     const img = el('img', { src: `clips/${x.pic || `${x.id}-l`}.webp`, alt: '', loading: 'eager', ...(first ? { fetchPriority: 'high' } : {}) });
-    img.decode().catch(() => {}).then(() => { if (cur !== x) return; glass.append(img); img.getBoundingClientRect(); img.className = 'on'; setTimeout(() => { while (glass.firstChild !== img && glass.firstChild) glass.firstChild.remove(); }, 650); });
-    if (!quiet()) wait = setTimeout(() => alive(x), first ? 900 : 700);
+    img.decode().catch(() => {}).then(() => {
+      if (cur !== x) return;
+      const old = pane, t = performance.now(), fade = !old || calm.matches || t - slid < 1100; settle();
+      pane = el('div', { className: 'pane' }, img); glass.append(pane); pane.getBoundingClientRect();
+      if (fade) pane.classList.add('on'); else { slid = t; for (const p of [old, pane]) p.style.setProperty('--way', way); old.classList.add('go'); pane.classList.add('come'); }
+      setTimeout(() => { while (glass.firstChild !== pane && glass.firstChild) glass.firstChild.remove(); }, 1100);
+      if (!quiet()) wait = setTimeout(() => alive(x), first ? 900 : 1300);
+    });
   }
   function alive(x) {
-    if (cur !== x || phone.matches || !seenWindow || document.hidden) return;
-    const f = el('iframe', { src: `${x.href.replace('#', '&sky=clear#')}`, title: '', tabIndex: -1 });
+    if (cur !== x || !pane || phone.matches || !seenWindow || document.hidden) return;
+    const f = el('iframe', { src: `${x.href.replace('#', '&sky=clear#')}`, title: '', tabIndex: -1 }), into = pane; let w;
     f.setAttribute('aria-hidden', 'true');
     f.addEventListener('load', async () => {
       try {
-        const w = f.contentWindow;
+        w = f.contentWindow;
         w.document.head.append(Object.assign(w.document.createElement('style'), { textContent: 'body>*:not(#view){visibility:hidden!important}' }));
-        for (let n = 0; n < 200 && !w.Sea?.world; n++) await new Promise((r) => setTimeout(r, 60));
+        for (let n = 0; n < 200 && !w.Sea?.ready; n++) await new Promise((r) => setTimeout(r, 60));
         await new Promise((r) => setTimeout(r, 350));
       } catch { /* 그림만 남겨 둡니다 */ return; }
-      if (cur === x) f.className = 'on';
+      if (cur !== x || pane !== into) return;
+      f.className = 'on'; if (w.Sea?.ready && !TIMELESS.includes(x.id)) wake(w.Sea);
     });
-    glass.append(f);
+    into.append(f);
   }
+
+  /* 창문 속 하루: 진짜 풍경이 떠 있을 때 창문을 옆으로 끌거나 하루 띠를 움직이면 해가 지고 불이 켜집니다. 놓으면 조금 더 흐르다 멈춥니다. */
+  const TIMELESS = ['sun', 'nebula', 'galaxy', 'blackhole'], HOUR = 36e5, dial = $('dial'), hand = $('dial-hour');
+  let sea = null, base = 0, want = 0, now = 0, then = 0, turned = false, painting = 0, hold = null, dropped = -1e4;
+  const settle = () => { sea = hold = null; turned = false; cancelAnimationFrame(painting); painting = 0; win.classList.remove('live', 'hold'); };
+  function wake(s) {
+    const Sky = window.SeaSky, d = new Date(); d.setHours(0, 0, 0, 0); base = +d; if (!Sky) return;
+    sea = s; want = now = (s.world.ms - base) / HOUR; paint(); win.classList.add('live');
+    const p = Sky.zonePlace(), tone = window.gnuinuTone; if (tone) dial.style.setProperty('--day', `linear-gradient(90deg,${Array.from({ length: 49 }, (_, i) => `rgb(${tone(Sky.sun(base + i * HOUR / 2, p.lat, p.lon).alt)[1].map(Math.round)}) ${(i / 48 * 100).toFixed(1)}%`)})`);
+  }
+  const clock = () => { const t = performance.now(), k = 1 - Math.exp(-Math.min(0.1, (t - then) / 1000) * 7); then = t; now += (want - now) * k; return base + now * HOUR; };
+  function turn(h) { // 24시를 넘겨도 다음 날로 이어집니다
+    if (!sea) return; want = h; if (!turned) { turned = true; then = performance.now(); sea.setClock(clock, 0); } if (!painting) painting = requestAnimationFrame(paint);
+    const Sky = window.SeaSky, p = Sky.zonePlace(), s = Sky.sun(base + want * HOUR, p.lat, p.lon); $('enter').href = cur.href.replace(/time=\w+/, `time=${s.alt > 9 ? 'day' : s.alt < -7 ? 'night' : s.hour < 0 ? 'dawn' : 'dusk'}`); // 크게 열기도 그 시간으로
+  }
+  function paint() {
+    const m = Math.round((((now % 24) + 24) % 24) * 12) * 5 % 1440; painting = 0;
+    dial.style.setProperty('--h', (((now % 24) + 24) % 24 / 24).toFixed(4)); $('dial-now').textContent = new Date(base + m * 6e4).toLocaleTimeString(Lang.locale(), { hour: 'numeric', minute: '2-digit' });
+    if (!hand.matches(':active')) hand.value = m;
+    if (Math.abs(want - now) > 0.01 && seenWindow) painting = requestAnimationFrame(paint);
+  }
+  hand.addEventListener('input', () => turn(Math.floor(want / 24) * 24 + hand.value / 60));
+  win.addEventListener('pointerdown', (e) => { if (sea && !e.button && !e.target.closest('a,button,input')) hold = { id: e.pointerId, x: e.clientX, last: e.clientX, t: e.timeStamp, v: 0, from: want, on: false }; });
+  win.addEventListener('pointermove', (e) => {
+    if (!hold || e.pointerId !== hold.id) return;
+    const dx = e.clientX - hold.x, per = 20 / win.clientWidth;
+    if (!hold.on) { if (Math.abs(dx) < 6) return; hold.on = true; win.setPointerCapture(e.pointerId); win.classList.add('hold'); }
+    hold.v += ((e.clientX - hold.last) / Math.max(4, e.timeStamp - hold.t) - hold.v) * 0.4; hold.last = e.clientX; hold.t = e.timeStamp;
+    turn(hold.from + dx * per);
+  });
+  const drop = (e) => {
+    if (!hold || e.pointerId !== hold.id) return;
+    if (hold.on) { dropped = performance.now(); win.classList.remove('hold'); if (e.type === 'pointerup' && e.timeStamp - hold.t < 80 && !calm.matches) turn(want + Math.max(-8, Math.min(8, hold.v * 6000 / win.clientWidth))); }
+    hold = null;
+  };
+  win.addEventListener('pointerup', drop); win.addEventListener('pointercancel', drop);
   // 창문이 화면 밖에 있는 동안은 풍경을 쉬게 합니다.
   new IntersectionObserver(([e]) => {
     seenWindow = e.isIntersecting;
     const f = glass.querySelector('iframe');
     if (f) f.style.display = seenWindow ? '' : 'none'; else if (seenWindow && !phone.matches && glass.firstChild && !quiet()) { clearTimeout(wait); wait = setTimeout(() => alive(cur), 500); }
-  }).observe($('window'));
+  }).observe(win);
+  // 머리글은 창문 위에 있는 동안만 비칩니다.
+  const head = document.querySelector('header'), over = () => head.classList.toggle('over', win.getBoundingClientRect().bottom > head.offsetHeight);
+  addEventListener('scroll', over, { passive: true }); addEventListener('resize', over); over();
   // 지금 세계는(daily.js)에서 고르면 그곳의 지금 시간대로 창문을 바꿉니다. 휴대폰은 풍경을 바로 엽니다.
   window.gnuinuStage = { visit(x) { if (phone.matches) return false; show(scenes.findIndex((s) => s.id === x.id), false, x); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); return true; } };
   $('prev-s').addEventListener('click', () => show(at - 1));
   $('next-s').addEventListener('click', () => show(at + 1));
   $('enter').addEventListener('click', () => keep(scenes[at].id));
-  $('window').addEventListener('click', (e) => { if (!e.target.closest('a,button')) $('enter').click(); });
+  win.addEventListener('click', (e) => { if (!e.target.closest('a,button,#dial') && performance.now() - dropped > 300) $('enter').click(); });
 
   /* 휴대폰: 가운데 온 풍경만 움직입니다. */
   let near;
@@ -161,12 +206,23 @@
     a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(); }); a.addEventListener('pointerleave', off);
     a.addEventListener('focus', () => { if (a.matches(':focus-visible')) on(); }); a.addEventListener('blur', off);
   });
+  /* 들를 곳의 시각은 오늘 해가 뜨고 지는 때를 따라갑니다. 모형의 이름표와 같은 계산입니다. */
+  const two = (n) => String(n).padStart(2, '0'), Day = window.MiniSky;
+  if (Day) document.querySelectorAll('#spots time').forEach((t) => { const m = Math.round(Day.clock(+t.dataset.hour, Day.today()) * 12) * 5; t.textContent = `${two(Math.floor(m / 60))}:${two(m % 60)}`; });
+  /* 섣달그믐에는 자정의 불꽃을 알리고, 저녁부터는 남은 시간을 셉니다. 한국 시각입니다. */
+  const eve = () => {
+    const d = new Date(Date.now() + 324e5), last = d.getUTCMonth() === 11 && d.getUTCDate() === 31, first = d.getUTCMonth() === 0 && d.getUTCDate() === 1, line = $('mini-line'); if (!last && !first) return false;
+    const s = 86400 - (d.getTime() / 1000 % 86400 | 0), left = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+    line.textContent = Lang.t(first ? '새해 복 많이 받으세요. 불꽃은 언제든 다시 올릴 수 있습니다.' : d.getUTCHours() < 18 ? '오늘 밤 자정, 이 도시 위로 불꽃이 오릅니다.' : '자정에 불꽃이 오릅니다. 새해까지 {t}').replace('{t}', left); line.className = 'eve'; return last;
+  };
+  if (eve()) setTimeout(() => setInterval(eve, 1000), 1000 - Date.now() % 1000);
+  addEventListener('langchange', eve);
   const tileEye = eye(null, 0.85);
 
   function lay() {
     stripEye.disconnect(); tileEye.disconnect();
     [...cards, ...tiles, ...document.querySelectorAll('#games a')].forEach((a) => { delete a.dataset.on; stop(a); });
-    clearTimeout(wait); glass.replaceChildren();
+    clearTimeout(wait); settle(); pane = null; glass.replaceChildren();
     show(at, true);
     if (phone.matches) { slide(at); cards.forEach((a) => stripEye.observe(a)); }
     if (matchMedia('(hover:none)').matches) { tiles.forEach((a) => tileEye.observe(a)); document.querySelectorAll('#games a').forEach((a) => tileEye.observe(a)); }

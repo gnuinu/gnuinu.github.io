@@ -74,14 +74,19 @@ ${TURN}float form(vec2 q,out float park,out float sand,out float lawn){float w=1
   }else{
     float ct=1.-smoothstep(5.,24.,`);
   L = swap(L, 'if(uKind<16||wood>.1||mt<-.3)', 'if(uKind<16||uKind>18||wood>.1||mt<-.3)');
+  L = swap(L, 'if(uKind==16){vec3 q4', 'if(uKind==16||uKind==18&&uSurf<=.5){vec3 q4');
   L = L.replaceAll('uKind==10||uKind==13||uKind==17', 'uKind==10||uKind==13||uKind==17||uKind==21||uKind==18&&uSurf>.5');
   L = swap(L, 'if(uKind==17)body=', 'if(uKind==18||uKind==20)body=mix(uSea,uShoal,shal)*li;if(uKind==19)body=vec3(.045,.060,.045)*li;if(uKind==21)body=mix(vec3(.003,.040,.095),vec3(.02,.17,.22),shal)*li;if(uKind==17)body=');
-  L = swap(L, 'if(uKind>=16&&uLit>.01)', 'if(uKind>=16&&uKind<19&&uLit>.01)');
+  L = swap(L, 'if(uKind>=16&&uLit>.01&&', 'if(uKind>=16&&uKind<19&&uLit>.01&&');
   L = swap(L, 'c+=uLit*F*1.5*sin(f*3.1416)', 'c+=uLit*F*(uKind==18?.95:1.5)*sin(f*3.1416)');
   L = swap(L, 'uniform sampler2D uNrm,', TURN.replace('vec2 turn', 'uniform vec3 uSea,uShoal;uniform float uSurf,uTurn;vec2 turn') + 'uniform sampler2D uNrm,');
   L = swap(L, 'P.y-(uKind==16?12.:8.));', 'P.y-(uKind==16?12.:8.));if(uKind==18)Q=turn(Q);');
   L = swap(L, "if(uKind==11){vec2 K=toPlace(vP.xz)", "if(uKind==20)wet=vP.y<uLake+.6&&toPlace(vP.xz).y>9000.?1.:0.;if(uKind==11){vec2 K=toPlace(vP.xz)");
   L = swap(L, 'uKind==14?.7:2.2)*det', 'uKind==14?.7:uKind==19?.22:2.2)*det');
+  // 사막의 노을: 거친 모래알이 낮은 햇빛을 받아 붉게 물들고, 피라미드가 긴 그림자를 끕니다
+  L = swap(L, 'vec3 c=b*(am+uKeyC*l*sh*cs*(.35+.65*ao)+bo);', 'if(uKind==19){float g=smoothstep(.30,.05,uSun.y)*smoothstep(-.10,.0,uSun.y);l=mix(l,sqrt(max(dot(N,uKey)+.03,0.))*.78,g);am*=mix(vec3(1.),vec3(1.0,.70,.54),g);}vec3 c=b*(am+uKeyC*l*sh*cs*(.35+.65*ao)+bo);');
+  L = swap(L, 'vec3 ground(', 'float sandShade(vec3 P){if(uIsles<.5)return 1.;vec4 q=uSM*vec4(P,1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s,vec3(0)))||any(greaterThan(s,vec3(1))))return 1.;float a=0.,t=mix(1.1,2.7,smoothstep(.30,.07,uSun.y))/2048.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)a+=texture(uShadow,vec3(s.xy+vec2(x,y)*t,s.z-.0016));return a/25.;}\nvec3 ground(');
+  L = swap(L, 'float sh=texture(uSha,u).r*isleShade(P);', 'float sh=uKind==19?sandShade(P):texture(uSha,u).r*isleShade(P);');
   // 먼 땅은 하늘에 녹아듭니다
   L = swap(L, 'o=vec4(air(c,V,D,vP.y),D);', 'c=air(c,V,D,vP.y);if(uKind>17)c=mix(c,skyBase(normalize(vec3(V.x,.012,V.z))),smoothstep(9000.,25000.,D)*(uKind==20?.0:.92));o=vec4(c,D);');
   // 바위산은 숲 대신 화강암 빛

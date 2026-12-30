@@ -135,12 +135,12 @@
 
   /* 마무리: 밝은 곳이 번지고 화면이 서서히 밝아집니다 */
   const post = { blur: program(SH.quadV, SH.blurF), end: program(SH.quadV, SH.endF) };
-  function finish(v, night, bloom, intro) {
+  function finish(v, night, bloom, intro, punch = 0) {
     gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(none);
     if (v.msaa) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, v.msaa.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, v.main.f); gl.blitFramebuffer(0, 0, v.w, v.h, 0, 0, v.w, v.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
     const pass = (src, dst, d, cut = 0) => { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, dst.w, dst.h); bind(0, src.tex[0]); set({ uA: 0, uD: d, uCut: cut }); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     if (bloom) { use(post.blur); pass(v.main, v.b1t, [1 / v.b1.w, 0], mix(1, 0.62, night)); pass(v.b1t, v.b1, [0, 1 / v.b1.h]); pass(v.b1, v.b2t, [1.4 / v.b2.w, 0]); pass(v.b2t, v.b2, [0, 1.4 / v.b2.h]); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, v.w, v.h); use(post.end); bind(0, v.main.tex[0]); bind(1, v.b1.tex[0]); bind(2, v.b2.tex[0]); set({ uA: 0, uB: 1, uC2: 2, uBloom: bloom, uAsp: v.asp, uIn: intro * intro * (3 - 2 * intro) }); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, v.w, v.h); use(post.end); bind(0, v.main.tex[0]); bind(1, v.b1.tex[0]); bind(2, v.b2.tex[0]); set({ uA: 0, uB: 1, uC2: 2, uBloom: bloom, uPunch: punch, uAsp: v.asp, uIn: intro * intro * (3 - 2 * intro) }); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // 화면 크기에 맞춘 그림판들
   // shot: 큰 그림으로 저장하는 동안만 정해 두는 크기

@@ -12,6 +12,7 @@
     for (let i = 1; i < TONES.length; i++) if (alt < TONES[i][0]) { const a = TONES[i - 1], b = TONES[i], k = (alt - a[0]) / (b[0] - a[0]); return [mix(a[1], b[1], k), mix(a[2], b[2], k)]; }
     return TONES.at(-1).slice(1);
   }
+  window.gnuinuTone = tone; // 큰 창문의 하루 띠도 같은 색을 씁니다
   const MIN = 6e4, DAY = 1440, place = S.zonePlace(), stars = Array.from({ length: 150 }, (_, i) => { const r = (n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); }; return [r(1), r(2), 0.4 + r(3) * 0.9]; });
   let day = null, picked = null, backdrop = null;
 

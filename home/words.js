@@ -4,7 +4,7 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '본문으로 건너뛰기': ['Skip to content', '本文へ移動', '跳到正文'], '이 화면에서 이동': ['On this page', 'このページ内の移動', '本页导航'],
   '게임과 앱': ['Games and apps', 'ゲームとアプリ', '游戏和应用'], '게임과 앱 메뉴': ['Games', 'ゲーム', '游戏'], '풍경 메뉴': ['Views', '景色', '风景'], '오늘': ['Today', '今日', '今天'],
   '찾기': ['Search', '検索', '搜索'], '사이트 안에서 찾기': ['Search this site', 'サイト内を検索', '搜索本站'], '게임, 물건, 회차 찾기': ['Games, prices, places', 'ゲーム、商品、景色を検索', '搜索游戏、商品、风景'],
-  '미니어처 서울': ['Miniature Seoul', 'ミニチュアソウル', '微缩首尔'], '돌리면 하루가 지나가는 작은 도시': ['A small city where one turn is a day', '回すと一日が過ぎる小さな街', '转一圈就过一天的小城'], '들어가 보기': ['Step inside', '入ってみる', '进去看看'], '바로 내려가 볼 곳': ['Places to drop into', 'すぐに降りられる場所', '可以直接前往的地方'],
+  '미니어처 서울': ['Miniature Seoul', 'ミニチュアソウル', '微缩首尔'], '돌리면 하루가 지나가는 작은 도시': ['A small city where one turn is a day', '回すと一日が過ぎる小さな街', '转一圈就过一天的小城'], '오늘 밤 자정, 이 도시 위로 불꽃이 오릅니다.': ['Fireworks rise over this city at midnight tonight.', '今夜0時、この街の上に花火が上がります。', '今晚零点，这座城市上空会升起烟花。'], '자정에 불꽃이 오릅니다. 새해까지 {t}': ['Fireworks at midnight. {t} to the new year', '0時に花火が上がります。新年まで {t}', '零点放烟花。距离新年 {t}'], '새해 복 많이 받으세요. 불꽃은 언제든 다시 올릴 수 있습니다.': ['Happy New Year. You can launch the fireworks again anytime.', '明けましておめでとうございます。花火はいつでも打ち上げられます。', '新年快乐。烟花随时可以再放。'], '들어가 보기': ['Step inside', '入ってみる', '进去看看'], '바로 내려가 볼 곳': ['Places to drop into', 'すぐに降りられる場所', '可以直接前往的地方'],
   '경복궁': ['Gyeongbokgung', '景福宮', '景福宫'], '북촌': ['Bukchon', '北村', '北村'], '한강공원': ['Han River Park', '漢江公園', '汉江公园'], '남산': ['Namsan', '南山', '南山'], '반포대교': ['Banpo Bridge', '盤浦大橋', '盘浦大桥'], '을지로 골목': ['Euljiro Alley', '乙支路の路地', '乙支路小巷'],
   '크게 열기': ['Open full view', '大きく開く', '放大打开'], '이전 풍경': ['Previous view', '前の景色', '上一处风景'], '다음 풍경': ['Next view', '次の景色', '下一处风景'], '풍경 묶음': ['Groups of views', '景色のまとまり', '风景分组'], '풍경 고르기': ['Choose a view', '景色を選ぶ', '选择风景'],
   // 앱
@@ -136,6 +136,10 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   // 오늘의 하늘과 달력 메모
   Object.assign(window.WORDS, {
     '오늘의 하늘': ['Sky today', '今日の空', '今天的天空'], '하루 중 시각 고르기': ['Pick a time of day', '時刻を選ぶ', '选择一天中的时刻'], '해 뜨는 때': ['Sunrise', '日の出', '日出'], '해 지는 때': ['Sunset', '日の入り', '日落'], '낮의 길이': ['Daylight', '昼の長さ', '白昼时长'], '오늘 달': ['Moon', '今日の月', '今天的月亮'],
+    '창문 속 시각': ['Time of day in the window', '窓の中の時刻', '窗中的时刻'],
+    '미니어처 새 소식 끝': [' gains weather, seasons, flight and New Year fireworks', 'に天気と季節、飛行、新年の花火を追加', '新增天气与季节、飞行和新年烟花'],
+    '도시의 불빛이 물에 비치고, 방마다 다른 빛이 켜지게 변경': ['City lights now reflect on the water, and each room has its own glow', '街の灯りが水面に映り、部屋ごとに違う光がともるように変更', '城市灯光倒映在水面，每个房间亮起不同的光'],
+    '홈의 큰 창문을 옆으로 끌면 하루가 지나가게 변경': ['Drag the big window on the home page and a day goes by', 'ホームの大きな窓を横に引くと一日が過ぎるように変更', '拖动主页的大窗口，一天就会过去'],
     '해마다': ['Every year', '毎年', '每年'], '적기': ['Save', '書く', '记下'], '접기': ['Show less', 'たたむ', '收起'], '적어 둔 날': ['Saved days', '書いた日', '记下的日子'],
     '날짜를 누르면 기념일이나 할 일을 적을 수 있습니다.': ['Press a date to note an anniversary or a plan.', '日付を押すと、記念日や予定を書けます。', '点日期可以记下纪念日或要做的事。'], '이 브라우저에는 저장할 수 없습니다': ['This browser cannot save it', 'このブラウザには保存できません', '此浏览器无法保存'],
     '달력 메모': ['Calendar notes', 'カレンダーのメモ', '日历备忘'], '내 이름 써 보기': ['Write your name', '名前を書いてみる', '写上名字'], '내 데이터': ['My data', '自分のデータ', '我的数据'], '좋은 날 달력': ['Good-day calendar', '良い日カレンダー', '好日子日历'],

@@ -52,7 +52,7 @@
     show();
   }
   async function loadWeather(quick) {
-    if (airless) return show();
+    if (airless || (self !== top && asked.has('sky'))) return show(); // 홈의 큰 창문처럼 하늘을 정해서 끼워 넣은 곳에서는 날씨를 묻지 않습니다
     try { live = await Sky.weather(Sea.world.place); failed = false; } catch { failed = true; }
     if (!failed) applySky(quick); else show();
   }
@@ -175,8 +175,9 @@
   function refresh() { checked = Date.now(); loadWeather(); }
   setInterval(() => { show(); if (midnight() !== dayKey) { dayKey = midnight(); if (!['now', 'fast'].includes(pick('time'))) applyTime(3); } if (!document.hidden && Date.now() - checked > (failed ? 12e4 : 9e5)) refresh(); }, 10000);
 
-  seed = fromHash() || roll(); named(Sea.start(seed)); applyTime(0); applySky(true); loadWeather(true); wake();
   // 숨은 재미: 장면이 찾았다고 알리면 한 줄로 보여 줍니다. 특별한 날에는 인사말을 건넵니다
   addEventListener('found', (e) => say(e.detail, 3600));
-  const today = window.SeaDay && window.SeaDay.id; if (today) { if (today === 'newyear' && pick('time') === 'now') firstSun(); setTimeout(() => say({ newyear: '새해 복 많이 받으세요', seollal: '설날입니다. 새해 복 많이 받으세요', chuseok: '풍성한 한가위 보내세요', christmas: '메리 크리스마스' }[today], 5200), 2200); }
+  const today = window.SeaDay && window.SeaDay.id, begin = () => { seed = fromHash() || roll(); named(Sea.start(seed)); applyTime(0); applySky(true); loadWeather(true); wake(); Sea.ready = true; if (today) { if (today === 'newyear' && pick('time') === 'now') firstSun(); setTimeout(() => say({ newyear: '새해 복 많이 받으세요', seollal: '설날입니다. 새해 복 많이 받으세요', chuseok: '풍성한 한가위 보내세요', christmas: '메리 크리스마스' }[today], 5200), 2200); } };
+  // 바탕색을 먼저 칠한 뒤에 풍경을 엽니다. 처음 여는 휴대폰은 셰이더를 준비하는 몇 초 동안 화면이 멈춰 있어서, 그사이 흰 화면이 남지 않게 합니다.
+  if (document.hidden) begin(); else requestAnimationFrame(() => setTimeout(begin));
 })();

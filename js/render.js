@@ -34,6 +34,17 @@ function createRenderer(canvas, count, shadowSize) {
     return sum/float(taps);
   }
   vec3 encode(vec3 c){ return pow(clamp(c,0.,1.),vec3(1./2.2)); }`;
+  // 벽: 알갱이를 지나온 빛이 색을 띤 채 번집니다. 가까이 번진 것(uSoft)과 넓게 번진 것(uWide)을 겹칩니다.
+  const WALL = `
+  uniform sampler2D uSoft,uWide; uniform float uTint;
+  vec3 dye(vec4 a){ vec3 c=a.rgb/max(a.a,1e-3); c*=c; return mix(vec3(1.),pow(c/max(max(c.r,max(c.g,c.b)),.03),vec3(.62)),uTint); }
+  vec3 wallAt(vec3 P,vec3 bg){
+    vec2 s=vec2(dot(P,U),dot(P,V))/uExtent*.5+.5; vec4 a=texture(uSoft,s),b=texture(uWide,s);
+    vec3 w=bg*(1.02-.0005*dot(P.xy-vec2(-4.,5.),P.xy-vec2(-4.,5.)));      // 왼쪽 위에서 드는 빛
+    float lum=dot(bg,vec3(.2126,.7152,.0722));
+    w*=mix(vec3(1.),dye(b)*.94,b.a*.5)*mix(vec3(1.),dye(a)*.80,a.a*.94);
+    return w+(dye(a)*a.a*a.a*.055+dye(b)*b.a*.03)*uTint*mix(1.5,1.,min(lum*3.,1.));
+  }`;
 
   const SPLAT_IN = BEAD_IN + ` uniform float uGrow;`;
   const beadProgram = link(COMMON + BEAD_IN + `
@@ -43,7 +54,7 @@ function createRenderer(canvas, count, shadowSize) {
     gl_Position=r<.0015?vec4(2.,2.,2.,1.):project(c+vec3(vQ*r,0.));
   }`, COMMON + SHADOW + `
   in vec2 vQ; flat in vec3 vO; flat in float vR; flat in vec3 vC;
-  uniform vec3 uBg; out vec4 o;
+  uniform vec3 uBg; uniform mat3 uRot; out vec4 o;
   void main(){
     float d=length(vQ),w=fwidth(d),a=clamp((1.-d)/w+.5,0.,1.);
     if(a<=0.) discard;
@@ -54,10 +65,13 @@ function createRenderer(canvas, count, shadowSize) {
     float sh=shadow(P+n*.03,.09,8);
     float nl=dot(n,L),dif=max(nl,0.)*sh;
     vec3 sky=mix(vec3(1.),uBg,.25),ground=uBg*.55+.06;
-    vec3 col=vC*(mix(ground,sky,n.y*.5+.5)*.52+dif*.86);
-    vec3 h=normalize(L+vec3(0.,0.,1.));
-    col+=pow(max(dot(n,h),0.),70.)*.34*sh;
-    col+=pow(1.-nz,4.)*.22*(uBg*.8+.2);
+    vec3 col=vC*(mix(ground,sky,n.y*.5+.5)*.50*mix(.52,1.,smoothstep(.05,.62,nz))+dif*.90);
+    col+=vC*vC*smoothstep(-.75,.5,nl)*(.10+.14*sh);                       // 속을 지나 나온 빛
+    vec3 r=vec3(2.*nz*q,2.*nz*nz-1.); float fr=.05+.95*pow(1.-nz,5.);
+    float box=smoothstep(.905,.95,dot(r,L)),strip=smoothstep(.17,.05,abs(r.x-.62))*smoothstep(-.5,.35,r.y);
+    float pass=dot(vO.xy,vec2(.80,.60))-uRot[2].x*22.-uRot[2].y*9.; pass=exp(-pass*pass*.16);   // 기울이면 글자 위를 지나가는 조명
+    col+=box*(.42+.30*pass)*sh+strip*(.05+.16*pass)*mix(.4,1.,sh)+vC*pass*.10*sh;
+    col+=fr*mix(uBg*.25,mix(uBg,vec3(1.),.45),smoothstep(-.5,.7,r.y))*.42;
     o=vec4(encode(col),a);
   }`);
 
@@ -76,14 +90,28 @@ function createRenderer(canvas, count, shadowSize) {
   const FULL = COMMON + `
   layout(location=0) in vec2 aQ; out vec2 vQ;
   void main(){ vQ=aQ; gl_Position=vec4(aQ,0.,1.); }`;
-  const wallProgram = link(FULL, COMMON + SHADOW + `
+  const wallProgram = link(FULL, COMMON + SHADOW + WALL + `
   in vec2 vQ; uniform vec3 uBg; out vec4 o;
   void main(){
     vec3 P=vec3(vQ*vec2(H*uAspect,H)*(D+3.4)/D,-3.4);
     gl_FragDepth=.9999;
-    float sh=shadow(P,.62,28);
-    vec3 col=uBg*mix(.6,1.,sh);
-    o=vec4(encode(col)+(ign(gl_FragCoord.xy)-.5)/255.,1.);
+    o=vec4(encode(wallAt(P,uBg))+(ign(gl_FragCoord.xy)-.5)/255.,1.);
+  }`);
+  // 벽 그림자: 빛 쪽에서 본 알갱이의 색을 작게 그려 두 번 문지릅니다. 픽셀마다 흩어 재던 때의 줄무늬가 없습니다.
+  const tintProgram = link(COMMON + BEAD_IN + `
+  void main(){
+    vec3 c=uCenter+uScale*(uRot*aP.xyz); float r=aP.w*uScale;
+    vQ=aQ; vO=c; vR=r; vC=aC;
+    gl_Position=r<.0015?vec4(2.,2.,2.,1.):vec4((vec2(dot(c,U),dot(c,V))+aQ*r*1.08)/uExtent,-dot(c,L)/60.,1.);
+  }`, COMMON + `
+  in vec2 vQ; flat in vec3 vO; flat in float vR; flat in vec3 vC; out vec4 o;
+  void main(){ if(dot(vQ,vQ)>1.) discard; o=vec4(sqrt(vC),1.); }`);
+  const softProgram = link(FULL, COMMON + `
+  in vec2 vQ; uniform sampler2D uA; uniform vec2 uStep; uniform float uRoot; out vec4 o;
+  void main(){
+    vec4 s=vec4(0.); float sum=0.;
+    for(int i=-7;i<=7;i++){ float x=float(i)/3.,w=exp(-.5*x*x); vec4 t=texture(uA,vQ*.5+.5+uStep*x,.6); s+=vec4(mix(t.rgb,t.rgb*t.rgb,uRoot),t.a)*w; sum+=w; }
+    o=s/sum;
   }`);
 
   /* 블록: 시선과 정육면체가 만나는 자리를 계산합니다. 모서리는 면의 방향을 섞어 둥글게 보입니다. */
@@ -164,7 +192,7 @@ function createRenderer(canvas, count, shadowSize) {
       a/=sum; b/=sum; a.rgb=c.rgb/max(c.a,1e-6)*a.a;   // 색은 uDye 가 클수록 덜 번집니다. 글씨나 작은 무늬가 있는 장면에서 씁니다
         // 겹친 정도를 2 에서 자르면 문질러도 테두리가 제자리에 남습니다
     }`),
-    skin: link(FULL, COMMON + SHADOW + `
+    skin: link(FULL, COMMON + SHADOW + WALL + `
     in vec2 vQ; uniform sampler2D uA,uB; uniform vec3 uBg; uniform vec2 uStep; uniform float uMetal,uFine,uDeep,uEnamel; out vec4 o;
     float high(vec2 p,float z){ vec4 a=texture(uA,p),b=texture(uB,p); return a.a>1e-4?mix(z-.12,b.r/a.a,smoothstep(.1,.6,b.g)):z-.12; }
     vec3 room(vec3 r){
@@ -179,7 +207,7 @@ function createRenderer(canvas, count, shadowSize) {
       vec2 p=vQ*.5+.5; vec4 a=texture(uA,p),b=texture(uB,p);
       float f=b.g,w=max(fwidth(f),1e-3),cover=clamp((f-1.)/w+.5,0.,1.);
       vec3 S=vec3(vQ*vec2(H*uAspect,H)*(D+3.4)/D,-3.4);
-      vec3 wall=uBg*mix(.6,1.,shadow(S,.62,24));
+      vec3 wall=wallAt(S,uBg);
       vec3 col=wall;
       if(cover>0.&&a.a>0.){
         float z=b.r/a.a; vec2 u=2.*vec2(H*uAspect,H)*uStep;
@@ -299,6 +327,17 @@ function createRenderer(canvas, count, shadowSize) {
 
   // 액체와 네온이 쓰는 작은 그림판. 더한 값이 1 을 넘으므로 실수로 담습니다.
   const float = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+  // 벽 그림자가 쓰는 그림판: 빛에서 본 색 한 장과 문지른 네 장
+  const plate = (size, deep) => {
+    const t = gl.createTexture(), fbo = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, deep ? 4 : 1, float ? gl.RGBA16F : gl.RGBA8, size, size);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, deep ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (deep) { const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); }
+    return { t, fbo, size };
+  };
+  const seen = plate(512, true), soft = [plate(256), plate(256)], wide = [plate(64), plate(64)];
   const pools = [0, 1].map(() => ({ fbo: null, w: 0, h: 0, tex: [] }));
   function pad(pool, n, w, h) {
     if (pool.fbo && pool.w === w && pool.h === h && pool.tex.length === n) return;
@@ -350,6 +389,7 @@ function createRenderer(canvas, count, shadowSize) {
         if (u.uCenter) { gl.uniform3f(u.uCenter, view.x, view.y, 0); gl.uniform1f(u.uScale, view.scale); }
         if (u.uBg) gl.uniform3fv(u.uBg, view.bg);
         if (u.uMap) gl.uniform1i(u.uMap, 0);
+        if (u.uSoft) { gl.uniform1i(u.uSoft, 3); gl.uniform1i(u.uWide, 4); gl.uniform1f(u.uTint, { mercury: 0.12, block: 0.5 }[skin] ?? 0.72); }
         if (u.uA) gl.uniform1i(u.uA, 1);
         if (u.uB) gl.uniform1i(u.uB, 2);
         if (u.uStep) gl.uniform2f(u.uStep, more.step[0] / pools[0].w, more.step[1] / pools[0].h);
@@ -377,6 +417,13 @@ function createRenderer(canvas, count, shadowSize) {
         gl.viewport(0, 0, shadowSize, shadowSize);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         use(prog); all();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, seen.fbo); gl.viewport(0, 0, seen.size, seen.size);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); use(tintProgram); all(); gl.bindTexture(gl.TEXTURE_2D, seen.t); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.disable(gl.DEPTH_TEST); gl.useProgram(softProgram.p); gl.uniform1i(softProgram.u.uA, 0); gl.activeTexture(gl.TEXTURE0);
+        const rub = (from, to, x, y, root) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to.fbo); gl.viewport(0, 0, to.size, to.size); gl.bindTexture(gl.TEXTURE_2D, from.t); gl.uniform2f(softProgram.u.uStep, x / extent / 2, y / extent / 2); gl.uniform1f(softProgram.u.uRoot, root); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+        rub(seen, soft[1], 0.33, 0, 0); rub(soft[1], soft[0], 0, 0.33, 0); rub(soft[0], wide[1], 1.25, 0, 0); rub(wide[1], wide[0], 0, 1.25, 0);
+        gl.enable(gl.DEPTH_TEST);
+        [soft[0], wide[0]].forEach((x, i) => { gl.activeTexture(gl.TEXTURE3 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); }); gl.activeTexture(gl.TEXTURE0);
       };
       // 알갱이의 빛이나 무게를 작은 그림판에 더합니다. 크기는 화면 높이로 정해 기기가 달라도 비슷하게 번집니다.
       const splat = (prog, n, height, grow, front) => {

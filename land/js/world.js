@@ -18,6 +18,11 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     return { t, f, w, h, free() { gl.deleteTexture(t); gl.deleteFramebuffer(f); } };
   }
+  // 깊이만 담는 판: 건물 사이의 그늘을 잴 때 읽습니다
+  function deepOf(w, h) {
+    const t = gl.createTexture(), f = gl.createFramebuffer(); bind(0, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); return { t, f, free() { gl.deleteTexture(t); gl.deleteFramebuffer(f); } };
+  }
   const into = (s) => { gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.w, s.h); };
 
   const tex3 = (() => {
@@ -79,8 +84,9 @@
     const q = TIER[tier], [w, h] = sized(q.px); if (!w) return;
     if (view && view.w === w && view.h === h && view.tier === tier) return;
     if (view) view.all.forEach((t) => t.free());
-    canvas.width = w; canvas.height = h; const scr = screen(w, h), scene = target(w, h, { depth: !scr.msaa }), fw = Math.ceil(w / q.fog), fh = Math.ceil(h / q.fog), fogs = [0, 1, 2].map(() => target(fw, fh, { count: 2 }));
-    view = { ...scr, tier, scene, fogs, tan: tanOf(scr.asp), all: [...scr.all, scene, ...fogs], fresh: true, frame: 0, past: 0 };
+    canvas.width = w; canvas.height = h; const scr = screen(w, h), scene = target(w, h, { depth: !scr.msaa }), thin = q.fog * (K && K.town ? 1.35 : 1), fw = Math.ceil(w / thin), fh = Math.ceil(h / thin), // 도시는 구름이 적어 조금 성기게 그립니다
+      fogs = [0, 1, 2].map(() => target(fw, fh, { count: 2 })), deep3 = deepOf(w, h), aos = [0, 1].map(() => target(w >> 1, h >> 1)), mir = target(w >> 1, h >> 1);
+    view = { ...scr, tier, scene, fogs, deep3, aos, mir, tan: tanOf(scr.asp), all: [...scr.all, scene, ...fogs, deep3, ...aos, mir], fresh: true, frame: 0, past: 0 };
     if (land && tanOf(scr.asp) * scr.asp * 1.1 + 0.05 > land.k) bake();
   }
 
@@ -89,8 +95,10 @@
     resize(st.tier); if (!view) return;
     const v = view, q = TIER[st.tier], T = st.T, ease = 1 - Math.exp(-dt / 1.6); for (const k in goal) now[k] = mix(now[k], goal[k], ease);
     windT += dt * (5 + now.wind * 2.2); v.frame++;
-    const wide = clamp((v.asp - 0.45) / 0.75, 0, 1), s = solar(wide, K.views && [-124, 27]), L = grade(s, W.dusk), { sunC, sunCol, ambD, gray, night, moonUp, lum, open: clear, key, lampOn } = L, sk = K.sky || {}, shine = 1 + night * (K.moonlit || 0) * 0.9, tint = (c, t) => { const l = lum(c), k = sk.hue && t !== sk.key && t !== sk.glow ? sk.amount * (1 - night * 0.5) : 0; return (t ? c.map((x, i) => x * t[i]) : c).map((x, i) => (k ? mix(x, l * sk.hue[i], k) : x) * (t ? mix(1, shine, 0.35) : 1)); };
-    const zen = tint(L.zen, sk.zen), mid = tint(L.mid, sk.mid), hor = tint(L.hor, sk.hor), glow = tint(L.glow, sk.glow), fogC = tint(L.fogC, sk.hor), keyC = tint(L.keyC, sk.key), ambU = tint(L.ambU, sk.mid), warm = W.warm === null ? clamp((now.temp - 2) / 24, 0, 1) : W.warm;
+    const wide = clamp((v.asp - 0.45) / 0.75, 0, 1), s = solar(wide, K.views && [-124, 27]), L = grade(s, W.dusk), { sunC, sunCol, ambD, gray, night, moonUp, lum, open: clear, lampOn } = L, starry = L.moonKey && !K.town ? 1 - moonUp : 0, key = starry ? norm(add3(mul3(L.key, moonUp), mul3([-0.62, 0.52, 0.30], starry))) : L.key,  sk = K.sky || {}, shine = 1 + night * ((K.moonlit || 0) * 0.9 + (K.town || K.isles ? 0 : 1.5)), // 자연의 밤은 달빛에 산과 물이 보일 만큼 밝힙니다
+      tint = (c, t) => { const l = lum(c), k = sk.hue && t !== sk.key && t !== sk.glow ? sk.amount * (1 - night * 0.5) : 0; return (t ? c.map((x, i) => x * t[i]) : c).map((x, i) => (k ? mix(x, l * sk.hue[i], k) : x) * (t ? mix(1, shine, 0.35) : 1)); };
+    const zen = tint(L.zen, sk.zen), mid = tint(L.mid, sk.mid), hor = tint(L.hor, sk.hor), glow = tint(L.glow, sk.glow), fogC = tint(L.fogC, sk.hor), keyC = tint(starry ? L.keyC.map((x, i) => Math.max(x, [0.040, 0.062, 0.112][i] * starry * (1 - gray * 0.7))) : L.keyC, sk.key), // 달이 없는 밤에도 별빛에 산의 굴곡이 드러납니다
+      ambU = tint(L.ambU, sk.mid), warm = W.warm === null ? clamp((now.temp - 2) / 24, 0, 1) : W.warm;
 
     /* 카메라: 아주 천천히 옆으로 흐릅니다 */
     pointer.sx = mix(pointer.sx, pointer.x, 1 - Math.exp(-dt / 0.9)); pointer.sy = mix(pointer.sy, pointer.y, 1 - Math.exp(-dt / 0.9));
@@ -100,7 +108,8 @@
     /* 모든 셰이더가 함께 쓰는 값 */
     const base = { uMap: mapU, uSeed: W.at, uShape: W.shape, uLake: K.lake, uKind: K.ground, ...shape, uT: T % 7200, uEye: eye, uKey: key, uKeyC: mul3(keyC, (K.sunny || 1.65) * shine), uAmbU: mul3(mix3(ambU, Array(3).fill(lum(ambU)), gray * 0.8), 0.78 * shine), uAmbD: mul3(ambD, 0.7 * shine),
       uZen: zen, uMid: mid, uHor: hor, uGlow: mul3(glow, clear * 0.8 + 0.2), uSun: s.sun, uSunC: sunCol.some((x) => x > 0) ? sunCol : sunC, uMoon: s.moon, uMoonC: L.moonC, uMoonV: s.mshow, uFogC: fogC, uCover: now.cover, uNight: night, uAur: W.aurora * night * (1 - now.cover * 0.8) * (1 - now.fog),
-      uHaze: 0.000052 * (K.haze || 1) * (1 + now.fog * 2.6 + now.rain * 1.7 + now.snow * 2.2 + gray * 0.5), uAir: 1, uAirC: mix3([1, 1, 1], [0.86, 0.95, 1.1], clear * (1 - night)), uSnow: clamp(now.snow * 1.1 + step(3, -7, now.temp) * 0.6, 0, 1), uWarm: warm, uWet: now.rain, uLit: Math.max(night, step(4, -4, s.alt)) * (K.glow || 0), uWind: now.wind, uLeaf: K.leaf ? step(0.62, 0.7, W.leaf) : 0, uIsles: isles ? 1 : 0, uFrost: step(-3, -10, now.temp) };
+      uHaze: 0.000052 * (K.haze || 1) * (1 + now.fog * 2.6 + now.rain * 1.7 + now.snow * 2.2 + gray * 0.5), uAir: 1, uAirC: mix3([1, 1, 1], [0.86, 0.95, 1.1], clear * (1 - night)), uSnow: clamp(now.snow * 1.1 + (K.sand ? 0 : step(3, -7, now.temp) * 0.6), 0, 1), uWarm: warm, uWet: now.rain, uLit: Math.max(night, K.town ? step(10, -2, s.alt) : step(4, -4, s.alt)) * (K.glow || 0) * (K.town ? 1.25 : 1), uWind: now.wind, uLeaf: K.leaf ? step(0.62, 0.7, W.leaf) : 0, uIsles: isles ? 1 : 0, uFrost: step(-3, -10, now.temp), uPark: K.wild ? 0 : 1, uMirror: K.town && st.tier < 3 ? 1 : 0 };
+    base.uTown = mul3([1, 0.60, 0.33], base.uLit * (K.town || 0) * (1 + now.cover * 0.5 + now.fog * 0.6)); // 도시가 밤하늘에 내는 빛
 
     /* 산 그림자는 해가 움직인 만큼만 다시 계산합니다 */
     plain(); if (!land.lit || Math.hypot(...land.lit.map((x, i) => x - key[i])) > 0.0025) { into(land.sha); use(quad('shade', S.shadeF)); bind(0, land.low.t); set({ ...base, uLow: 0 }); tri(); land.lit = key.slice(); }
@@ -117,7 +126,13 @@
     if (K.birds && night < 0.75 && now.rain < 0.4 && now.snow < 0.4) { const [n, span, R, fea] = K.birds; use(need('bird', S.birdV, S.birdF)); gl.bindVertexArray(none); [0, 1].forEach((i) => { set({ ...all, uVP: VP, uT: T % 7200 + i * 300, uSpan: span, uR: R * (1 + i * 0.7), uFeather: fea, uC: K.isles ? [(W.h(41) > 0.5 ? -1 : 1) * R * (0.5 + 0.8 * wide), top - 30 + i * 480, -R * (3.1 + i * 6)] : [(i ? -1 : 1) * (W.h(20) > 0.5 ? 1 : -1) * R * 1.5 * (0.4 + 0.6 * wide), top - 60 * Math.min(1, R / 170) + i * R * 0.6, -R * (4.4 + i * 5)] }); // 떠 있는 섬에서는 섬을 피해 납니다
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, n - i * 2); }); }
     if (isles) isles.veil(all, VP, eye, T);
-    plain(); if (v.msaa) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, v.msaa.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, v.scene.f); gl.blitFramebuffer(0, 0, v.w, v.h, 0, 0, v.w, v.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+    plain(); const from = v.msaa ? v.msaa.f : v.scene.f, copy = (to, bit) => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to); gl.blitFramebuffer(0, 0, v.w, v.h, 0, 0, v.w, v.h, bit, gl.NEAREST); }; if (v.msaa) copy(v.scene.f, gl.COLOR_BUFFER_BIT);
+    /* 건물 사이, 바위 틈의 그늘 */
+    const shady = st.tier < 3; if (shady) {
+      copy(v.deep3.f, gl.DEPTH_BUFFER_BIT); const [a, b] = v.aos, tan2 = [v.tan * v.asp, v.tan]; into(a); use(quad('ao', S.aoF)); bind(0, v.deep3.t); set({ uZ: 0, uTan: tan2, uNF: [nz, fz], uRad: K.shade || [10, 0.02] }); tri();
+      use(quad('aoB', S.aoB)); into(b); bind(0, a.tex[0]); set({ uA: 0, uD: [1 / a.w, 0] }); tri(); into(a); bind(0, b.tex[0]); set({ uA: 0, uD: [0, 1 / a.h] }); tri();
+      if (base.uMirror) { into(v.mir); use(quad('mir', S.mirF)); bind(0, v.deep3.t); bind(1, v.scene.tex[0]); bind3(7, tex3); set({ ...base, uZ: 0, uScene: 1, uTex: 7, uCam: cam3, uTan: tan2, uNF: [nz, fz], uTall: mix(0.06, 0.10, night) + now.wind * 0.004, uGain: mix(1, 2.1, night), uRays: [6, 5, 4][st.tier] }); tri(); }
+    }
 
     /* 구름 */
     const c = K.cloud, thick = clamp(now.fog * 1 + now.rain * 0.35 + now.snow * 0.3, 0, 1), rounds = calm.matches ? 10 : st.still ? (dt < 0.001 ? 8 : 2) : 1; let here;
@@ -125,14 +140,14 @@
     for (let i = 0; i < rounds; i++) { here = v.fogs[v.frame & 1]; const past = v.fogs[(v.frame + 1) & 1]; into(here); use(quad('fog', S.fogF)); bind(0, v.scene.tex[0]); bind(1, past.tex[0]); bind(2, past.tex[1]); bind(3, land.low.t); bind3(7, tex3);
     set({ ...base, uScene: 0, uPast: 1, uPastD: 2, uLow: 3, uTex: 7, uCam: cam3, uTan: [v.tan * v.asp, v.tan], uSlab: [c.lo, c.hi + thick * (c.rise || 160) + Math.sin(T * 0.013) * 14, c.soft, 0], uSlab2: [c.thr - thick * 0.42 - now.cover * 0.05, c.den, c.den * 90, c.spread], uCloudC: c.tint || [1, 1, 1], uOldVP: oldVP || VP, uFrame: v.frame % 64, uKeep: (v.past = v.fresh || (dt < 0.001 && !i) ? 0 : Math.min(v.past + 1, 10)) / (v.past + 1), uSteps: q.steps, uWindT: windT }); tri(); v.fresh = false; oldVP = VP; if (i < rounds - 1) v.frame++; }
     { const raw = here; here = v.fogs[2]; into(here); use(quad('calm', S.calmF)); bind(0, raw.tex[0]); bind(1, raw.tex[1]); set({ uFogT: 0, uFogD: 1 }); tri(); }
-    into({ f: v.main.f, w: v.w, h: v.h }); use(quad('join', S.joinF)); bind(0, v.scene.tex[0]); bind(1, here.tex[0]); bind(2, here.tex[1]); set({ uScene: 0, uFogT: 1, uFogD: 2 }); tri();
+    into({ f: v.main.f, w: v.w, h: v.h }); use(quad('join', S.joinF)); bind(0, v.scene.tex[0]); bind(1, here.tex[0]); bind(2, here.tex[1]); bind(3, v.aos[0].tex[0]); bind(5, v.mir.tex[0]); bind(6, v.deep3.t); set({ uScene: 0, uFogT: 1, uFogD: 2, uAO: 3, uMir: 5, uMirror: base.uMirror, uLake: K.lake, uEye: eye, uCam: cam3, uTan: [v.tan * v.asp, v.tan], uZ: 6, uNF: [nz, fz], uShadeK: [shady ? mix(1, 0.6, night) : 0, 9000] }); tri();
 
     /* 비, 눈, 빛 알갱이 */
     gl.enable(gl.BLEND); const dv = need('drop', S.dropV, S.dropF), near = mul(new Float32Array([1 / (v.tan * v.asp), 0, 0, 0, 0, 1 / v.tan, 0, 0, 0, 0, -1.02, -1, 0, 0, -2.02, 0]), V0), sky0 = lum(hor), drops = (mode, n, col) => { use(dv); gl.bindVertexArray(none); set({ uVP: near, uEye: eye, uRight: [V0[0], V0[4], V0[8]], uUp: [V0[1], V0[5], V0[9]], uT: T % 3600, uWind: clamp(now.wind, 0, 8), uMode: mode, uAsp: v.asp, uC: col }); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(n)); };
     if (now.rain > 0.03) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); drops(1, 3400 * now.rain, [...add3(mul3(hor, 0.8), [0.03, 0.032, 0.036]), 0.30]); }
     if (now.snow > 0.03) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); drops(0, 2600 * now.snow, [...add3(mul3(hor, 0.95), [0.05 + sky0 * 0.2, 0.055 + sky0 * 0.2, 0.06 + sky0 * 0.2]), 0.9]); }
     if (K.motes && base.uLit > 0.02 && now.rain < 0.5) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE); drops(2, 260, [...K.motes, base.uLit]); }
-    finish({ ...v, msaa: null }, night, st.tier < 3 ? 1 : 0, st.intro);
+    finish({ ...v, msaa: null }, night, st.tier < 3 ? (K.town ? 1 + 0.35 * night : 1) : 0, st.intro, K.town ? mix(0.42, 0.12, night) : 0);
   }
   run({ tiers: TIER.length, open, render, info: () => ({ w: view && view.w, h: view && view.h, kind: K && K.id }) });
   window.Sea.kinds = list.map((k) => k.id);

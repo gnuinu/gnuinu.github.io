@@ -216,6 +216,8 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '배경화면': ['Wallpapers', '壁紙', '壁纸'],
   '지금 내 시간의 해와 날씨로 움직입니다. 전체 화면으로 띄우거나 4K 이미지로 저장하세요.': ['They follow the sun and weather where you are. Open one full screen or save it in 4K.', 'いまの自分の時間の太陽と天気で動きます。全画面で流すか、4K画像として保存してください。', '随你当地此刻的太阳和天气变化。可以全屏播放，也可以存为 4K 图片。'],
   '미리보기 시간': ['Preview time', 'プレビューの時間', '预览时间'],
+  '배경화면 종류': ['Kinds of wallpaper', '壁紙の種類', '壁纸种类'], '사진 위에서 마우스를 옮기면 낮에서 밤으로 하루가 지나갑니다.': ['Move the mouse across a picture and its day goes by, noon to night.', '写真の上でマウスを動かすと、昼から夜へ一日が過ぎていきます。', '在图片上移动鼠标，一天就从白天走到夜晚。'],
+  '경복궁': ['Gyeongbokgung', '景福宮', '景福宫'],
   '낮': ['Day', '昼', '白天'],
   '아무 풍경이나 열기': ['Surprise me', 'おまかせで開く', '随便打开一处'],
   '한국과 세계의 풍경은 실제 높이와 크기를 참고해 빚은 모습이며, 지도처럼 정확하지는 않습니다.': ['The scenes of Korea and the world are modeled on real heights and sizes, but they are not map-accurate.', '韓国と世界の景色は実際の高さや大きさを参考に作ったもので、地図のように正確ではありません。', '韩国和世界的风景参考了真实的高度和大小，但不像地图那样精确。'],
