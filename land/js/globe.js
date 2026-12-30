@@ -74,9 +74,10 @@ ${TURN}float form(vec2 q,out float park,out float sand,out float lawn){float w=1
   }else{
     float ct=1.-smoothstep(5.,24.,`);
   L = swap(L, 'if(uKind<16||wood>.1||mt<-.3)', 'if(uKind<16||uKind>18||wood>.1||mt<-.3)');
+  L = swap(L, 'if(uKind==16){vec3 q4', 'if(uKind==16||uKind==18&&uSurf<=.5){vec3 q4');
   L = L.replaceAll('uKind==10||uKind==13||uKind==17', 'uKind==10||uKind==13||uKind==17||uKind==21||uKind==18&&uSurf>.5');
   L = swap(L, 'if(uKind==17)body=', 'if(uKind==18||uKind==20)body=mix(uSea,uShoal,shal)*li;if(uKind==19)body=vec3(.045,.060,.045)*li;if(uKind==21)body=mix(vec3(.003,.040,.095),vec3(.02,.17,.22),shal)*li;if(uKind==17)body=');
-  L = swap(L, 'if(uKind>=16&&uLit>.01)', 'if(uKind>=16&&uKind<19&&uLit>.01)');
+  L = swap(L, 'if(uKind>=16&&uLit>.01&&', 'if(uKind>=16&&uKind<19&&uLit>.01&&');
   L = swap(L, 'c+=uLit*F*1.5*sin(f*3.1416)', 'c+=uLit*F*(uKind==18?.95:1.5)*sin(f*3.1416)');
   L = swap(L, 'uniform sampler2D uNrm,', TURN.replace('vec2 turn', 'uniform vec3 uSea,uShoal;uniform float uSurf,uTurn;vec2 turn') + 'uniform sampler2D uNrm,');
   L = swap(L, 'P.y-(uKind==16?12.:8.));', 'P.y-(uKind==16?12.:8.));if(uKind==18)Q=turn(Q);');
