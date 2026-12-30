@@ -1,26 +1,29 @@
 // 미니어처의 모형 도구. 면을 한 덩어리로 모아 한 번에 그립니다.
-// 꼭짓점 하나는 32바이트: 자리(실수 3), 바깥쪽(정수 4), 무늬 자리(실수 2, 미터), 빛깔(4), 재질(4: 종류, 씨앗, 값1, 값2)
+// 꼭짓점 하나는 40바이트: 자리(실수 3), 바깥쪽(정수 4), 무늬 자리(실수 2, 미터), 빛깔(4), 재질(4: 종류, 씨앗, 값1, 값2), 태어나는 자리와 때(짧은 정수 4)
+// 일꾼(worker) 안에서도 돌아야 하므로 화면(document)은 쓰지 않습니다.
 window.MiniKit = (() => {
   'use strict';
-  const { sin, cos, abs, min, max, hypot, PI } = Math, TAU = PI * 2;
+  const { sin, cos, abs, min, max, hypot, PI } = Math, TAU = PI * 2, BYTES = 40;
   // 재질 번호는 glsl.js 와 같습니다
-  const M = { plain: 0, wall: 1, glass: 2, roof: 3, ground: 4, base: 5, tile: 6, light: 7, sign: 8, rock: 9, brass: 11, paint: 12, stone: 13, tarp: 14, screen: 15, lawn: 16, resin: 17, wood: 18 };
+  const M = { plain: 0, wall: 1, glass: 2, roof: 3, ground: 4, base: 5, tile: 6, light: 7, sign: 8, rock: 9, leaves: 10, brass: 11, paint: 12, stone: 13, tarp: 14, screen: 15, lawn: 16, resin: 17, wood: 18, leaf: 19, skin: 20 };
   const mix = (a, b, t) => a + (b - a) * t, unit = (v) => { const l = hypot(...v) || 1; return v.map((x) => x / l); }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const rng = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
   class Kit {
-    constructor(size = 1 << 16) { this.buf = new ArrayBuffer(size * 32); this.see(); this.n = 0; this.idx = new Uint32Array(size * 2); this.m = 0; this.c = [255, 255, 255, 255]; this.k = [0, 0, 0, 0]; this.o = [0, 0, 0, 0, 1]; }
-    see() { this.f = new Float32Array(this.buf); this.i8 = new Int8Array(this.buf); this.u8 = new Uint8Array(this.buf); }
+    constructor(size = 1 << 16) { this.buf = new ArrayBuffer(size * BYTES); this.see(); this.n = 0; this.idx = new Uint32Array(size * 2); this.m = 0; this.c = [255, 255, 255, 255]; this.k = [0, 0, 0, 0]; this.o = [0, 0, 0, 0, 1]; this.g = [0, 0, 0, 0]; }
+    see() { this.f = new Float32Array(this.buf); this.i8 = new Int8Array(this.buf); this.u8 = new Uint8Array(this.buf); this.i16 = new Int16Array(this.buf); }
     // 붓: 빛깔과 재질. seed 는 0..1
     ink(c, mat = 0, seed = 0, a = 0, b = 0) { this.c = typeof c === 'string' ? hex(c) : c; this.k = [mat, Math.floor(seed * 255), a, b]; return this; }
+    // 이 뒤로 놓는 것이 첫 장면에서 솟아나는 자리와 때(초). 0 이면 처음부터 있습니다. 0..-1 은 저녁에만, -1..-2 는 낮에만 나옵니다
+    tag(x = 0, y = 0, z = 0, t = 0) { this.g = [Math.round(x * 32), Math.round(y * 32), Math.round(z * 32), Math.round(t * 1000)]; return this; }
     // 이 뒤로 놓는 것의 자리와 방향 (cx, y, cz, 돌림)
     at(x = 0, y = 0, z = 0, yaw = 0) { this.o = [x, y, z, sin(yaw), cos(yaw)]; return this; }
     v(p, n, u, w) {
-      if ((this.n + 1) * 32 > this.buf.byteLength) { const b = new ArrayBuffer(this.buf.byteLength * 2); new Uint8Array(b).set(this.u8); this.buf = b; this.see(); }
-      const [ox, oy, oz, s, c] = this.o, i = this.n * 8, j = this.n * 32; this.f[i] = ox + p[0] * c + p[2] * s; this.f[i + 1] = oy + p[1]; this.f[i + 2] = oz - p[0] * s + p[2] * c;
-      this.i8[j + 12] = (n[0] * c + n[2] * s) * 127; this.i8[j + 13] = n[1] * 127; this.i8[j + 14] = (-n[0] * s + n[2] * c) * 127; this.f[i + 4] = u; this.f[i + 5] = w;
-      this.u8[j + 24] = this.c[0]; this.u8[j + 25] = this.c[1]; this.u8[j + 26] = this.c[2]; this.u8[j + 27] = 255; this.u8[j + 28] = this.k[0]; this.u8[j + 29] = this.k[1]; this.u8[j + 30] = this.k[2]; this.u8[j + 31] = this.k[3]; return this.n++;
+      if ((this.n + 1) * BYTES > this.buf.byteLength) { const b = new ArrayBuffer(this.buf.byteLength * 2); new Uint8Array(b).set(this.u8); this.buf = b; this.see(); }
+      const o = this.o, s = o[3], c = o[4], i = this.n * 10, j = this.n * BYTES, f = this.f, e = this.i8, b = this.u8, C = this.c, K = this.k, g = this.g, t = j / 2 + 16;
+      f[i] = o[0] + p[0] * c + p[2] * s; f[i + 1] = o[1] + p[1]; f[i + 2] = o[2] - p[0] * s + p[2] * c; e[j + 12] = (n[0] * c + n[2] * s) * 127; e[j + 13] = n[1] * 127; e[j + 14] = (-n[0] * s + n[2] * c) * 127; f[i + 4] = u; f[i + 5] = w;
+      b[j + 24] = C[0]; b[j + 25] = C[1]; b[j + 26] = C[2]; b[j + 27] = 255; b[j + 28] = K[0]; b[j + 29] = K[1]; b[j + 30] = K[2]; b[j + 31] = K[3]; this.i16[t] = g[0]; this.i16[t + 1] = g[1]; this.i16[t + 2] = g[2]; this.i16[t + 3] = g[3]; return this.n++;
     }
     tri(a, b, c) { if (this.m + 3 > this.idx.length) { const t = new Uint32Array(this.idx.length * 2); t.set(this.idx); this.idx = t; } this.idx[this.m++] = a; this.idx[this.m++] = b; this.idx[this.m++] = c; }
     // 네 점(바깥에서 보아 반시계). 무늬 자리는 미터
@@ -63,7 +66,9 @@ window.MiniKit = (() => {
       this.ink(white ? '#3d6e5e' : '#6a4c34', white ? M.paint : M.plain, seed); const e0 = 0.34; for (const f of [1, -1]) { this.sheet([0, 1].map((i) => Array.from({ length: seg + 1 }, (_, j) => { const u = j / seg * 2 - 1; return [f * u * W, eave(abs(u)) - e0 * (1 - i), f * D]; }))); this.sheet([0, 1].map((i) => Array.from({ length: seg + 1 }, (_, j) => { const u = j / seg * 2 - 1; return [f * W, eave(abs(u)) - e0 * (1 - i), -f * u * D]; }))); this.sheet([[w / 2, d / 2, 0.2], [W, D, -e0]].map(([a, b, q], i) => Array.from({ length: seg + 1 }, (_, j) => { const u = j / seg * 2 - 1; return [f * u * a, q + (i ? eave(abs(u)) : 0), f * b]; }))); this.sheet([[w / 2, d / 2, 0.2], [W, D, -e0]].map(([a, b, q], i) => Array.from({ length: seg + 1 }, (_, j) => { const u = j / seg * 2 - 1; return [f * a, q + (i ? eave(abs(u)) : 0), -f * u * b]; }))); }
       this.o = save; return this;
     }
-    done() { return { data: new Uint8Array(this.buf, 0, this.n * 32), index: this.idx.subarray(0, this.m), n: this.n, tris: this.m / 3 }; }
+    // 잎이 그려진 네모 한 장. 빛은 나무 가운데에서 바깥을 본 쪽으로 받아 둥글게 보입니다
+    card(p, r, u, w, h, mid, cell = 0) { const e = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const q = [0, 1, 2].map((i) => p[i] + r[i] * a * w / 2 + u[i] * b * h / 2); return this.v(q, unit([q[0] - mid[0], (q[1] - mid[1]) * 0.8 + 0.25, q[2] - mid[2]]), (cell % 2 + (a + 1) / 2) / 2, (Math.floor(cell / 2) + (1 - b) / 2) / 2); }); this.tri(e[0], e[1], e[2]); this.tri(e[0], e[2], e[3]); return this; }
+    done() { return { data: new Uint8Array(this.buf, 0, this.n * BYTES), index: this.idx.subarray(0, this.m), n: this.n, tris: this.m / 3 }; }
   }
-  return { Kit, M, mix, unit, sub, cross, hex, rng, TAU };
+  return { Kit, M, mix, unit, sub, cross, hex, rng, TAU, BYTES };
 })();

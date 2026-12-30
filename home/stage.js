@@ -161,6 +161,17 @@
     a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(); }); a.addEventListener('pointerleave', off);
     a.addEventListener('focus', () => { if (a.matches(':focus-visible')) on(); }); a.addEventListener('blur', off);
   });
+  /* 들를 곳의 시각은 오늘 해가 뜨고 지는 때를 따라갑니다. 모형의 이름표와 같은 계산입니다. */
+  const two = (n) => String(n).padStart(2, '0'), Day = window.MiniSky;
+  if (Day) document.querySelectorAll('#spots time').forEach((t) => { const m = Math.round(Day.clock(+t.dataset.hour, Day.today()) * 12) * 5; t.textContent = `${two(Math.floor(m / 60))}:${two(m % 60)}`; });
+  /* 섣달그믐에는 자정의 불꽃을 알리고, 저녁부터는 남은 시간을 셉니다. 한국 시각입니다. */
+  const eve = () => {
+    const d = new Date(Date.now() + 324e5), last = d.getUTCMonth() === 11 && d.getUTCDate() === 31, first = d.getUTCMonth() === 0 && d.getUTCDate() === 1, line = $('mini-line'); if (!last && !first) return false;
+    const s = 86400 - (d.getTime() / 1000 % 86400 | 0), left = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+    line.textContent = Lang.t(first ? '새해 복 많이 받으세요. 불꽃은 언제든 다시 올릴 수 있습니다.' : d.getUTCHours() < 18 ? '오늘 밤 자정, 이 도시 위로 불꽃이 오릅니다.' : '자정에 불꽃이 오릅니다. 새해까지 {t}').replace('{t}', left); line.className = 'eve'; return last;
+  };
+  if (eve()) setTimeout(() => setInterval(eve, 1000), 1000 - Date.now() % 1000);
+  addEventListener('langchange', eve);
   const tileEye = eye(null, 0.85);
 
   function lay() {

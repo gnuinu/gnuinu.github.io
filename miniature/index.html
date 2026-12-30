@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="js/words.js?v=1229a"></script>
+<script src="js/words.js?v=1230a"></script>
 <script src="../js/lang.js?v=1227c"></script>
 <title>gnuinu: 미니어처 서울</title>
-<meta name="description" content="원판 위에 올려놓은 작은 서울입니다. 돌리면 하루가 지나가고, 이름표를 누르면 그곳이 가장 좋은 시각으로 내려갑니다.">
+<meta name="description" content="원판 위에 올려놓은 작은 서울입니다. 지금 서울의 시각과 날씨 그대로 돌아갑니다. 돌리면 하루가 지나가고, 이름표를 누르면 그곳으로 내려갑니다.">
 <meta name="theme-color" content="#d9cfbd">
 <link rel="canonical" href="https://www.gnuinu.com/miniature/">
 <meta property="og:type" content="website">
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="gnuinu">
 <meta property="og:url" content="https://www.gnuinu.com/miniature/">
 <meta property="og:title" content="미니어처 서울">
-<meta property="og:description" content="돌리면 하루가 지나가는 작은 도시.">
+<meta property="og:description" content="지금 서울의 시각과 날씨 그대로 돌아가는 작은 도시.">
 <meta property="og:image" content="https://www.gnuinu.com/og/miniature.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,13 +23,23 @@
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-title" content="미니어처 서울">
 <link rel="stylesheet" href="../lang.css?v=1227c">
-<link rel="stylesheet" href="miniature.css?v=1229d">
-<script src="js/kit.js?v=1229a" defer></script>
-<script src="js/places.js?v=1229c" defer></script>
-<script src="js/seoul.js?v=1229c" defer></script>
-<script src="js/glsl.js?v=1229c" defer></script>
-<script src="js/engine.js?v=1229c" defer></script>
-<script src="js/app.js?v=1229d" defer></script>
+<link rel="stylesheet" href="miniature.css?v=1230a">
+<!-- miniature/js 의 판 번호는 모두 같게 올립니다. app.js 가 제 번호를 일꾼(build.js)에게도 넘깁니다 -->
+<script src="js/kit.js?v=1230a" defer></script>
+<script src="js/places.js?v=1230a" defer></script>
+<script src="js/seoul.js?v=1230a" defer></script>
+<script src="js/sky.js?v=1230a" defer></script>
+<script src="js/life.js?v=1230a" defer></script>
+<script src="js/glsl.js?v=1230a" defer></script>
+<script src="js/glsl-air.js?v=1230a" defer></script>
+<script src="js/glsl-post.js?v=1230a" defer></script>
+<script src="js/engine.js?v=1230a" defer></script>
+<script src="js/weather.js?v=1230a" defer></script>
+<script src="js/show.js?v=1230a" defer></script>
+<script src="js/fly.js?v=1230a" defer></script>
+<script src="js/photo.js?v=1230a" defer></script>
+<script src="js/sound.js?v=1230a" defer></script>
+<script src="js/app.js?v=1230a" defer></script>
 <script src="../js/today.js?v=1226a" defer></script>
 </head>
 <body class="wait">
@@ -42,23 +52,17 @@
 </header>
 
 <nav id="tags" aria-label="들어가 볼 수 있는 곳"></nav>
+<div id="marks" aria-hidden="true"></div>
 
 <p id="load" role="status">모형을 만드는 중입니다.</p>
 
 <section id="city" aria-label="시각">
   <div class="now">
+    <p id="air"></p>
     <p id="clock"></p>
     <p id="line"></p>
   </div>
-  <div class="acts">
-    <button type="button" id="play" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5l11 7-11 7z"/><path class="stop" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span>하루 돌리기</span></button>
-    <button type="button" id="today"><span>지금 시각</span></button>
-  </div>
-  <div class="day">
-    <input id="hour" type="range" min="0" max="1439" step="1" aria-label="시각 고르기">
-    <div id="ticks" aria-hidden="true"></div>
-  </div>
-  <p id="hint">돌리면 하루가 지나갑니다. 이름표를 누르면 그곳으로 내려갑니다.</p>
+  <button type="button" id="today" hidden>지금으로 돌아가기</button>
 </section>
 
 <section id="card" aria-labelledby="name" hidden>
@@ -66,10 +70,57 @@
   <h2 id="name" tabindex="-1"></h2>
   <p id="note"></p>
   <div class="acts">
-    <button type="button" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M11 5l-7 7 7 7M4 12h16"/></svg><span>도시로 돌아가기</span></button>
+    <button type="button" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg><span>도시로 돌아가기</span></button>
     <button type="button" id="next"><span>다음 장소</span></button>
   </div>
 </section>
+
+<div id="day">
+  <input id="hour" type="range" min="0" max="1439" step="1" aria-label="시각 고르기">
+  <div id="ticks" aria-hidden="true"></div>
+</div>
+
+<div id="tools" role="toolbar" aria-label="도구">
+  <button type="button" id="play" aria-pressed="false" aria-label="하루 돌리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L18.6 12z"/><path class="stop" d="M8 5.5v13M16 5.5v13"/></svg><span data-key="도구 하루">하루</span></button>
+  <button type="button" id="skies" aria-expanded="false" aria-controls="sky" aria-label="날씨와 계절"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 9.6a4.1 4.1 0 1 1 7.4-1.4M12 1.6v1.2M5.1 4.4l.9.9M2.6 11h1.3M18.9 4.4l-.9.9"/><path d="M8.4 20.4h8.9a3.9 3.9 0 0 0 .4-7.8 5.4 5.4 0 0 0-10.3 1.2 3.4 3.4 0 0 0 1 6.6z"/></svg><span data-key="도구 하늘">하늘</span></button>
+  <button type="button" id="wing" aria-label="종이비행기 타기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 2.8L2.6 10.4l6.6 2.9zM21.4 2.8L9.2 13.3v6.6l3.5-4.2 4.6 2.6z"/></svg><span data-key="도구 비행">비행</span></button>
+  <button type="button" id="boom" aria-pressed="false" aria-label="불꽃놀이"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.4V3M12 21v-5.4M8.4 12H3M21 12h-5.4M9.5 9.5L5.7 5.7M18.3 18.3l-3.8-3.8M14.5 9.5l3.8-3.8M5.7 18.3l3.8-3.8"/></svg><span data-key="도구 불꽃">불꽃</span></button>
+  <button type="button" id="shot" aria-label="사진 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 7.2h3.2l1.6-2.6h5.6l1.6 2.6h3.2a1.4 1.4 0 0 1 1.4 1.4v9.6a1.4 1.4 0 0 1-1.4 1.4H4.4A1.4 1.4 0 0 1 3 18.2V8.6a1.4 1.4 0 0 1 1.4-1.4z"/><circle cx="12" cy="13" r="3.7"/></svg><span data-key="도구 사진">사진</span></button>
+  <button type="button" id="ear" aria-pressed="false" aria-label="소리 켜기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4v5.2h3.6l4.9 4.2V5.2L7.6 9.4z"/><path class="stop" d="M15.8 9.3a4 4 0 0 1 0 5.4M18.4 6.8a7.5 7.5 0 0 1 0 10.400"/><path class="go" d="M16.2 9.6l4.8 4.8M21 9.6l-4.8 4.800"/></svg><span data-key="도구 소리">소리</span></button>
+</div>
+
+<section id="sky" aria-label="날씨와 계절" hidden>
+  <h2 id="wx-t">날씨</h2>
+  <div class="pick" id="wx" role="radiogroup" aria-labelledby="wx-t"></div>
+  <h2 id="se-t">계절</h2>
+  <div class="pick" id="se" role="radiogroup" aria-labelledby="se-t"></div>
+  <button type="button" id="again">서울 630년 다시 보기</button>
+  <p class="credit">지금 날씨는 <a href="https://open-meteo.com/">Open-Meteo</a>에서 받습니다(<a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>).</p>
+</section>
+
+<div id="opening" hidden><button type="button" id="skip">건너뛰기</button></div>
+
+<div id="wings" hidden>
+  <button type="button" id="land"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg><span>내려오기</span></button>
+  <p id="below" aria-live="polite"></p>
+</div>
+
+<div id="studio" hidden>
+  <div id="finder" aria-hidden="true"></div>
+  <div class="bar">
+    <div class="pick" id="shapes" role="radiogroup" aria-label="사진 크기"></div>
+    <label class="depth"><span>흐리기</span><input id="depth" type="range" min="0" max="100" value="40"></label>
+    <button type="button" id="snap" aria-label="찍기"><i></i></button>
+    <button type="button" id="close" aria-label="사진 그만 찍기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</div>
+
+<div id="print" role="dialog" aria-label="찍은 사진" hidden>
+  <img id="shotimg" alt="찍은 사진">
+  <div class="acts"><button type="button" id="save"><span>저장</span></button><button type="button" id="redo"><span>다시 찍기</span></button></div>
+</div>
+
+<p id="hint" role="status"></p>
 <noscript><p id="load">이 화면을 보려면 자바스크립트가 필요합니다.</p></noscript>
 </body>
 </html>
