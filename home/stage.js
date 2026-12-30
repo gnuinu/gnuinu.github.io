@@ -95,11 +95,11 @@
       try {
         w = f.contentWindow;
         w.document.head.append(Object.assign(w.document.createElement('style'), { textContent: 'body>*:not(#view){visibility:hidden!important}' }));
-        for (let n = 0; n < 200 && !w.Sea?.world; n++) await new Promise((r) => setTimeout(r, 60));
+        for (let n = 0; n < 200 && !w.Sea?.ready; n++) await new Promise((r) => setTimeout(r, 60));
         await new Promise((r) => setTimeout(r, 350));
       } catch { /* 그림만 남겨 둡니다 */ return; }
       if (cur !== x || pane !== into) return;
-      f.className = 'on'; if (w.Sea?.world && !TIMELESS.includes(x.id)) wake(w.Sea);
+      f.className = 'on'; if (w.Sea?.ready && !TIMELESS.includes(x.id)) wake(w.Sea);
     });
     into.append(f);
   }
