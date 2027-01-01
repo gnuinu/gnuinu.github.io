@@ -76,7 +76,7 @@ def materials():
     def road2(N): M, P = N.math, N.new('Attribute', 'Vector', _set={'attribute_name': 'flat'}); c = N.mix(N.range(N.noise(.03, 6., P), .35, .7), (.060, .062, .066), (.115, .114, .112)); v = N.new('TexVoronoi', 0, Vector=P, Scale=1 / 15.); dot = N.range(v, .26, .0); big = N.range(N.noise(.0016, 4., P), .35, .65, .35, 1.); return c, N.new('AddShader', i0=N.diffuse(c, .7, None, .3), i1=N.new('Emission', Color=(1., .60, .28), Strength=M('MULTIPLY', M('MULTIPLY', kit.LAMP(N), big), M('ADD', .022, M('MULTIPLY', M('POWER', dot, 2.), 2.4)))))
     mat('road2', road2); mat('pave2', paint((.20, .19, .175), .8, .2, .4)); mat('grass2', lawn); mat('roofG', paint((.085, .20, .125), .7, .25, .5)); mat('roofR', paint((.30, .115, .07), .8, .2, .4)); mat('roofD', paint((.13, .135, .145), .8, .2, .4)); mat('roofW', paint((.52, .52, .50), .7, .2, .5))
     mat('brick3', facade((.05, .055, .06), (.30, .17, .12), 3.2, 3.2, .36, .40, .40, coolness=.1, gloss=.2)); mat('pale2', facade((.05, .055, .06), (.66, .60, .50), 3.2, 3.2, .36, .38, .40, coolness=.12, gloss=.2)); mat('apt1', facade((.06, .07, .08), (.74, .72, .67), 4.2, 3., .34, .22, .52, coolness=.22, gloss=.2)); mat('apt2', facade((.06, .07, .08), (.62, .60, .57), 3.8, 3., .36, .26, .50, coolness=.25, gloss=.2))
-    mat('river', river); mat('cliff', cliff); mat('turf', turf); mat('dry', lambda N: ((c := N.mix(N.noise(3., 2.), (.055, .065, .022), (.20, .165, .075))), N.diffuse(c, .8, None, .2, .35)))
+    mat('river', river, 1.); mat('cliff', cliff); mat('turf', turf); mat('dry', lambda N: ((c := N.mix(N.noise(3., 2.), (.055, .065, .022), (.20, .165, .075))), N.diffuse(c, .8, None, .2, .35)))
     for n, c in (('coat', (.055, .07, .10)), ('trouser', (.045, .043, .042)), ('shoe', (.34, .33, .31)), ('skin', (.50, .31, .22)), ('hair', (.014, .012, .011)), ('bag', (.42, .13, .05))): mat(n, paint(c, .8, .25, .15))
 
 # ── 건물 ──────────────────────────────────────────────────
@@ -529,7 +529,9 @@ def folded(shape):
     g = np.random.default_rng(3); ok = np.flatnonzero((yy > 8) & (yy < lim.ravel() + .6) & (np.abs(xx) < yy * .78) & (fbm(xx / 2.2, yy / 2.2, 4, 14) > .43) & (np.hypot(xx - px, yy - py) > .5)); c = g.choice(ok, 26000); tuft = []
     for i in range(4): m = Mesh(); kit.blades(m, g, 34, .24, .20, 'dry', .006); tuft.append(m.object(f'tuft{i}', False))
     scatter('grass', np.stack([xx[c] + g.normal(0, .1, len(c)), yy[c] + g.normal(0, .1, len(c)), zz[c] - .03], 1), g.uniform(0, 6, len(c)), g.uniform(.4, 1.2, len(c)), g.integers(0, 4, len(c)), tuft)
-    return {'eye': (0, 0, EYE), 'wide': (-.56, .56, -.215, .415), 'tall': (-.28, .28, -.34, .78), 'low': (116, 13), 'high': (-146, 27), 'lobe': .5, 'lanes': []}
+    # 하늘을 나는 차의 길: 강을 따라 벽을 타고 오르는 네 줄 (x, 땅을 따라간 거리, 땅에서의 높이)
+    sky = [[(at_(y, rx) + k * at_(y, w), y, z + h) for y in np.arange(900, END - 420, 60)] for k, h in ((-.62, 150), (-.30, 215), (.34, 180), (.66, 130))]
+    return {'eye': (0, 0, EYE), 'wide': (-.62, .62, -.245, .4525), 'tall': (-.28, .28, -.34, .78), 'low': (116, 13), 'high': (-146, 27), 'lobe': .5, 'warp': F.map, 'sky': sky}
 
 def kit_bulb(p, power): L = bpy.data.lights.new('bulb', 'POINT'); L.energy = power; L.color = (1, .7, .42); L.shadow_soft_size = .15; o = bpy.data.objects.new('bulb', L); o.location = p; bpy.context.scene.collection.objects.link(o)
 

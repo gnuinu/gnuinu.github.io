@@ -56,17 +56,21 @@ void main(){vec3 d=ray(v),n=normalize(d);float len=length(d),cs=dot(n,uSun),dz=g
   // 햇살: 하늘의 밝은 곳을 해에서 바깥쪽으로 늘입니다
   F.rayF = HEAD + `in vec2 v;out vec4 o;uniform sampler2D uA;uniform vec2 uAt;uniform float uLen,uAsp;void main(){vec2 d=(uAt-v)*uLen;vec3 c=vec3(0);float w=0.,k=1.;float z=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<12;i++){c+=texture(uA,v+d*(float(i)+z*.9)/12.).rgb*k;w+=k;k*=.93;}o=vec4(c/w,1.);}`;
 
-  const NEAR = `uniform vec4 uPic,uFog;uniform vec3 uFogC,uKey,uTop,uShift;
+  const NEAR = `uniform vec4 uBend,uBend2;uniform vec4 uPic,uFog;uniform vec3 uFogC,uKey,uTop,uShift;
 // 화면의 각도를 그림의 자리로
 vec2 at(vec2 a){return (a-uPic.xy)/uPic.zw;}
 float dist(float r){return .5*exp(r*255./254.*10.0858);}
 // 낮은 곳에 깔리는 안개를 거리만큼 더합니다
 float haze(vec3 d,float z){float a=uEye.z,b=d.z*z,k=uFog.y,h=abs(b)<.01?exp(-a*k):(exp(-a*k)-exp(-(a+b)*k))/(b*k);return 1.-exp(-(z*uFog.x+max(h,0.)*z*uFog.z)*length(d));}
+// 말려 올라간 땅(접힌 도시): uBend = 접히기 시작하는 거리, 첫 굽이의 반지름과 끝 각, 둘째 굽이의 끝 각. uBend2 = 둘째 굽이의 중심과 반지름. 시선이 강물에 닿는 앞뒤 거리(x), 땅을 따라간 거리(y), 기운 각(z)
+vec3 fold(float m){for(int i=0;i<2;i++){float R=(i==0?uBend.y:uBend2.z)+6.;vec2 o=vec2(0.,uEye.z)-(i==0?vec2(uBend.x,uBend.y+6.):uBend2.xy);float A=1.+m*m,B=o.x+m*o.y,D=B*B-A*(dot(o,o)-R*R);if(D<0.)continue;float y=(sqrt(D)-B)/A;vec2 p=o+y*vec2(1.,m);float a=atan(p.x,-p.y),lo=i==0?0.:uBend.z;
+  if(a>=lo&&a<=(i==0?uBend.z:uBend.w+.03))return vec3(y,uBend.x+(i==0?a*uBend.y:uBend.z*uBend.y+(a-uBend.z)*uBend2.z),a);}return vec3(0);}
+vec3 upAt(vec3 p){return uBend.x>0.&&p.y>uBend.x?normalize(vec3(0.,uBend.x-p.y,uBend.y+6.-p.z)):vec3(0,0,1);}
 vec3 mist(vec3 d){vec3 n=normalize(vec3(d.x,1.,max(d.z,.004)));float s=max(dot(n,uSun),0.);return uFogC*(.72+.28*s)+uSunC*(pow(s,9.)*.13+pow(s,60.)*.12)*(1.-uNight*.75);}
 `;
   F.mainF = HEAD + SKY + NEAR + `in vec2 v;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;
 uniform sampler2D uLow,uHigh,uSky,uLamp,uData,uCa,uCb,uDa,uDb;uniform vec4 uMix,uBeam,uWx;uniform vec3 uFire,uHot,uMoonC,uDeep;uniform vec2 uWind,uPhase;uniform float uCloudZ,uSea,uBlend,uStars,uSway,uDisc,uWet,uMoon,uPix,uKindle,uFlick;
-${SWELL.replace(/uWhen/g, 'uT')}vec3 lit(vec2 p,float n){vec3 c=vec3(0);if(uMix.x>.001)c+=texture(uLow,p).rgb*1.25*uKey;if(uMix.y>.001)c+=texture(uHigh,p).rgb*1.25*uTop;c+=texture(uSky,p).rgb*1.25*uAmb;
+${SWELL.replace(/uWhen/g, 'uT')}vec3 lit(vec2 p,float n){vec3 c=vec3(0);if(uMix.x>.001)c+=texture(uLow,p).rgb*1.25*uKey;if(uMix.y>.001)c+=texture(uHigh,p).rgb*1.25*uTop;c+=texture(uSky,p).rgb*1.25*uAmb*uMix.z;
   if(uMix.w>.001){vec3 l=texture(uLamp,p).rgb;float m=max(l.r,l.g),k=smoothstep(.45,1.,m);c+=l*2.*mix(vec3(1.),uHot,k)*uFire*n;}return c;}
 // 구름은 조금 전에 그린 두 장을 바람만큼 밀어서 겹칩니다
 vec2 slide(vec3 d,float dt,float h,float k){float z=abs(d.z)<.012?.012*sign(d.z+1e-6):d.z;vec2 x=d.xy*(h/z)-uWind*k*dt;vec3 q=vec3(x,h);q=q/(q.y);return (q.xz-uRect.xy)/uRect.zw*.5/1.06+.5;}
@@ -89,7 +93,14 @@ void main(){vec2 a=ray(v).xz;vec3 d=vec3(a.x,1.,a.y);vec2 p=at(a);
   if(cover<.995){vec3 u=normalize(q);c=air(u);if(uStars>.01)c+=stars(q)*uStars*smoothstep(0.,.10,u.z);vec3 y=disc(u);c=c*(1.-k.a)+k.rgb+y*(1.-k.a*(uMoon>.5?1.:.72));}
   vec3 back=c;
   if(cover>.004){vec3 s;float wet=smoothstep(.75,.95,m.b);
-    if(wet>.5&&d.z<0.){ // 물: 잔물결에 하늘과 불빛이 비칩니다
+    if(uBend.x>0.){ // 접힌 도시의 물: 구워 둔 비침을 물결만큼 흔들고, 결이 강을 따라 벽을 오르게 합니다. 그림은 갈림길 밖에서 읽어야 경계에 줄이 생기지 않습니다
+      vec2 b=p;vec3 k1=vec3(1),k2=vec3(0);if(wet>.5){vec3 B=fold(d.z);if(B.x<=0.||z>B.x*1.12)B=d.z<-.002?vec3(-uEye.z/d.z,-uEye.z/d.z,0.):vec3(0);if(B.x>0.){z=B.x;
+        vec3 U=vec3(0.,-sin(B.z),cos(B.z)),T=vec3(0.,cos(B.z),sin(B.z)),V=-normalize(d);float face=max(dot(V,U),.004),foot=z*uPix/face,t=uT;vec2 w=vec2(d.x*z,B.y),g1=mat2(.94,.34,-.34,.94)*w,g2=mat2(.87,-.49,.49,.87)*w;
+        vec2 r=(vec2(textureLod(uN,vec3(g1/vec2(150.,260.)+vec2(0,t*.016),t*.020),0.).a,textureLod(uN,vec3(g1.yx/vec2(300.,170.)+vec2(t*.012,.4),t*.020),0.).a)-.5)/(1.+foot*foot*.0009)+(vec2(textureLod(uN,vec3(g2/vec2(44.,70.)+vec2(0,t*.030),t*.05),0.).a,textureLod(uN,vec3(g2.yx/vec2(80.,48.)+vec2(t*.024,.7),t*.05),0.).a)-.5)*.8/(1.+foot*foot*.014);
+        r*=B.z>0.?smoothstep(uBend.w,uBend.w-.10,B.z):1.;b=p+r*vec2(.0030,.0060*min(1.,face*1.4));if(textureLod(uData,b,0.).b<.75)b=p;k1+=(r.x+r.y)*.62;
+        vec3 N=normalize(U+vec3(1,0,0)*r.x*.5+T*r.y*.5),H=normalize(uSun+V);k2=(uMoon>.5?uMoonC:uSunC)*pow(max(dot(N,H),0.),90.)*.35*step(0.,uSun.z);}}
+      s=lit(b,n)/max(textureLod(uData,b,0.).g,.05)*k1+k2;}
+    if(wet>.5&&d.z<0.&&uBend.x<=0.){ // 물: 잔물결에 하늘과 불빛이 비칩니다
       z=min(-uEye.z/d.z,30000.);vec3 P=uEye+d*z;float f=z*uPix*3.;vec2 w=P.xy;vec3 N=vec3(0,0,1);float t=uT;
       // 결이 줄지어 보이지 않도록 크기마다 방향을 틀고, 큰 물결로 자리를 흔듭니다
       vec2 big=vec2(textureLod(uN,vec3(w/163.+t*.002,.2+t*.004),0.).a,textureLod(uN,vec3(w.yx/163.+.7,.2+t*.004),0.).a)-.5,w1=mat2(.80,.60,-.60,.80)*w+big*26.,w2=mat2(.39,-.92,.92,.39)*w+big*14.;
@@ -100,7 +111,7 @@ void main(){vec2 a=ray(v).xz;vec3 d=vec3(a.x,1.,a.y);vec2 p=at(a);
       sky*=1.-.45*min(hid,1.);sky=mix(sky,hit,got*.92);s=mix(uDeep*(uAmb*1.2+uSunC*.05),sky,fr);
       // 해와 달이 물 위에 부서지는 길
       vec3 H=normalize(uSun-D);float sp=0.;vec2 gp=w/(1.2+f*1.6);vec3 hN=vec3(r*uWet*1.0,1.);float al=dot(normalize(hN),H),e2=max(0.,acos(min(1.,al)));sp=exp(-e2*e2/(.0032+.0016*uWet));float tw=hash(floor(gp*vec2(1.6,.7))+floor(uT*3.+hash(floor(gp*vec2(1.6,.7)))*7.));sp*=.35+2.2*smoothstep(.62,1.,tw);s+=(uMoon>.5?uMoonC*1.5:uSunC*1.6)*sp*(1.-got)*(1.-k.a*0.)*step(0.,uSun.z);
-    }else{s=lit(p,n)/max(cover,.05);
+    }else if(uBend.x<=0.||wet<=.5){if(uBend.x<=0.)s=lit(p,n)/max(cover,.05);
       // 날씨: 윗면에 눈이 쌓이고, 비에는 젖어서 어두워지며 하늘이 비칩니다
       if(uWx.x+uWx.y>.01){float up=smoothstep(.22,.42,m.b);if(up>.01){vec3 P=uEye+d*z;float occ=clamp(dot(texture(uSky,p).rgb,vec3(3.2)),.30,1.),q=textureLod(uN,vec3(P.xy/26.,.4),0.).a*.5+textureLod(uN,vec3(P.yx/7.,.8),0.).a*.5;vec3 w=(uAmb*.86+uKey*.22+uTop*.5)*occ+texture(uLamp,p).rgb*uMix.w*2.2*uFire;
         s=mix(s,s*.62+mix(uHor,uMid,.6)*.10*occ,up*uWx.y);s=mix(s,w,up*uWx.x*mix(.72,.96,smoothstep(.36,.58,q)));}}}
@@ -138,8 +149,8 @@ void main(){vec3 p=aA.xyz;float s=aA.w,t=uT*mix(.7,1.3,aB.x);if(uKind<.5){vec3 q
 void main(){vec3 p=aA.xyz-uEye;float z=max(p.y,1.);vec3 x=aC.xyz;float k=max(1.,.95*uPix*z/min(x.y,x.z)),r=max(x.x,x.z)*1.25*sqrt(k)+abs(aB.w)*(3.2*k+1.5);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vA=p.xz/z-uShift.xy/z+q*(r/z+uPix*2.);vC=p;vF=aB.xyz;vX=x*vec3(max(1.,k*.7),k,k);vS=vec4(aA.w,aC.w,aB.w,0);vK=k;
   gl_Position=p.y<4.||aC.w<=0.?vec4(9.,9.,9.,1.):vec4((vA-uRect.xy)/uRect.zw,0.,1.);}`;
   F.podF = HEAD + SKY.replace(/uniform vec3 uEye/, 'uniform highp vec3 uEye') + NEAR + `in vec2 vA;flat in vec3 vC,vF,vX;flat in vec4 vS;flat in float vK;layout(location=0) out vec4 o;uniform sampler2D uData;uniform vec3 uHi;uniform float uPix,uLit;
-void main(){float z=vC.y;vec4 m=texture(uData,at(vA+uShift.xy/z));float vis=m.g<.5?1.:smoothstep(z-vX.x*2.-6.,z-vX.x-1.,dist(m.r));if(vis<.01)discard;
-  vec3 f=vF,s=normalize(cross(f,vec3(0,0,1))),u=cross(s,f),d=vec3(vA.x+uShift.x/z,1.,vA.y+uShift.y/z);
+void main(){float z=vC.y;vec4 m=texture(uData,at(vA+uShift.xy/z));float sl=uBend.x>0.?z*.045:0.,vis=m.g<.5?1.:smoothstep(z-vX.x*2.-6.-sl,z-vX.x-1.-sl,dist(m.r));if(vis<.01)discard;
+  vec3 f=vF,s=normalize(cross(f,upAt(vC+uEye))),u=cross(s,f),d=vec3(vA.x+uShift.x/z,1.,vA.y+uShift.y/z);
   vec3 O=-vec3(dot(vC,f),dot(vC,s),dot(vC,u))/vX,D=vec3(dot(d,f),dot(d,s),dot(d,u))/vX;float t=-dot(O,D)/dot(D,D);vec3 q=O+D*t;float b=length(q),w=uPix*z*length(D)/length(d)*.9;float a=clamp((1.-b)/w+.5,0.,1.);
   vec3 c=vec3(0);float key=vS.x,glow=abs(vS.z),car=step(0.,vS.z);
   if(car>.5)a*=clamp((q.z+.30)/(uPix*z/vX.z)+.5,0.,1.);
