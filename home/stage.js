@@ -67,6 +67,14 @@
   }
 
   /* 창문(PC): 창틀이 지나가듯 옆 풍경으로 넘어가고, 고른 채로 잠깐 머물면 진짜 풍경이 그 위에 떠오릅니다. */
+  /* 창문이 가벼운지는 기기에게 물어봅니다. 진짜 풍경을 보이기 전에 한 장 그리는 시간을 재서 단계를 고르고, 그래도 무거우면 그림만 둡니다. 결과는 장면마다 사흘 동안 기억합니다. */
+  const GPU = 'gnuinu:gpu', known = (() => { try { const g = JSON.parse(localStorage.getItem(GPU)); return g && Date.now() - g.at < 2592e5 ? g : null; } catch { return null; } })();
+  const learn = (g) => { try { localStorage.setItem(GPU, JSON.stringify({ ...g, at: Date.now() })); } catch { /* 없어도 됩니다 */ } };
+  const tiers = known?.tiers || {}, level = (id) => tiers[id] ?? (Object.keys(tiers).length ? Math.min(...Object.values(tiers)) : 0); // 처음 보는 장면은 지금까지 가장 좋았던 단계부터 재 봅니다
+  let weak = !!known?.weak, cost = 0, moved = -1e4, back = 0;
+  // 화면을 굴리는 동안은 새로 띄우지 않고, 그림이 무거운 기기에서는 창문도 잠깐 멈춰 굴림이 먼저 가게 합니다.
+  const still = (f, ms = 350) => { const left = moved + ms - performance.now(); if (left > 0) setTimeout(() => still(f, ms), left); else f(); };
+  addEventListener('scroll', () => { moved = performance.now(); if (cost < 7) return; const s = glass.querySelector('iframe')?.contentWindow?.Sea; if (!s?.hold) return; s.hold(true); clearTimeout(back); back = setTimeout(() => s.hold(false), 160); }, { passive: true });
   let wait, told, cur, pane, slid = -1e4, seenWindow = true;
   const win = $('window'), sign = () => { $('place').textContent = Lang.t(cur.title); $('place-line').textContent = Lang.t(cur.line); };
   addEventListener('langchange', () => { sign(); mark(at); if (!phone.matches) slide(at); });
@@ -84,19 +92,22 @@
       pane = el('div', { className: 'pane' }, img); glass.append(pane); pane.getBoundingClientRect();
       if (fade) pane.classList.add('on'); else { slid = t; for (const p of [old, pane]) p.style.setProperty('--way', way); old.classList.add('go'); pane.classList.add('come'); }
       setTimeout(() => { while (glass.firstChild !== pane && glass.firstChild) glass.firstChild.remove(); }, 1100);
-      if (!quiet()) wait = setTimeout(() => alive(x), first ? 900 : 1300);
+      if (!quiet() && !weak) wait = setTimeout(() => still(() => alive(x)), first ? 900 : 1300);
     });
   }
   function alive(x) {
-    if (cur !== x || !pane || phone.matches || !seenWindow || document.hidden) return;
+    if (weak || cur !== x || !pane || phone.matches || !seenWindow || document.hidden || pane.querySelector('iframe')) return;
     const f = el('iframe', { src: `${x.href.replace('#', '&sky=clear#')}`, title: '', tabIndex: -1 }), into = pane; let w;
-    f.setAttribute('aria-hidden', 'true');
+    f.setAttribute('aria-hidden', 'true'); f.dataset.tier = level(x.id);
+    const bow = () => { if (weak) return; weak = true; learn({ weak }); f.className = ''; setTimeout(() => f.remove(), 800); if (pane === into) settle(); if (room) clear(); };
+    f.addEventListener('giveup', bow);
     f.addEventListener('load', async () => {
       try {
         w = f.contentWindow;
         w.document.head.append(Object.assign(w.document.createElement('style'), { textContent: 'body>*:not(#view){visibility:hidden!important}' }));
         for (let n = 0; n < 200 && !w.Sea?.ready; n++) await new Promise((r) => setTimeout(r, 60));
         await new Promise((r) => setTimeout(r, 350));
+        if (weak || !w.Sea?.trial) return; const g = await w.Sea.trial(28); cost = g.ms; if (g.ms > 42) { bow(); return; } tiers[x.id] = g.tier; learn({ tiers });
       } catch { /* 그림만 남겨 둡니다 */ return; }
       if (cur !== x || pane !== into) return;
       f.className = 'on'; if (w.Sea?.ready && !TIMELESS.includes(x.id)) wake(w.Sea);
@@ -141,10 +152,10 @@
   win.addEventListener('pointerup', drop); win.addEventListener('pointercancel', drop);
   // 창문이 화면 밖에 있는 동안은 풍경을 쉬게 합니다.
   new IntersectionObserver(([e]) => {
-    seenWindow = e.isIntersecting;
+    seenWindow = e.intersectionRatio > 0.2;
     const f = glass.querySelector('iframe');
-    if (f) f.style.display = seenWindow ? '' : 'none'; else if (seenWindow && !phone.matches && glass.firstChild && !quiet()) { clearTimeout(wait); wait = setTimeout(() => alive(cur), 500); }
-  }).observe(win);
+    if (f) f.style.display = seenWindow ? '' : 'none'; else if (seenWindow && !phone.matches && glass.firstChild && !quiet() && !weak) { clearTimeout(wait); wait = setTimeout(() => still(() => alive(cur)), 500); }
+  }, { threshold: [0, 0.2] }).observe(win);
   // 머리글은 창문 위에 있는 동안만 비칩니다.
   const head = document.querySelector('header'), over = () => head.classList.toggle('over', win.getBoundingClientRect().bottom > head.offsetHeight);
   addEventListener('scroll', over, { passive: true }); addEventListener('resize', over); over();
@@ -187,13 +198,13 @@
   const home = () => (mini.dataset.live ? room.contentWindow.MiniHome : null);
   const clear = () => { delete mini.dataset.live; room?.remove(); room = null; };
   function build() {
-    if (room || tired || !inView || phone.matches || !mouse.matches || quiet()) return;
-    const f = room = el('iframe', { src: `../miniature/?embed&lang=${Lang.id}`, title: '', tabIndex: -1 }); f.setAttribute('aria-hidden', 'true');
+    if (room || tired || weak || !inView || phone.matches || !mouse.matches || quiet()) return;
+    const f = room = el('iframe', { src: `../miniature/?embed&lang=${Lang.id}${level() ? `&q=${[1, 1, 0.8, 0.6][level()]}` : ''}`, title: '', tabIndex: -1 }); f.setAttribute('aria-hidden', 'true');
     f.addEventListener('ready', () => { if (room !== f) return; mini.dataset.live = 1; f.className = 'on'; setTimeout(() => stop(mini), 800); home().rest(!inView); if (mini.matches(':hover')) home().turn(true); });
     f.addEventListener('giveup', () => { tired = true; if (room === f) setTimeout(clear); });
     mini.append(f);
   }
-  new IntersectionObserver(([e]) => { inView = e.isIntersecting; home()?.rest(!inView); if (inView) idle(build); }, { threshold: 0.1 }).observe(mini);
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; home()?.rest(!inView); if (inView) still(() => idle(build), 450); }, { threshold: 0.1 }).observe(mini);
   addEventListener('langchange', () => { if (room) { clear(); build(); } });
   phone.addEventListener('change', () => { if (phone.matches) clear(); else build(); });
   mini.addEventListener('pointerenter', () => { clearTimeout(going); turning = setTimeout(() => home()?.turn(true), 80); });
