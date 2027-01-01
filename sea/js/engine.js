@@ -3,7 +3,10 @@
   'use strict';
   const { SeaSky: Sky, SeaShaders: SH } = window;
   const canvas = document.getElementById('view');
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  // 홈 창문 안에서 돌 때(guest)는 홈이 버벅이지 않는 것이 먼저입니다. 그래픽 칩 없이 그리는 컴퓨터라면 시작하지 않고 그림에 맡깁니다.
+  const guest = (() => { try { return window.frameElement; } catch { return null; } })(), yield_ = () => guest.dispatchEvent(new Event('giveup'));
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !!guest });
+  if (guest && (!gl || /swiftshader|llvmpipe|basic render|software/i.test(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER)))) { yield_(); return; }
   if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
@@ -160,20 +163,33 @@
   // swift: 빠르게 달리는 장면. PC 에서는 모니터 속도에 맞춰 그리고(60Hz 60장, 75Hz 75장, 120Hz 60장), 자주 밀리면 절반으로 낮췄다가 30초쯤 뒤 다시 올려 봅니다(세 번까지).
   // 30장이면 잔잔한 움직임에 충분하고, 하루 종일 띄워 두어도 전기를 덜 씁니다.
   function run(scene) {
-    const st = { T: 0, intro: 0, tier: matchMedia('(pointer: coarse)').matches ? 1 : 0, W: null };
-    let busy = false, last = -1e6, raf = 0, slow = 0, count = 0, late = 0, low = 1e3, bad = 0, wait = 0, falls = 0, every = scene.swift && !coarse ? 10.7 : 31, next = null, clock = () => Date.now();
+    const st = { T: 0, intro: 0, tier: Math.min(scene.tiers - 1, Math.max(matchMedia('(pointer: coarse)').matches ? 1 : 0, +(guest?.dataset.tier || 0))), W: null };
+    let busy = false, held = false, shots = 0, heavy = 0, last = -1e6, raf = 0, slow = 0, count = 0, late = 0, low = 1e3, bad = 0, wait = 0, falls = 0, every = scene.swift && !coarse ? 10.7 : 31, next = null, clock = () => Date.now();
     const frame = (dt) => { st.intro = clamp(st.intro + (next ? -dt / 0.7 : dt / 1.8), 0, 1); scene.render(dt, st); };
     function tick(t) {
       raf = requestAnimationFrame(tick);
-      const gap = t - last; if (gap < (calm.matches ? 10000 : every)) return;
+      const gap = t - last; if (held || gap < (calm.matches ? 10000 : every)) return;
       last = t; const dt = Math.min(gap / 1000, 0.1);
       if (world.jump) { const j = world.jump; j.t = Math.min(1, j.t + dt / j.len); const e = j.t * j.t * (3 - 2 * j.t); world.ms = mix(j.from, clock(), e); if (j.t >= 1) world.jump = null; } else world.ms = clock();
       if (next && (st.intro === 0 || calm.matches)) { st.W = scene.open(st.seed = next.seed); next.done(st.W); next = null; }
       if (!calm.matches) st.T += dt; frame(calm.matches ? 10 : dt);
-      // 버거운 기기에서는 조금씩 가볍게
+      // 버거운 기기에서는 조금씩 가볍게. 창문 안에서는 1.5초마다 한 장 그리는 시간을 재서, 거듭 길면 낮추고 더 낮출 수 없으면 그림에 맡깁니다.
+      if (guest && ++shots % 45 === 0) spent().then((ms) => { heavy = ms > 38 ? heavy + 1 : 0; if (heavy > 2) { heavy = 0; if (st.tier < scene.tiers - 1) st.tier++; else yield_(); } });
       if (every < 20) { if (gap < 400) { low = Math.min(low, gap); if (gap > low * 1.6) late++; if (++count === 90) { bad = late > 15 ? bad + 1 : 0; late = count = 0; if (bad > 1) { every = 24; bad = 0; wait = 900 << falls++; } } } }
       else if (wait && falls < 4 && !--wait) { every = 10.7; slow = count = 0; }
-      else if (gap < 400) { slow += gap; if (++count === 90) { if (slow / count > 47 && st.tier < scene.tiers - 1) st.tier++; slow = count = 0; } } else slow = count = 0;
+      else if (gap < 400) { slow += gap; if (++count === 90 || (count > 11 && slow / count > 85)) { if (slow / count > 47 && st.tier < scene.tiers - 1) st.tier++; slow = count = 0; } } else slow = count = 0;
+    }
+    // 방금 그린 한 장을 그래픽 칩이 끝낼 때까지의 시간(ms). 기다리는 동안 화면을 붙잡지 않습니다.
+    const spent = (from = performance.now()) => new Promise((done) => {
+      const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), c = new MessageChannel(); if (!s) return done(0); gl.flush();
+      c.port1.onmessage = () => { const ms = performance.now() - from; if (ms < 1500 && !gl.isContextLost() && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) return c.port2.postMessage(0); gl.deleteSync(s); c.port1.close(); done(ms); }; c.port2.postMessage(0);
+    });
+    // 보여 주기 전에 미리 몇 장 그려 보고 이 기기에 맞는 단계를 고릅니다.
+    async function trial(most) {
+      busy = true; cancelAnimationFrame(raf); let ms = 0;
+      const one = () => { const from = performance.now(); st.T += 0.033; frame(0.033); return spent(from); };
+      for (;;) { await one(); ms = await one(); for (let i = 0; i < 2 && ms > most; i++) ms = Math.min(ms, await one()); if (ms <= most || st.tier >= scene.tiers - 1) break; st.tier = Math.min(scene.tiers - 1, st.tier + (ms > most * 3 ? 2 : 1)); }
+      busy = false; play(); return { ms, tier: st.tier };
     }
     const play = () => { cancelAnimationFrame(raf); if (!document.hidden && st.W && !busy) { slow = count = late = 0; last = -1e6; raf = requestAnimationFrame(tick); } };
     document.addEventListener('visibilitychange', play);
@@ -198,6 +214,7 @@
       return out;
     }
     window.Sea = {
+      trial, hold(on) { held = on; }, // 홈의 창문이 씁니다
       start(seed) { st.seed = seed; st.T = (seed % 977) * 1.3; st.W = scene.open(seed); play(); return st.W; }, change: (seed) => new Promise((done) => { next = { seed, done }; last = -1e6; }),
       world, now, goal,
       setClock(fn, len = 5) { world.jump = { t: 0, len, from: world.ms }; clock = fn; if (len === 0) { world.jump = null; world.ms = fn(); } last = -1e6; },
