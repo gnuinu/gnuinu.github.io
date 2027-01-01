@@ -101,20 +101,22 @@ vec2 map(vec3 p){vec2 m=vec2(1e3,0.);vec3 R=vec3(uFront.y,-uFront.x,0.);
   if(uOpen>.02){vec3 g=uGrip,t=g+vec3(-.03,-.02,.80);PUT(cone(p,g-vec3(0,0,.10),t-vec3(0,0,.03),.008,.008),3.)float r=mix(.06,.56,uOpen),H=mix(.70,.26,uOpen);q=p-t;float l=length(q.xy),an=atan(q.y,q.x),ri=.5+.5*cos(an*8.);float top=-H*(l*l)/(r*r)*(1.-.07*ri*l/r);float d=abs(q.z-top)*.62-.004;d=max(d,(l-r*(1.-.045*(1.-ri)))*.9);PUT(d,7.)}
   m.x+=w0*.5;return m;}
 float far(vec2 a){vec4 m=textureLod(uData,(a-uPic.xy)/uPic.zw,0.);return m.g<.5?1e5:.5*exp(m.r*255./254.*10.0858);}
-float shade(vec3 p,vec3 l,float k){float s=1.,t=.03;for(int i=0;i<16;i++){float d=map(p+l*t).x;s=min(s,k*d/t);t+=clamp(d,.02,.25);if(s<.02||t>2.6)break;}return clamp(s,0.,1.);}
+// 몸을 감싼 기둥을 비껴가는 빛은 따라가 볼 필요가 없습니다
+bool near(vec3 o,vec3 d){float m=dot(d.xy,d.xy),R=mix(.64,.86,step(.02,uOpen));if(m<1e-5)return dot(o.xy,o.xy)<R*R;float t=-dot(o.xy,d.xy)/m;vec2 q=o.xy+d.xy*t;float g=R*R-dot(q,q);if(g<0.)return false;float z=o.z+d.z*t,w=sqrt(g/m)*abs(d.z);return z+w>-.2&&z-w<mix(2.05,2.35,step(.02,uOpen));}
+float shade(vec3 p,vec3 l,float k){if(!near(p,l))return 1.;float s=1.,t=.03;for(int i=0;i<16;i++){float d=map(p+l*t).x;s=min(s,k*d/t);t+=clamp(d,.02,.25);if(s<.02||t>2.6)break;}return clamp(s,0.,1.);}
 float grain(vec2 p){return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec2 a=vA+uShift.xy/uRel.y;vec3 D=normalize(vec3(a.x,1.,a.y)),O=-uRel;float L=length(vec3(a.x,1.,a.y));w0=uPix*uRel.y*.75;
-  float t=(uRel.y-1.3)*L,best=1e3,bt=t;vec2 h=vec2(1e3,0.);for(int i=0;i<44;i++){vec3 p=O+D*t;h=map(p);if(h.x<best){best=h.x;bt=t;}if(h.x<.0015||t>(uRel.y+1.4)*L)break;t+=max(h.x*.9,.0015);}
+  float t=(uRel.y-1.3)*L,best=1e3,bt=t;vec2 h=vec2(1e3,0.);if(near(O,D))for(int i=0;i<44;i++){vec3 p=O+D*t;h=map(p);if(h.x<best){best=h.x;bt=t;}if(h.x<.0015||t>(uRel.y+1.4)*L)break;t+=max(h.x*.9,.0015);}
   float A=clamp(1.-best/w0,0.,1.);if(best<.002)A=1.;vec3 c=vec3(0);
   if(A>.004){vec3 p=O+D*bt;float id=map(p).y;vec2 e=vec2(max(.006,w0*.35),0.);vec3 n=normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x)+1e-6);if(dot(n,D)>0.)n=normalize(n-D*dot(n,D)*1.02);
     vec3 al=id<1.5?vec3(.060,.078,.112):id<2.5?vec3(.050,.048,.047):id<3.5?vec3(.34,.33,.31):id<4.5?vec3(.50,.31,.22):id<5.5?vec3(.016,.013,.012):id<6.5?vec3(.30,.115,.050):id<7.5?vec3(.56,.36,.07):vec3(.02);
     float ao=clamp(.35+.65*map(p+n*.09).x/.09,.25,1.)*mix(.55,1.,smoothstep(0.,.5,p.z)),s1=shade(p+n*.02,uSunD,7.),s2=shade(p+n*.02,uHiD,7.);
     vec3 li=uAmb*(.50+.34*n.z)*ao+uKey*max(dot(n,uSunD),0.)*s1+uTop*max(dot(n,uHiD),0.)*s2+uFire*uLamp*(.05*max(n.y*.9-n.z*.3,0.)+.004)*ao;
-    if(id>6.5&&id<7.5){n=normalize(vec3(p.xy-uGrip.xy,.75));li=uAmb*.80+(uKey*(.25+.6*max(dot(n,uSunD),0.))+uTop*(.25+.6*max(dot(n,uHiD),0.)))+uFire*uLamp*.03;li*=.90+.10*cos(atan(p.y-uGrip.y,p.x-uGrip.x)*8.);}
+    if(id>6.5&&id<7.5){n=normalize(vec3(p.xy-uGrip.xy,.75));li=uAmb*.80+(uKey*(.25+.6*max(dot(n,uSunD),0.))+uTop*(.25+.6*max(dot(n,uHiD),0.)))+uFire*uLamp*.13;li*=.90+.10*cos(atan(p.y-uGrip.y,p.x-uGrip.x)*8.);}
     /* 위는 우산: 얇은 천은 빛이 비칩니다 */ c=al*li;float fr=pow(1.-max(dot(-D,n),0.),4.);c+=(uAmb*.05+uFire*uLamp*.022*max(n.y+.3,0.))*fr;if(id>7.5)c=mix(vec3(.30,.42,.55),vec3(.55,.70,.95),step(0.,-n.y))*(.10+.55*uLamp);
     A*=smoothstep(-.01,.075,p.z-dot(uSlope,p.xy)+(grain(p.xy*vec2(90.,20.)+p.z)-.5)*.05);}
   // 발밑 그늘과 그림자
-  float S=0.;if(A<.99){vec3 N=normalize(vec3(-uSlope,1.));float dn=dot(D,N);if(dn<-.001){float g=-dot(O,N)/dn;vec3 p=O+D*g;vec2 b=p.xy;float edge=smoothstep(1.45,.9,abs(b.x))*smoothstep(3.2,1.6,abs(b.y));if(edge>.01&&far(vA)<70.){float d=map(p+N*.03).x,ao=.60*exp(-max(d,0.)*7.),k1=dot(uKey,vec3(.33))*max(dot(N,uSunD),0.),k2=dot(uTop,vec3(.33))*max(dot(N,uHiD),0.),am=dot(uAmb,vec3(.33))*.8+1e-4;
+  float S=0.;if(A<.99){vec3 N=normalize(vec3(-uSlope,1.));float dn=dot(D,N);if(dn<-.001){float g=-dot(O,N)/dn;vec3 p=O+D*g;vec2 b=p.xy;float edge=smoothstep(1.45,.9,abs(b.x))*smoothstep(3.2,1.6,abs(b.y));if(edge>.01&&far(vA)<70.){float d=dot(b,b)<1.3?map(p+N*.03).x:1.,ao=.60*exp(-max(d,0.)*7.),k1=dot(uKey,vec3(.33))*max(dot(N,uSunD),0.),k2=dot(uTop,vec3(.33))*max(dot(N,uHiD),0.),am=dot(uAmb,vec3(.33))*.8+1e-4;
       float s1=k1>.001?shade(p+N*.03,uSunD,5.):1.,s2=k2>.001?shade(p+N*.03,uHiD,5.):1.;S=(1.-(am*(1.-ao)+k1*s1*(1.-ao*.4)+k2*s2*(1.-ao*.4))/(am+k1+k2))*edge*(.86+.28*grain(p.xy*vec2(70.,24.)));}}}
   S=clamp(S,0.,.9);o=vec4(c*A,A+(1.-A)*S);}`;
 
