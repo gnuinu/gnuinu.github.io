@@ -72,10 +72,12 @@
       const len = S[S.length - 1]; if (!(len > 1)) continue; for (const way of [1, -1]) { let n = max(kind > 1 ? 1 : 2, round(len / K.gap)); for (let i = 0; i < n; i++) pods.push({ K, kind, P, S, len, way, at: (i + r() * 0.7) / n * len, v: K.speed * (kind ? mix(0.94, 1.06, 0.5) : 1), tone: kind > 1 ? 0.1 : r(), big: kind > 1 ? 1 : mix(0.9, 1.25, r()), far: Math.hypot(P[0][0] - eye[0], P[0][1] - eye[1]) }); } }
     const cap = small ? 520 : 1000; if (pods.length > cap) { pods.forEach((p) => { p.rank = p.kind > 1 ? 0 : p.far * (0.6 + r()); }); pods.sort((a, b) => a.rank - b.rank); pods.length = cap; } return { pods, data: new Float32Array(pods.length * 12) };
   }
-  function drive(tr, T, lit) {
+  function drive(tr, T, lit, bend) {
     let k = 0; const d = tr.data; for (const p of tr.pods) {
       let s = (p.at + p.v * T) % p.len; if (p.way < 0) s = p.len - s; let i = 1; while (i < p.S.length - 1 && p.S[i] < s) i++; const a = p.P[i - 1], b = p.P[i], L = p.S[i] - p.S[i - 1] || 1, u = (s - p.S[i - 1]) / L; let fx = (b[0] - a[0]) / L * p.way, fy = (b[1] - a[1]) / L * p.way, fz = (b[2] - a[2]) / L * p.way;
-      const fade = clamp(min(s, p.len - s) / (p.kind ? 60 : 14), 0, 1), h = Math.hypot(fx, fy) || 1, sd = p.K.side, X = p.K.axes; let x = mix(a[0], b[0], u) + fy / h * sd, y = mix(a[1], b[1], u) - fx / h * sd, z = mix(a[2], b[2], u) + (p.kind === 1 ? sin(T * 0.5 + p.at) * 1.2 : 0); if (p.kind > 1) { fx = 1; fy = 0; fz = 0; }
+      const fade = clamp(min(s, p.len - s) / (p.kind ? 60 : 14), 0, 1), h = Math.hypot(fx, fy) || 1, sd = p.K.side, X = p.K.axes; let x = mix(a[0], b[0], u), y = mix(a[1], b[1], u), z = mix(a[2], b[2], u);
+      if (bend && y > bend[0]) { let uy = bend[0] - y, uz = bend[1] + 6 - z; const n = Math.hypot(uy, uz) || 1; uy /= n; uz /= n; x += (fy * uz - fz * uy) * sd; y -= fx * uz * sd; z += fx * uy * sd; } // 벽에서는 땅이 선 만큼 차선도 함께 섭니다
+      else { x += fy / h * sd; y -= fx / h * sd; if (p.kind === 1) z += sin(T * 0.5 + p.at) * 1.2; } if (p.kind > 1) { fx = 1; fy = 0; fz = 0; }
       d.set([x, y, z, p.tone, fx, fy, fz, p.K.glow * lit * (p.kind > 1 ? -1 : 1), X[0] * p.big, X[1] * p.big, X[2] * p.big, fade], k); k += 12; }
     gl.bindBuffer(gl.ARRAY_BUFFER, podBuf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); return tr.pods.length;
   }
@@ -83,10 +85,14 @@
   const lum = (c) => c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15;
   function cloudy(L, g, night) { if (g < 0.01) return L; const base = lum(L.mid) * 0.62 + lum(L.hor) * 0.40, to = (c, k, q) => mix3(c, [base * k * 0.93, base * k * 0.98, base * k * 1.05], g * q); return { ...L, zen: to(L.zen, 0.72, 0.95), mid: to(L.mid, 0.86, 0.95), hor: to(L.hor, 1.0, 0.92), glow: mul3(L.glow, 1 - g), sun: mul3(L.sun, 1 - g * 0.95), amb: mul3(mix3(L.amb, Array(3).fill(lum(L.amb)), g * 0.6), 1 + g * mix(0.75, 0.05, night)), fog: to(L.fog, 0.9, 0.9) }; }
 
+  // 장면이 늘어도 전에 공유한 주소(#e1 같은)는 같은 풍경을 엽니다. base: 그때의 장면 수
+  const at = (seed) => { const k = seed % 64; return k < SCENES.length ? k : k % (CFG.base || SCENES.length); };
+  // 말려 올라간 땅: [접히는 거리, 첫 굽이 반지름, 끝 각, 둘째 굽이 반지름, 끝 각]
+  const bent = (q) => { if (!q) return { uBend: [0, 0, 0, 0], uBend2: [0, 0, 0, 0] }; const [s, r1, a1, r2, a2] = q, a = a1 * R; return { uBend: [s, r1, a, a2 * R], uBend2: [s + (r1 - r2) * sin(a), 6 + r1 - (r1 - r2) * cos(a), r2, 0] }; };
   let W = null, view = null, keys = null; const cam = { x: 0, y: 0 };
   function open(seed) {
     if (W && W.from === seed) return W; // 4K 저장처럼 같은 풍경을 다시 펼칠 때는 받아 둔 그림을 그대로 씁니다
-    const k = seed % 64 % SCENES.length, s = SCENES[k], r = rng(Math.floor(seed / 64) + 1); if (W && W.pic) W.pic.free(); if (keys) { keys.a.free(); keys.b.free(); keys = null; }
+    const k = at(seed), s = SCENES[k], r = rng(Math.floor(seed / 64) + 1); if (W && W.pic) W.pic.free(); if (keys) { keys.a.free(); keys.b.free(); keys = null; }
     W = { ...s, from: seed, ...(CFG.weather ? {} : { time: true, here: true, km: () => 0 }), up: 0, pic: null, seed: [r(), r(), r()], bias: mix(-0.08, 0.10, r()) }; return W;
   }
 
@@ -130,12 +136,19 @@
 
     const top = W.noon ? mul3([L.sun[0] * W.noon[0], L.sun[1] * W.noon[1], L.sun[2] * W.noon[2]], high) : mul3(L.sun, high * 0.92); // noon: 한낮 햇빛의 세기와 빛깔
     const F = W.fog, M = W.mist, thick = wx ? now.fog + now.rain * 0.10 + now.snow * 0.12 : 0, fog = M ? [F[0] + M[0] * thick, mix(F[1], M[1], min(1, now.fog)), F[2] + M[2] * thick, 0] : [F[0] * 0.8, F[1], F[2] * 0.6, 0], fogC = W.dome ? L.fog.map((v, i) => v + W.dome[i] * night * (1 + thick)) : L.fog;
+    const bend = W.bend && W.bend[pic.shape], gain = W.gain || [[1, 1, 1], 1, 1, [1, 0.92, 0.82]]; // gain: 낮은 해의 빛깔, 하늘빛(밤에는 거들지 않음)과 불빛의 세기, 불빛의 빛깔
+    Object.assign(env, bent(bend));
     gl.bindFramebuffer(gl.FRAMEBUFFER, view.main.f); gl.viewport(0, 0, w, h); use(prog('main')); LIGHTS.forEach((n, i) => bind(i, pic.t[n] || blank)); bind(9, keys.a.tex[0]); bind(10, keys.b.tex[0]); bind(11, keys.a.tex[1]); bind(12, keys.b.tex[1]);
-    set({ ...env, uLow: 0, uHigh: 1, uSky: 2, uLamp: 3, uData: 4, uCa: 9, uCb: 10, uDa: 11, uDb: 12, uBlend: blend, uPhase: [T - keys.ta, T - keys.tb], uWind: wind, uCloudZ: 4 - W.eye[2], uPic: [l, b, pw, ph], uMix: [low, high, 1, lamp], uKey: mul3(L.sun, low), uTop: top, uHot: W.hot || [2.6, 1.45, 0.62], uFlick: wx ? 0 : 1, uWx: wx ? [step(0.05, 0.6, now.snow) * step(4, 0, now.temp), now.rain, now.snow, gray] : [0, 0, 0, 0], uFire: mul3([1, 0.92, 0.82], lamp * mix(0.9, 1.25, night)), uFog: fog, uFogC: fogC, uShift: shift, uMoonC: mul3([0.80, 0.90, 1.12], moon ? 1.15 * (1 - step(0.05, 0.6, gray)) : 0), uMoon: moon ? 1 : 0, uDisc: W.disc * (moon ? 1 : 0.62), uStars: step(-6, -13, alt) * (1 - gray), uSway: W.sway * sway, uWet: W.wet, uDeep: W.deep, uKindle: 0, uBeam: W.beam ? [...W.beam, 60.5, step(1, -6, alt) * 0.9] : [0, 0, 0, 0] }); tri();
+    set({ ...env, uLow: 0, uHigh: 1, uSky: 2, uLamp: 3, uData: 4, uCa: 9, uCb: 10, uDa: 11, uDb: 12, uBlend: blend, uPhase: [T - keys.ta, T - keys.tb], uWind: wind, uCloudZ: 4 - W.eye[2], uPic: [l, b, pw, ph], uMix: [low, high, mix(gain[1], 1, night), lamp], uKey: L.sun.map((v, i) => v * low * mix(gain[0][i], 1, night)), uTop: top, uHot: W.hot || [2.6, 1.45, 0.62], uFlick: wx ? 0 : 1, uWx: wx ? [step(0.05, 0.6, now.snow) * step(4, 0, now.temp), now.rain, now.snow, gray] : [0, 0, 0, 0], uFire: mul3(gain[3], gain[2] * lamp * mix(0.9, 1.25, night)), uFog: fog, uFogC: fogC, uShift: shift, uMoonC: mul3([0.80, 0.90, 1.12], moon ? 1.15 * (1 - step(0.05, 0.6, gray)) : 0), uMoon: moon ? 1 : 0, uDisc: W.disc * (moon ? 1 : 0.62), uStars: step(-6, -13, alt) * (1 - gray), uSway: W.sway * sway, uWet: W.wet, uDeep: W.deep, uKindle: 0, uBeam: W.beam ? [...W.beam, 60.5, step(1, -6, alt) * 0.9] : [0, 0, 0, 0] }); tri();
 
     // 차와 승강기
     if (ok && CFG.lanes) { if (W.shape !== pic.shape) { W.shape = pic.shape; W.traffic = traffic(W.id, pic.shape, W.eye); }
-      const lit = max(step(9, -2, alt), gray * 0.5, now.fog * 0.6), n = drive(W.traffic, T, lit); if (n) { const u = [-0.6, -0.5, 0.65]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); use(prog('pod', SH.podV)); bind(4, pic.t.data || blank); set({ ...env, uData: 4, uPic: [l, b, pw, ph], uKey: mul3(L.sun, low), uTop: top, uFog: fog, uFogC: fogC, uShift: shift, uHi: u, uLit: lit }); gl.bindVertexArray(podVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); } }
+      const lit = max(step(9, -2, alt), gray * 0.5, now.fog * 0.6), n = drive(W.traffic, T, lit, bend); if (n) { const u = [-0.6, -0.5, 0.65]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); use(prog('pod', SH.podV)); bind(4, pic.t.data || blank); set({ ...env, uData: 4, uPic: [l, b, pw, ph], uKey: mul3(L.sun, low), uTop: top, uFog: fog, uFogC: fogC, uShift: shift, uHi: u, uLit: lit }); gl.bindVertexArray(podVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); } }
+
+    // 언덕의 사람
+    const path = ok && CFG.walker && CFG.lanes[`${W.id}-${pic.shape}-walk`];
+    if (path) { const hi = W.hi || [0, 45], a = hi[0] * R, e = hi[1] * R, near = L.sun.map((v, i) => v * low * mix(gain[0][i], 1, night)); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+      CFG.walker(E, { q: path, T, dt: st.still ? 2 : dt, eye: W.eye, rect, from: W.from, rain: wx ? now.rain : 0, calm: calm.matches, tall, data: pic.t.data, uPic: [l, b, pw, ph], uShift: shift, uPix: env.uPix, key: near, top, amb: mul3(L.amb, mix(gain[1], 1, night)), sun: dir, hi: [sin(a) * cos(e), cos(a) * cos(e), sin(e)], fire: mul3(gain[3], gain[2]), lamp, slope: W.slope ? W.slope[pic.shape] : 0 }); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
 
     // 새와 꽃잎
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); use(prog('bit', SH.bitV)); bind(4, pic.t.data || blank);
@@ -144,7 +157,7 @@
     gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
 
     // 햇살
-    const at = [(dir[0] / dir[1] - cx) / hw * 0.5 + 0.5, (dir[2] / dir[1] - cy) / hh * 0.5 + 0.5], beam = (moon ? 0.25 * moonUp : step(-3, 1, alt) * step(24, 9, alt) * 0.32) * (1 - gray);
+    const at = [(dir[0] / dir[1] - cx) / hw * 0.5 + 0.5, (dir[2] / dir[1] - cy) / hh * 0.5 + 0.5], beam = dir[1] < 0.05 ? 0 : (moon ? 0.25 * moonUp : step(-3, 1, alt) * step(24, 9, alt) * 0.32) * (1 - gray);
     if (beam > 0.01) { use(prog('ray')); [[view.main.tex[1], view.r1, 0.75], [view.r1.tex[0], view.r2, 0.24], [view.r2.tex[0], view.r1, 0.08]].forEach(([src, dst, len]) => { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, dst.w, dst.h); bind(0, src); set({ uA: 0, uAt: at, uLen: len, uAsp: asp }); tri(); });
       gl.bindFramebuffer(gl.FRAMEBUFFER, view.main.f); gl.viewport(0, 0, w, h); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.enable(gl.BLEND); gl.blendColor(beam, beam, beam, 1); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); use(prog('copy')); bind(0, view.r1.tex[0]); set({ uA: 0 }); tri(); gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
     finish(view, night, 0.55, min(st.intro, W.up));
@@ -152,5 +165,5 @@
   SH.copyF = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform sampler2D uA;void main(){o=vec4(texture(uA,v).rgb,0.);}`;
   run({ tiers: 4, open, render, info: () => ({ theme: W && W.id, size: view && [view.w, view.h], ready: !!(W && W.lit), up: W && W.up }) });
-  Object.assign(window.Sea, { kinds: SCENES.map((s) => s.id) });
+  Object.assign(window.Sea, { kinds: SCENES.map((s) => s.id), at });
 })();

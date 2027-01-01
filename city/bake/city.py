@@ -2,6 +2,7 @@
 찍는 방법은 fantasy/bake/render.py 와 같다."""
 import bpy, math, random, json, os
 import numpy as np
+from mathutils import Matrix
 import kit
 from kit import Mesh, Nodes, MATS, TAU, fbm, ridged, smooth, scatter, tree, grid, fan, Vector
 
@@ -44,7 +45,7 @@ def lawn(N): c = N.mix(N.range(N.noise(.05, 6.), .35, .68), (.045, .075, .022), 
 STREET = {'rot': 0., 'bx': 120., 'by': 96., 'rw': 24., 'ox': 0., 'oy': 0., 'power': 1.}
 def street(N):
     """도로와 인도. 불빛은 가로등과 차에서 번진 빛"""
-    M, S = N.math, STREET; P = N.pos(); c, s = math.cos(S['rot']), math.sin(S['rot']); x = M('ADD', M('ADD', M('MULTIPLY', N.sep(P, 0), c), M('MULTIPLY', N.sep(P, 1), s)), S['ox']); y = M('ADD', M('ADD', M('MULTIPLY', N.sep(P, 0), -s), M('MULTIPLY', N.sep(P, 1), c)), S['oy'])
+    M, S = N.math, STREET; P = N.new('Attribute', 'Vector', _set={'attribute_name': 'flat'}) if S.get('flat') else N.pos(); c, s = math.cos(S['rot']), math.sin(S['rot']); x = M('ADD', M('ADD', M('MULTIPLY', N.sep(P, 0), c), M('MULTIPLY', N.sep(P, 1), s)), S['ox']); y = M('ADD', M('ADD', M('MULTIPLY', N.sep(P, 0), -s), M('MULTIPLY', N.sep(P, 1), c)), S['oy'])
     dx = M('MULTIPLY', M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('DIVIDE', x, S['bx'])), .5)), S['bx']); dy = M('MULTIPLY', M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('DIVIDE', y, S['by'])), .5)), S['by']) # 0 이면 길 한가운데
     h = S['rw'] / 2; rx, ry = M('LESS_THAN', dx, h - 4), M('LESS_THAN', dy, h - 4); road = M('MAXIMUM', rx, ry); lane = M('MAXIMUM', M('MULTIPLY', rx, M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('DIVIDE', dx, 3.4)), .5)), .035)), M('MULTIPLY', ry, M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('DIVIDE', dy, 3.4)), .5)), .035)))
     k = N.mix(N.range(N.noise(.09, 6.), .3, .7), (.045, .047, .052), (.075, .077, .082)); k = N.mix(lane, k, (.42, .42, .40)); pave = N.mix(N.range(N.noise(.06, 5.), .35, .7), (.20, .195, .18), (.13, .128, .12)); col = N.mix(road, pave, k)
@@ -69,6 +70,13 @@ def materials():
     mat('lineW', light((1., .80, .55), 5.)); mat('lineD', light((1., .74, .46), 1.1)); mat('lineC', light((.45, .82, 1.), 4.)); mat('lineR', light((1., .16, .10), 9., (.3, .05, .04))); mat('lampW', light((1., .72, .42), 16.)); mat('water', lambda N: ((.02, .04, .05), N.diffuse((.02, .035, .045), .2)), 1.)
     mat('leafA', lambda N: ((c := N.mix(N.range(N.noise(.11, 4.), .35, .68), (.045, .085, .018), (.10, .125, .03))), N.diffuse(c, .8, None, .2, .35))); mat('leafB', lambda N: ((c := N.mix(N.range(N.noise(.13, 4.), .35, .68), (.06, .10, .025), (.17, .155, .035))), N.diffuse(c, .8, None, .2, .35)))
     MATS['leaf'] = MATS['leafB']; mat('hill', forest)
+    def river(N): n = N.bump(N.math('ADD', N.noise(.05, 4.), N.math('MULTIPLY', N.noise(.4, 3.), .25)), .16, 1.2); return (.02, .04, .05), N.new('MixShader', i0=N.math('ADD', .16, N.math('MULTIPLY', N.new('LayerWeight', 1, Blend=.3), .84), clamp=True), i1=N.diffuse((.018, .05, .062), .3), i2=N.new('BsdfGlossy', Color=(.9, .95, 1.), Roughness=.16, Normal=n))
+    def cliff(N): s_ = N.noise(1., 6., N.scaled(N.pos(), (.02, .02, .11))); c = N.mix(N.range(s_, .35, .66), (.085, .068, .055), (.24, .20, .165)); return c, N.diffuse(c, .95, N.bump(N.noise(.09, 7.), 1., 5.))
+    def turf(N): c = N.mix(N.range(N.noise(.9, 6.), .35, .68), (.030, .034, .014), (.085, .078, .034)); return c, N.diffuse(c, .98, N.bump(N.noise(7., 5.), .6, .06))
+    def road2(N): M, P = N.math, N.new('Attribute', 'Vector', _set={'attribute_name': 'flat'}); c = N.mix(N.range(N.noise(.03, 6., P), .35, .7), (.060, .062, .066), (.115, .114, .112)); v = N.new('TexVoronoi', 0, Vector=P, Scale=1 / 15.); dot = N.range(v, .26, .0); big = N.range(N.noise(.0016, 4., P), .35, .65, .35, 1.); return c, N.new('AddShader', i0=N.diffuse(c, .7, None, .3), i1=N.new('Emission', Color=(1., .60, .28), Strength=M('MULTIPLY', M('MULTIPLY', kit.LAMP(N), big), M('ADD', .022, M('MULTIPLY', M('POWER', dot, 2.), 2.4)))))
+    mat('road2', road2); mat('pave2', paint((.20, .19, .175), .8, .2, .4)); mat('grass2', lawn); mat('roofG', paint((.085, .20, .125), .7, .25, .5)); mat('roofR', paint((.30, .115, .07), .8, .2, .4)); mat('roofD', paint((.13, .135, .145), .8, .2, .4)); mat('roofW', paint((.52, .52, .50), .7, .2, .5))
+    mat('brick3', facade((.05, .055, .06), (.30, .17, .12), 3.2, 3.2, .36, .40, .40, coolness=.1, gloss=.2)); mat('pale2', facade((.05, .055, .06), (.66, .60, .50), 3.2, 3.2, .36, .38, .40, coolness=.12, gloss=.2)); mat('apt1', facade((.06, .07, .08), (.74, .72, .67), 4.2, 3., .34, .22, .52, coolness=.22, gloss=.2)); mat('apt2', facade((.06, .07, .08), (.62, .60, .57), 3.8, 3., .36, .26, .50, coolness=.25, gloss=.2))
+    mat('river', river, 1.); mat('cliff', cliff); mat('turf', turf); mat('dry', lambda N: ((c := N.mix(N.noise(3., 2.), (.055, .065, .022), (.20, .165, .075))), N.diffuse(c, .8, None, .2, .35)))
 
 # ── 건물 ──────────────────────────────────────────────────
 def outline(kind, n=64, k=4.):
@@ -256,11 +264,12 @@ class Town:
         s.n += 1; m.object(f'road{s.n}')
         if lane: s.lanes.append([(float(p[0]), float(p[1]), float(zz[i]) + 1.2) for i, p in enumerate(P)][::2])
         return P, zz, N_
-    def finish(s, seed=1):
-        P = np.array([p for p in s.put]); scatter('town', P[:, :3], P[:, 3], P[:, 4], P[:, 5].astype(int), s.kit); print('buildings', len(P), 'kinds', len(s.kit))
+    def finish(s, seed=1, bend=None):
+        """bend(자리, 돌린 각) -> 접힌 자리와 기울기"""
+        flat, bend = bend, bend or (lambda p, r: (p, r)); P = np.array([p for p in s.put]); scatter('town', *bend(P[:, :3], P[:, 3]), P[:, 4], P[:, 5].astype(int), s.kit); print('buildings', len(P), 'kinds', len(s.kit))
         ob = [tree(i, k, n, f) for i, (k, n, f) in enumerate([('oak', 2200, 1.25), ('oak', 2000, 1.3), ('oak', 2400, 1.2), ('poplar', 1500, 1.2)])]
         for q, m in enumerate(ob): m.names = [{'leaf': 'leafA' if q % 2 else 'leafB'}.get(n, n) for n in m.names]
-        W = np.array(s.wood); W = W[(W[:, 1] < 4500)]; rng = np.random.default_rng(seed); n = len(W); scatter('wood', W[:, :3] - (0, 0, .1), rng.uniform(0, 6, n), W[:, 3], rng.choice(4, n, p=[.32, .32, .28, .08]), [m.object(f't{i}', False) for i, m in enumerate(ob)]); print('trees', n)
+        W = np.array(s.wood); W = W if flat else W[(W[:, 1] < 4500)]; rng = np.random.default_rng(seed); n = len(W); scatter('wood', *bend(W[:, :3] - (0, 0, .1), rng.uniform(0, 6, n)), W[:, 3], rng.choice(4, n, p=[.32, .32, .28, .08]), [m.object(f't{i}', False) for i, m in enumerate(ob)]); print('trees', n)
 
 def bough(seed, leaves=26000):
     """가까이서 보는 나무(높이 1): 가지가 갈라지고 끝마다 잎이 모인다. 잎 사이로 하늘이 보인다"""
@@ -392,6 +401,127 @@ def riverside(shape):
     T.finish(5); hills(12, 0, 7500, 1000, 14000)
     return {'eye': (0, 0, EYE), 'wide': (-.56, .56, -.27, .36), 'tall': (-.26, .22, -.38, .58), 'low': (-66, 9), 'high': (-140, 42), 'lobe': .6, 'lanes': T.lanes}
 
+class Fold:
+    """땅을 종이처럼 말아 올린다. (x, s, h): s 는 땅을 따라간 거리, h 는 땅에서 솟은 높이. bends: [(거리, 그때까지의 각)]"""
+    def __init__(f, bends, z):
+        f.s = np.linspace(-20000, 20000, 20001); a = np.radians(np.interp(f.s, [b[0] for b in bends], [b[1] for b in bends])); k = np.hanning(61); k /= k.sum(); f.a = np.convolve(np.pad(a, 30, 'edge'), k, 'valid'); d = f.s[1] - f.s[0]
+        f.y = np.r_[0, np.cumsum(np.cos(f.a[:-1]) * d)] + f.s[0]; f.z = np.r_[0, np.cumsum(np.sin(f.a[:-1]) * d)]; f.base = z
+    def angle(f, s): return np.interp(s, f.s, f.a)
+    def map(f, p): p = np.asarray(p, float); a = f.angle(p[:, 1]); h = p[:, 2] - f.base; return np.stack([p[:, 0], np.interp(p[:, 1], f.s, f.y) - h * np.sin(a), f.base + np.interp(p[:, 1], f.s, f.z) + h * np.cos(a)], 1)
+    def put(f, p, rot): # 먼저 세워 돌리고, 그다음 땅과 함께 기울인다
+        a = f.angle(np.asarray(p)[:, 1]); return f.map(p), np.array([tuple((Matrix.Rotation(t, 3, 'X') @ Matrix.Rotation(r, 3, 'Z')).to_euler()) for t, r in zip(a, rot)])
+    def warp(f, *names):
+        for o in names:
+            me = o.data; n = len(me.vertices); v = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); me.attributes.new('flat', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', v.ravel()); me.vertices.foreach_set('co', f.map(v).astype(np.float32).ravel()); me.update()
+
+def quarter(seed, kind, W=88., D=68.):
+    """서울의 한 블록: villa 다세대 주택가, flat 아파트 단지, shop 상가와 사무실"""
+    r = random.Random(seed * 31 + len(kind)); m = Mesh(); m.box((0, 0, 0), (W, D, .35), 0, 'grass2' if kind == 'flat' else 'pave2')
+    def tree_(x, y, h): m.lathe(x, y, .3, [(h * .08, 0), (h * .34, h * .28), (h * .36, h * .55), (h * .2, h * .86), (.05, h)], 7, r.choice(['leafA', 'leafB']), r.random())
+    def block(x, y, w, d, h, wall, roof, top=True):
+        m.box((x, y, .3), (w, d, h), 0, wall, roof, uv0=(r.randrange(40) * 3.2, 0)); m.box((x, y, .3 + h), (w, d, .05), 0, roof)
+        if top: m.box((x + r.uniform(-.25, .25) * w, y + r.uniform(-.25, .25) * d, .3 + h), (min(w, 9) * r.uniform(.3, .45), min(d, 9) * r.uniform(.3, .5), r.uniform(2., 3.2)), 0, r.choice(['white', 'grey', wall]), roof)
+    if kind == 'villa':
+        nx, ny = (6, 4) if W > 60 else (3, 2); cw, cd = (W - 4) / nx, (D - 7) / ny
+        for a in range(nx):
+            for b in range(ny):
+                if r.random() < .05: tree_(-W / 2 + 2 + cw * (a + .5), -D / 2 + 2 + cd * (b + .5), 8); continue
+                x, y = -W / 2 + 2 + cw * (a + .5) + r.uniform(-.5, .5), -D / 2 + 2 + cd * (b + .5) + (3 if b > 1 else 0); block(x, y, cw * r.uniform(.78, .93), cd * r.uniform(.74, .9), r.choice([7, 10, 10, 13, 13, 16]), r.choice(['brick2', 'brick2', 'brick3', 'sand', 'white', 'grid', 'pale2']), r.choice(['roofG', 'roofG', 'roofG', 'roof', 'roof', 'roofR', 'roofD', 'roofW']), r.random() < .7)
+    elif kind == 'flat':
+        h = r.choice([42, 48, 54, 66, 78]); wall = r.choice(['apt1', 'apt2', 'apt1']); n = r.choice([2, 2, 3])
+        for b in range(n):
+            y = -D / 2 + D * (b + .5) / n + 4; 
+            for x, w in (((-W * .25, W * .42), (W * .25, W * .42)) if r.random() < .6 else ((0, W * .86),)): block(x, y + r.uniform(-1, 1), w, 12.5, h - r.choice([0, 0, 6]), wall, r.choice(['roof', 'roofG', 'roofW']), False); [m.box((x + q * w, y, .3 + h - 1), (6, 7, 6), 0, wall, 'roofD') for q in (-.25, .25)]
+            for x in np.arange(-W / 2 + 5, W / 2 - 3, 6.5): tree_(x + r.uniform(-1.5, 1.5), y - 11 + r.uniform(-1.5, 1.5), r.uniform(6, 10)) if r.random() < .8 else None
+    else:
+        nx, ny = 3, 2; cw, cd = (W - 3) / nx, (D - 3) / ny
+        for a in range(nx):
+            for b in range(ny): h = r.choice([16, 22, 28, 36, 46, 62]); block(-W / 2 + 1.5 + cw * (a + .5), -D / 2 + 1.5 + cd * (b + .5), cw * r.uniform(.72, .9), cd * r.uniform(.7, .88), h, r.choice(['sky1', 'sky2', 'sky3', 'sky4', 'band', 'grid', 'sand', 'brick2']), r.choice(['roof', 'roofG', 'roofD', 'roofW']))
+    return m, []
+
+def folded(shape):
+    """접힌 도시: 강과 길과 건물이 땅과 함께 일어나 머리 위로 말린다. 접힌 자리 너머는 바다"""
+    kit.R = random.Random(21); z = 6.; T = common(41, flat=True); EYE = 620.; tall = shape == 'tall'; S0 = 4300. if tall else 4700.
+    R1, R2 = (1900., 2300.) if tall else (1180., 1260.); a1, a2 = 96., 146.; s1 = S0 + math.radians(a1) * R1; s2 = s1 + math.radians(a2 - a1) * R2; END = s2 + 80; F = Fold([(S0, 0), (s1, a1), (s2, a2), (s2 + 9000, a2 + 1)], z)
+    a = np.linspace(-400, END, 620); rx = (-150 if tall else 260) + 620 * np.sin(a / 1500. + 2.5) + 170 * np.sin(a / 640.); w = 250 + 50 * np.sin(a / 1100.); wob = lambda k: 210 * (fbm(a / 420, a * 0 + k, 5, k) - .5) * 2
+    on = smooth(S0 - 1500, S0 - 100, a); W0, W1 = (1500., 1500.) if tall else (2650., 2250.); L = -(15000 * (1 - on) ** 3 + W0) + wob(3) * on; R_ = 15000 * (1 - on) ** 3 + W1 + wob(8) * on
+    hx, hs, hr, hh = (-900., s1 - 300, 520., 230.) if tall else (-1120., s1 - 420, 540., 240.) # 산
+    far2 = lambda x, y: (lambda u, v: np.hypot(u, v) * (1 + .20 * np.sin(2 * np.arctan2(v, u) + .9) + .13 * np.sin(3 * np.arctan2(v, u) - .6) + .5 * (fbm(u * 1.9 + 7, v * 1.9, 4, 23) - .5)))((np.asarray(x, float) - hx) / hr, (np.asarray(y, float) - hs) / (hr * .78)); rise = lambda x, y: hh * np.exp(-far2(x, y) ** 2 * 1.5) * (.55 + .75 * ridged(np.asarray(x) / 330, np.asarray(y) / 330, 5, 2)); torn = lambda x: 210 * (fbm(np.asarray(x) / 360, np.asarray(x) * 0, 6, 5) - .5) * 2
+    def land(name, A, B, k):
+        t = np.linspace(0, 1, k); X = A[:, None] * (1 - t) + B[:, None] * t; Y = np.repeat(a[:, None], k, 1); g = rise(X, Y); return kit.grid(name, X, Y + torn(X) * smooth(END - 500, END, Y), z + np.where(g > 4, g - 4, 0), 'road2')
+    lb, rb = rx - w, rx + w; G = [land('groundL', L, lb, 260), land('groundR', rb, R_, 200)]
+    for g in G: g.data.materials.append(MATS['hill']); c = np.empty(len(g.data.vertices) * 3, np.float32); g.data.vertices.foreach_get('co', c); c = c.reshape(-1, 3); q = np.empty(len(g.data.polygons) * 4, np.int32); g.data.loops.foreach_get('vertex_index', q); g.data.polygons.foreach_set('material_index', (c[q.reshape(-1, 4), 2].mean(1) > z + 2).astype(np.int32))
+    t = np.linspace(-1.01, 1.01, 9); X = rx[:, None] + w[:, None] * t; Y = np.repeat(a[:, None], 9, 1); G.append(kit.grid('river', X, Y + torn(X) * smooth(END - 500, END, Y), X * 0, 'river'))
+    m = Mesh(); n = len(a); ia = np.flatnonzero(a < END - 320)
+    for B, sg in ((lb, 1), (rb, -1)): # 둑과 강변 공원
+        for d0, d1, h0, h1, nm in ((0, 0, -6, z + .9, 'stone'), (0, 46, z + .5, z + .5, 'lawn'), (46, 50, z + .6, z + .6, 'stone')): q = [(B[i] - sg * d, a[i], h) for i in ia for d, h in ((d0, h0), (d1, h1))]; m.add(q, [(p[0], p[1]) for p in q], [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(len(ia) - 1)], nm)
+        q = [(B[i] + sg * .2, a[i], h) for i in ia for h in (z + .1, z + 1.)]; m.add(q, [(0, 0)] * len(q), [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(len(ia) - 1)], 'lineW')
+    G.append(m.object('bank')); k = 14; J = np.arange(k) # 땅의 두께: 찢어진 가장자리의 흙과 바위
+    def skirt(name, x, y, out, top): # out: 바깥 방향
+        d = 190 * (J / (k - 1))[None, :]; lump = (fbm(np.arange(len(x))[:, None] / 7. + J * .3, J[None, :] * .8 + 0. * x[:, None], 5, 7) - .55) * 70 * np.minimum(J, 3) / 3; low = d * (.62 + .5 * fbm(np.arange(len(x)) / 34., 0. * x, 3, 12) + .16 * fbm(np.arange(len(x)) / 5., 0. * x, 3, 15))[:, None]
+        G.append(kit.grid(name, x[:, None] + out[0] * lump, y[:, None] + out[1] * lump, top[:, None] - low, 'cliff'))
+    e = a + 0; skirt('edgeL', L, e + torn(L) * smooth(END - 500, END, e), (-1, 0), np.full(n, z)); skirt('edgeR', R_, e + torn(R_) * smooth(END - 500, END, e), (1, 0), np.full(n, z))
+    X = np.linspace(L[-1], R_[-1], 900); skirt('edgeT', X, END + torn(X), (0, 1), np.where(np.abs(X - rx[-1]) < w[-1], 0, z))
+    at_ = lambda y, v: float(np.interp(y, a, v)); hill = lambda x, y: float(far2(x, y)) < 1.30
+    def inside(x, y):
+        if y > END - 62 + float(torn(x)) or hill(x, y): return -1
+        return min(max(at_(y, lb) - x, x - at_(y, rb)) - 52, x - at_(y, L) - 20, at_(y, R_) - x - 20)
+    hub = [(1250, 2700, 620, .9), (-1500, 2300, 700, .7), (at_(s1 - 700, rb) + 620, s1 - 700, 430, 1.), (at_(s1 + 420, lb) - 420, s1 + 450, 420, .95), (-1900, S0 + 420, 420, .8), (at_(s1 + 700, rb) + 560, s1 + 700, 360, .8)]; dense = lambda x, y: max(q * math.exp(-((x - p) ** 2 + (y - r) ** 2) / (k * k)) for p, r, k, q in hub)
+    hero = [(at_(s1 - 800, rb) + 190, s1 - 800, 'taper', 560, .2), (at_(S0 + 500, lb) - 190, S0 + 500, 'twist', 330, .1), (at_(s1 + 420, lb) - 200, s1 + 420, 'step', 380, .2), (at_(s1 + 640, rb) + 210, s1 + 640, 'round', 300, .2), (at_(2500, rb) + 260, 2500, 'twin', 360, .3)]
+    # 동네마다 길의 방향이 다르고, 동네 사이는 큰길이다
+    rs = random.Random(8); towns = [(rs.uniform(-7000, 7000) if y < S0 - 500 else rs.uniform(-W0, W1), y + rs.uniform(-260, 260), rs.uniform(-.75, .75), rs.random()) for y in np.arange(300, END + 500, 420) for _ in range(8 if y < S0 - 500 else 4)]; C = np.array([(p[0], p[1]) for p in towns]); BX, BY = 99., 79.; cnt = 0
+    for i, (tx, ty, rot, mood) in enumerate(towns):
+        c, q = math.cos(rot), math.sin(rot)
+        for u in range(-11, 12):
+            for v in range(-13, 14):
+                x, y = tx + u * BX * c - v * BY * q, ty + u * BX * q + v * BY * c
+                if y < 250 or abs(x) > 500 + y * .72: continue
+                d = np.hypot(C[:, 0] - x, C[:, 1] - y); k2 = np.argsort(d)[:2]
+                if k2[0] != i or (d[k2[1]] ** 2 - d[i] ** 2) / (2 * np.linalg.norm(C[k2[1]] - C[i])) < 40: continue
+                if inside(x, y) < 34 or far2(x, y) < 1.40 or min(math.hypot(x - h[0], y - h[1]) for h in hero) < 125: continue
+                e = dense(x, y); g = rs.random(); turn = rot + rs.choice([0, math.pi]); cnt += 1
+                if e > .42 and g < e * .62: T.tower(x, y, z, rot, 110 + 300 * e ** 1.6 * rs.uniform(.5, 1.1))
+                else: kd = 'shop' if g < e * 1.3 + .08 else 'flat' if (mood < .42) == (rs.random() < .86) else 'villa'; v_ = rs.randrange({'villa': 16, 'flat': 12, 'shop': 12}[kd]); T.place(T.proto((kd, v_), lambda: quarter(v_, kd)), x, y, z, turn, 1., False)
+    used = np.array([(p[0], p[1]) for p in T.put]); near_ = {}
+    for x, y in used: near_.setdefault((int(x // 120), int(y // 120)), []).append((x, y))
+    far = lambda x, y, d: all((x - p) ** 2 + (y - q) ** 2 > d * d for a_ in (-1, 0, 1) for b_ in (-1, 0, 1) for p, q in near_.get((int(x // 120) + a_, int(y // 120) + b_), ()))
+    for _ in range(60000):
+        y = rs.uniform(250, END); x = rs.uniform(-500 - y * .72, 500 + y * .72)
+        if inside(x, y) < 12 or not far(x, y, 62) or min(math.hypot(x - h[0], y - h[1]) for h in hero) < 80: continue
+        v_ = rs.randrange(10); T.place(T.proto(('bit', v_), lambda: quarter(v_ + 50, rs.choice(['villa', 'villa', 'flat']), 42., 34.)), x, y, z, rs.uniform(0, 3.1), 1., False); near_.setdefault((int(x // 120), int(y // 120)), []).append((x, y)); cnt += 1
+    print('blocks', cnt)
+    for i, (x, y, kd, H, t) in enumerate(hero): T.tower(x, y, z, t, H, kd, hero=i + 1)
+    T.wood = [q for q in T.wood if inside(q[0], q[1]) > 0]; T.wood += [(x, y, z + float(rise(x, y)) - 5, rs.uniform(11, 19)) for x, y in ((hx + rs.gauss(0, hr * .62), hs + rs.gauss(0, hr * .5)) for _ in range(15000)) if hill(x, y)]
+    for B, sg in ((lb, -1), (rb, 1)): T.wood += [(at_(y, B) + sg * rs.uniform(4, 44), y, z + .5, rs.uniform(7, 12)) for y in np.arange(700, END - 340, 9) if rs.random() < .6]
+    # 산꼭대기의 전망탑
+    m = Mesh(); q = z + float(rise(hx, hs)) - 8; m.lathe(hx, hs, q, [(24, 0), (24, 14), (9, 17), (7, 24), (6, 104)], 24, 'white'); m.lathe(hx, hs, q + 104, [(6, 0), (17, 9), (19, 12)], 32, 'white'); m.lathe(hx, hs, q + 116, [(18.6, 0), (19, 12)], 32, 'lobby'); m.lathe(hx, hs, q + 128, [(20, 0), (20, 3), (14, 6), (14, 15), (10, 18), (4, 20)], 32, 'white'); m.lathe(hx, hs, q + 128.3, [(20.3, 0), (20.3, 1.6)], 32, 'lineC'); m.lathe(hx, hs, q + 148, [(3.2, 0), (2.7, 44), (1.5, 45), (1.2, 84), (.5, 108)], 10, 'steel'); m.lathe(hx, hs, q + 256, [(1.4, 0), (1.4, 3), (.1, 5)], 8, 'lineR'); G.append(m.object('lookout'))
+    m = Mesh(); tr = [(hx + hr * (1.25 - 1.2 * t) * math.cos(4.6 * t + 3.6), hs + hr * .78 * (1.25 - 1.2 * t) * math.sin(4.6 * t + 3.6)) for t in np.linspace(0, 1, 150)]
+    for x, y in tr: h = z + float(rise(x, y)) + 9; m.box((x, y, h), (1.7, 1.7, 1.7), 0, 'lineW') # 산길의 등불
+    G.append(m.object('trail'))
+    k0 = T.n; wide = 30
+    for i, y in enumerate((1750, 2650, 3550, 4400, S0 + 620, S0 + 1250, s1 - 260, s1 + 330)):
+        if y > END - 500: continue
+        c, d = at_(y, rx), at_(y, w); T.road([(c - d - 330, y - 22), (c - d - 90, y - 10), (c, y), (c + d + 90, y + 10), (c + d + 330, y + 22)], [z + 1, 24, 30, 24, z + 1], wide, True, base=0)
+    for v, sg in ((lb, -1), (rb, 1)): T.road([(at_(y, v) + sg * 74, y) for y in np.arange(700, END - 420, 210)], 17, 26, True, base=z)
+    T.finish(2, F.put); F.warp(*G, *[bpy.data.objects[f'road{i + 1}'] for i in range(k0, T.n)])
+    b = [boat(60, 1).object('b0', False), boat(90, 3).object('b1', False)]; q = np.array([(at_(2050, rx) - 60, 2050, 1.5), (at_(3100, rx) + 90, 3100, 1.3), (at_(s1 - 560, rx), s1 - 560, 1.2), (at_(s1 + 100, rx) + 60, s1 + 100, 1.8)]); scatter('boats', *F.put(np.c_[q[:, :2], np.full(len(q), .2)], q[:, 2]), 1., [0, 1, 1, 0], b)
+    kit.grid('sea', *np.meshgrid([-46000., 46000.], [-300., 58000.]), np.full((2, 2), -3.), 'river'); hills(8, 0, 21000, 1100, 30000)
+    b = [boat(150, 5).object('s0', False)]; q = np.array([(5200, 8600, .2), (-5900, 9800, 2.9), (7400, 12500, .1), (4300, 7400, 3.3)]); scatter('ships', np.c_[q[:, :2], np.full(len(q), -2.)], q[:, 2], 1., [0] * 4, b)
+    # 사람이 선 바위 언덕: 사람 쪽이 높고 한쪽으로 흘러내려 아래 도시가 보인다
+    px, py = (-1.6, 40.) if tall else (-9.6, 40.); drop = .20 if tall else .150; gz = EYE - py * drop
+    X, Y = kit.fan(3., 90., .78, 700, 480); off = X - px; side = np.where(off > 0, .020 * np.maximum(off - 1.2, 0) ** 1.75, .006 * np.maximum(-off - 2, 0) ** 1.6); lim = py + 1.6 + 3.2 * (fbm(X / 3.1, X * 0, 4, 31) - .5) - np.where(off > 0, .20 * off, .05 * -off)
+    rock = ridged(X / 7, Y / 7, 6, 5); crest = gz - side + .75 * (fbm(X / 5, Y / 5, 5, 3) - .5) * smooth(.8, 4, np.hypot(off, Y - py)) + .55 * (rock - .45) * smooth(1, 5, np.hypot(off, Y - py)) + .05 * (fbm(X / .5, Y / .5, 4, 9) - .5); Z = crest - np.where(Y > lim, 1.1 * np.maximum(Y - lim, 0) ** 1.35, 0) - .018 * np.maximum(lim - Y, 0); kit.grid('ridge', X, Y, Z, 'turf')
+    yy, xx, zz = Y.ravel(), X.ravel(), Z.ravel()
+    # 사람은 화면에서 바로 그린다(city/js/walker.js). 여기서는 걸을 길만 잰다: 언덕 끝에서 한 걸음 안쪽
+    wx = np.linspace(*((-9.5, 7.5) if tall else (-20., 9.)), 60); edge = py + 1.6 + 3.2 * (fbm(wx / 3.1, wx * 0, 4, 31) - .5) - np.where(wx > px, .20 * (wx - px), .05 * (px - wx)); ease = lambda q: np.convolve(np.pad(q, 4, 'edge'), np.hanning(11)[1:-1] / np.hanning(11).sum(), 'valid'); wy = ease(np.minimum(py, edge - 1.1))
+    walk = np.stack([wx, wy, ease(np.array([np.mean(zz[np.argpartition((xx - x) ** 2 + (yy - y) ** 2, 9)[:9]]) for x, y in zip(wx, wy)]))], 1)
+    g = np.random.default_rng(3); ok = np.flatnonzero((yy > 8) & (yy < lim.ravel() + .6) & (np.abs(xx) < yy * .78) & (fbm(xx / 2.2, yy / 2.2, 4, 14) > .43)); c = g.choice(ok, 26000); tuft = []
+    for i in range(4): m = Mesh(); kit.blades(m, g, 34, .24, .20, 'dry', .006); tuft.append(m.object(f'tuft{i}', False))
+    scatter('grass', np.stack([xx[c] + g.normal(0, .1, len(c)), yy[c] + g.normal(0, .1, len(c)), zz[c] - .03], 1), g.uniform(0, 6, len(c)), g.uniform(.4, 1.2, len(c)), g.integers(0, 4, len(c)), tuft)
+    # 하늘을 나는 차의 길: 강을 따라 벽을 타고 오르는 네 줄 (x, 땅을 따라간 거리, 땅에서의 높이)
+    sky = [[(at_(y, rx) + k * at_(y, w), y, z + h) for y in np.arange(900, END - 420, 60)] for k, h in ((-.62, 150), (-.30, 215), (.34, 180), (.66, 130))]
+    return {'eye': (0, 0, EYE), 'wide': (-.62, .62, -.245, .4525), 'tall': (-.28, .28, -.34, .78), 'low': (116, 13), 'high': (-146, 27), 'lobe': .5, 'warp': F.map, 'sky': sky, 'walk': walk}
+
 def kit_bulb(p, power): L = bpy.data.lights.new('bulb', 'POINT'); L.energy = power; L.color = (1, .7, .42); L.shadow_soft_size = .15; o = bpy.data.objects.new('bulb', L); o.location = p; bpy.context.scene.collection.objects.link(o)
 
-SCENES = {'downtown': downtown, 'elevator': elevator, 'riverside': riverside}
+SCENES = {'downtown': downtown, 'elevator': elevator, 'riverside': riverside, 'folded': folded}

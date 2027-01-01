@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="../sea/js/words.js?v=1231a"></script>
+<script src="../sea/js/words.js?v=0101b"></script>
 <script src="../js/lang.js?v=1227c"></script>
 <title>gnuinu: 지금 미래 도시</title>
-<meta name="description" content="유리 빌딩 사이로 차가 날고, 하늘로 이어진 우주 엘리베이터가 오르내리는 미래 도시입니다. 지금 내 시간의 해와 날씨에 맞춰 빛이 바뀝니다. 전체 화면으로 띄워 두세요.">
+<meta name="description" content="유리 빌딩 사이로 차가 날고, 하늘로 이어진 우주 엘리베이터가 오르내리고, 땅이 벽처럼 접혀 올라간 미래 도시입니다. 지금 내 시간의 해와 날씨에 맞춰 빛이 바뀝니다. 전체 화면으로 띄워 두세요.">
 <meta name="theme-color" content="#0b1430">
 <link rel="canonical" href="https://www.gnuinu.com/city/">
 <meta property="og:type" content="website">
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="gnuinu">
 <meta property="og:url" content="https://www.gnuinu.com/city/">
 <meta property="og:title" content="지금 미래 도시">
-<meta property="og:description" content="고층 지구, 우주 엘리베이터, 강변. 지금 내 시간의 해와 날씨를 담았습니다.">
+<meta property="og:description" content="고층 지구, 우주 엘리베이터, 강변, 접힌 도시. 지금 내 시간의 해와 날씨를 담았습니다.">
 <meta property="og:image" content="https://www.gnuinu.com/og/city.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -28,12 +28,13 @@
 <script src="../sea/js/sky.js?v=1223g" defer></script>
 <script src="../sea/js/shaders.js?v=1231a" defer></script>
 <script src="../sea/js/engine.js?v=0101a" defer></script>
-<script src="js/lanes.js?v=1225b" defer></script>
-<script src="js/city.js?v=1225b" defer></script>
-<script src="../fantasy/js/glsl.js?v=1225b" defer></script>
-<script src="../fantasy/js/fantasy.js?v=1225b" defer></script>
+<script src="js/lanes.js?v=0101b" defer></script>
+<script src="js/city.js?v=0101b" defer></script>
+<script src="js/walker.js?v=0101b" defer></script>
+<script src="../fantasy/js/glsl.js?v=0101b" defer></script>
+<script src="../fantasy/js/fantasy.js?v=0101b" defer></script>
 <script src="../sea/js/sound.js?v=1229a" defer></script>
-<script src="../sea/js/panel.js?v=1231a" defer></script>
+<script src="../sea/js/panel.js?v=0101b" defer></script>
 <script src="../js/today.js?v=1226a" defer></script>
 </head>
 <body data-noun="도시" data-world="city">
@@ -70,6 +71,7 @@
       <label><input type="radio" name="kind" value="downtown"><span>고층 지구</span></label>
       <label><input type="radio" name="kind" value="elevator"><span>우주 엘리베이터</span></label>
       <label><input type="radio" name="kind" value="riverside"><span>강변</span></label>
+      <label><input type="radio" name="kind" value="folded"><span>접힌 도시</span></label>
     </fieldset>
     <fieldset id="times" class="row"><legend class="sr">시간</legend>
       <label><input type="radio" name="time" value="now" checked><span><svg aria-hidden="true"><use href="../sea/icons.svg?v=1225c#now"/></svg>지금</span></label>

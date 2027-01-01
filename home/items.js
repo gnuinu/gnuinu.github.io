@@ -50,7 +50,8 @@
       kelp|1t|day|해초 숲|햇살이 기둥처럼 내려오는 초록 숲|바닷속,다시마,켈프,물고기 떼`,
     city: `downtown|e1|dusk|고층 지구|유리 빌딩 사이로 차가 나는 도심|미래 도시,빌딩,야경,노을,강
       elevator|e2|night|우주 엘리베이터|강 위의 섬에서 하늘로 오르는 길|미래 도시,보름달,야경,강
-      riverside|8f|dusk|강변|산책로에서 건너다본 유리 탑들|미래 도시,빌딩,노을,강,산책로`,
+      riverside|8f|dusk|강변|산책로에서 건너다본 유리 탑들|미래 도시,빌딩,노을,강,산책로
+      folded|1v|day|접힌 도시|강과 동네가 벽처럼 말려 올라간 곳|미래 도시,서울,한강,꿈,상상,접힘`,
   };
   const scenes = [];
   for (const [w, text] of Object.entries(SCENES)) text.split('\n').forEach((l) => {
