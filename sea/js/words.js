@@ -194,7 +194,7 @@ window.WORDS = Object.assign(window.WORDS || {}, {
   '강이 굽이치는 도심의 유리 빌딩 숲': ['Glass towers downtown beside a winding river', '川がうねる都心のガラスのビル群', '河流蜿蜒的市中心玻璃楼群'],
   '강 한가운데 섬에서 하늘로 이어진 우주 엘리베이터와 도시': ['A space elevator rising from an island in the river, with the city around it', '川の中の島から空へ伸びる宇宙エレベーターと街', '从河心岛直上云霄的太空电梯与城市'],
   '강가 산책로에서 건너다본 미래 도시': ['The future city seen across the river from a promenade', '川辺の遊歩道から対岸に見る未来都市', '从河边步道望向对岸的未来都市'],
-  '강과 도시가 벽처럼 말려 올라간 풍경을 언덕에서 바라보는 사람': ['A person on a hill looking at a city and its river curling up like a wall', '川と街が壁のように巻き上がる景色を丘から眺める人', '站在山丘上望着像墙一样卷起的河流与城市的人'],
+  '강과 도시가 벽처럼 말려 올라간 풍경과 언덕을 거니는 사람': ['A city and its river curling up like a wall, and a person strolling on a hill', '壁のように巻き上がる川と街、そして丘を歩く人', '像墙一样卷起的河流与城市，以及在山丘上散步的人'],
   '미래 도시 풍경': ['A future city landscape', '未来都市の景色', '未来都市风景'],
   '우주 엘리베이터': ['Space elevator', '宇宙エレベーター', '太空电梯'],
   '우주에서 본 지구': ['Earth seen from space', '宇宙から見た地球', '从太空看地球'],

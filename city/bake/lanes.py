@@ -49,7 +49,7 @@ for name in only:
             for kind, lines, slack in ((0, REC['road'], 9), (1, W['sky'], 14)):
                 for q in lines:
                     P = np.array(q, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; s = np.linspace(0, L[-1], max(2, int(L[-1] / 45))); keep(kind, warp(np.stack([np.interp(s, L, P[:, k]) for k in range(3)], 1)), slack, 8, 5)
-            out[f'{name}-{shape}'] = lanes; print('lanes', name, shape, 'road', sum(k[0] == 0 for k in lanes), 'sky', sum(k[0] == 1 for k in lanes)); continue
+            out[f'{name}-{shape}'] = lanes; out[f'{name}-{shape}-walk'] = [round(float(v), 2) for v in np.ravel(W['walk'])]; print('lanes', name, shape, 'road', sum(k[0] == 0 for k in lanes), 'sky', sum(k[0] == 1 for k in lanes)); continue
         for q in REC['road']: keep(0, [(p[0], p[1], p[2] - .4) for p in q], 5, 5)
         n, (z0, z1), (x0, x1, y0, y1) = SKY[name]; R = random.Random(4); got = []
         for _ in range(6000):

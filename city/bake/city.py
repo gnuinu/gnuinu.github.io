@@ -77,7 +77,6 @@ def materials():
     mat('road2', road2); mat('pave2', paint((.20, .19, .175), .8, .2, .4)); mat('grass2', lawn); mat('roofG', paint((.085, .20, .125), .7, .25, .5)); mat('roofR', paint((.30, .115, .07), .8, .2, .4)); mat('roofD', paint((.13, .135, .145), .8, .2, .4)); mat('roofW', paint((.52, .52, .50), .7, .2, .5))
     mat('brick3', facade((.05, .055, .06), (.30, .17, .12), 3.2, 3.2, .36, .40, .40, coolness=.1, gloss=.2)); mat('pale2', facade((.05, .055, .06), (.66, .60, .50), 3.2, 3.2, .36, .38, .40, coolness=.12, gloss=.2)); mat('apt1', facade((.06, .07, .08), (.74, .72, .67), 4.2, 3., .34, .22, .52, coolness=.22, gloss=.2)); mat('apt2', facade((.06, .07, .08), (.62, .60, .57), 3.8, 3., .36, .26, .50, coolness=.25, gloss=.2))
     mat('river', river, 1.); mat('cliff', cliff); mat('turf', turf); mat('dry', lambda N: ((c := N.mix(N.noise(3., 2.), (.055, .065, .022), (.20, .165, .075))), N.diffuse(c, .8, None, .2, .35)))
-    for n, c in (('coat', (.055, .07, .10)), ('trouser', (.045, .043, .042)), ('shoe', (.34, .33, .31)), ('skin', (.50, .31, .22)), ('hair', (.014, .012, .011)), ('bag', (.42, .13, .05))): mat(n, paint(c, .8, .25, .15))
 
 # ── 건물 ──────────────────────────────────────────────────
 def outline(kind, n=64, k=4.):
@@ -415,19 +414,6 @@ class Fold:
         for o in names:
             me = o.data; n = len(me.vertices); v = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); me.attributes.new('flat', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', v.ravel()); me.vertices.foreach_set('co', f.map(v).astype(np.float32).ravel()); me.update()
 
-def person(x, y, z, k=1.):
-    """언덕 끝에 선 사람: 뒷모습. 코트와 가방"""
-    m = Mesh(); L = lambda n, *q: tube(m, [(x + a * k, y + b * k, z + c * k) for a, b, c, _ in q], 1., n, 12); o = len(m.v)
-    def limb(n, pts, seg=14):
-        v = []
-        for a, b, c, r, d in pts: v += [(x + (a + r * math.cos(TAU * i / seg)) * k, y + (b + d * math.sin(TAU * i / seg)) * k, z + c * k) for i in range(seg)]
-        m.add(v, [(0, 0)] * len(v), [(i * seg + j, i * seg + (j + 1) % seg, i * seg + seg + (j + 1) % seg, i * seg + seg + j) for i in range(len(pts) - 1) for j in range(seg)] + [tuple(range(seg))[::-1], tuple(range(len(v) - seg, len(v)))], n, True)
-    for g, f in ((-1, .03), (1, -.04)): limb('trouser', [(g * .105, f, .06, .058, .066), (g * .10, f, .28, .066, .074), (g * .095, f * .6, .50, .074, .084), (g * .085, 0, .86, .095, .11)]); limb('shoe', [(g * .11, f + .04, 0, .055, .135), (g * .11, f + .04, .05, .055, .13), (g * .11, f, .09, .05, .07)])
-    limb('coat', [(0, 0, .62, .225, .165), (0, 0, .80, .215, .16), (0, 0, 1.02, .185, .135), (0, 0, 1.22, .205, .135), (0, 0, 1.38, .215, .12), (0, 0, 1.45, .15, .095), (0, 0, 1.49, .07, .07)])
-    for g in (-1, 1): limb('coat', [(g * .215, 0, 1.41, .05, .06), (g * .255, 0, 1.30, .062, .066), (g * .285, .01, 1.08, .055, .06), (g * .285, .05, .86, .047, .05), (g * .28, .07, .80, .04, .04)]); limb('skin', [(g * .28, .075, .80, .03, .035), (g * .278, .085, .72, .034, .038), (g * .275, .09, .68, .012, .016)])
-    limb('skin', [(0, 0, 1.46, .055, .06), (0, .005, 1.56, .055, .06)]); limb('hair', [(0, 0, 1.53, .045, .05), (0, -.005, 1.575, .078, .088), (0, 0, 1.64, .088, .102), (0, .005, 1.70, .078, .092), (0, .008, 1.745, .046, .056), (0, .01, 1.76, .01, .01)]); limb('bag', [(0, -.16, .98, .13, .06), (0, -.19, 1.02, .15, .085), (0, -.19, 1.24, .145, .08), (0, -.16, 1.36, .10, .05)])
-    return m
-
 def quarter(seed, kind, W=88., D=68.):
     """서울의 한 블록: villa 다세대 주택가, flat 아파트 단지, shop 상가와 사무실"""
     r = random.Random(seed * 31 + len(kind)); m = Mesh(); m.box((0, 0, 0), (W, D, .35), 0, 'grass2' if kind == 'flat' else 'pave2')
@@ -525,13 +511,16 @@ def folded(shape):
     px, py = (-1.6, 40.) if tall else (-9.6, 40.); drop = .20 if tall else .150; gz = EYE - py * drop
     X, Y = kit.fan(3., 90., .78, 700, 480); off = X - px; side = np.where(off > 0, .020 * np.maximum(off - 1.2, 0) ** 1.75, .006 * np.maximum(-off - 2, 0) ** 1.6); lim = py + 1.6 + 3.2 * (fbm(X / 3.1, X * 0, 4, 31) - .5) - np.where(off > 0, .20 * off, .05 * -off)
     rock = ridged(X / 7, Y / 7, 6, 5); crest = gz - side + .75 * (fbm(X / 5, Y / 5, 5, 3) - .5) * smooth(.8, 4, np.hypot(off, Y - py)) + .55 * (rock - .45) * smooth(1, 5, np.hypot(off, Y - py)) + .05 * (fbm(X / .5, Y / .5, 4, 9) - .5); Z = crest - np.where(Y > lim, 1.1 * np.maximum(Y - lim, 0) ** 1.35, 0) - .018 * np.maximum(lim - Y, 0); kit.grid('ridge', X, Y, Z, 'turf')
-    yy, xx, zz = Y.ravel(), X.ravel(), Z.ravel(); near = np.argmin((xx - px) ** 2 + (yy - py) ** 2); person(px, py, float(zz[near]) - .02, 1.02).object('person')
-    g = np.random.default_rng(3); ok = np.flatnonzero((yy > 8) & (yy < lim.ravel() + .6) & (np.abs(xx) < yy * .78) & (fbm(xx / 2.2, yy / 2.2, 4, 14) > .43) & (np.hypot(xx - px, yy - py) > .5)); c = g.choice(ok, 26000); tuft = []
+    yy, xx, zz = Y.ravel(), X.ravel(), Z.ravel()
+    # 사람은 화면에서 바로 그린다(city/js/walker.js). 여기서는 걸을 길만 잰다: 언덕 끝에서 한 걸음 안쪽
+    wx = np.linspace(*((-9.5, 7.5) if tall else (-20., 9.)), 60); edge = py + 1.6 + 3.2 * (fbm(wx / 3.1, wx * 0, 4, 31) - .5) - np.where(wx > px, .20 * (wx - px), .05 * (px - wx)); ease = lambda q: np.convolve(np.pad(q, 4, 'edge'), np.hanning(11)[1:-1] / np.hanning(11).sum(), 'valid'); wy = ease(np.minimum(py, edge - 1.1))
+    walk = np.stack([wx, wy, ease(np.array([np.mean(zz[np.argpartition((xx - x) ** 2 + (yy - y) ** 2, 9)[:9]]) for x, y in zip(wx, wy)]))], 1)
+    g = np.random.default_rng(3); ok = np.flatnonzero((yy > 8) & (yy < lim.ravel() + .6) & (np.abs(xx) < yy * .78) & (fbm(xx / 2.2, yy / 2.2, 4, 14) > .43)); c = g.choice(ok, 26000); tuft = []
     for i in range(4): m = Mesh(); kit.blades(m, g, 34, .24, .20, 'dry', .006); tuft.append(m.object(f'tuft{i}', False))
     scatter('grass', np.stack([xx[c] + g.normal(0, .1, len(c)), yy[c] + g.normal(0, .1, len(c)), zz[c] - .03], 1), g.uniform(0, 6, len(c)), g.uniform(.4, 1.2, len(c)), g.integers(0, 4, len(c)), tuft)
     # 하늘을 나는 차의 길: 강을 따라 벽을 타고 오르는 네 줄 (x, 땅을 따라간 거리, 땅에서의 높이)
     sky = [[(at_(y, rx) + k * at_(y, w), y, z + h) for y in np.arange(900, END - 420, 60)] for k, h in ((-.62, 150), (-.30, 215), (.34, 180), (.66, 130))]
-    return {'eye': (0, 0, EYE), 'wide': (-.62, .62, -.245, .4525), 'tall': (-.28, .28, -.34, .78), 'low': (116, 13), 'high': (-146, 27), 'lobe': .5, 'warp': F.map, 'sky': sky}
+    return {'eye': (0, 0, EYE), 'wide': (-.62, .62, -.245, .4525), 'tall': (-.28, .28, -.34, .78), 'low': (116, 13), 'high': (-146, 27), 'lobe': .5, 'warp': F.map, 'sky': sky, 'walk': walk}
 
 def kit_bulb(p, power): L = bpy.data.lights.new('bulb', 'POINT'); L.energy = power; L.color = (1, .7, .42); L.shadow_soft_size = .15; o = bpy.data.objects.new('bulb', L); o.location = p; bpy.context.scene.collection.objects.link(o)
 

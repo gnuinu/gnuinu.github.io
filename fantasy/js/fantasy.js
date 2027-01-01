@@ -145,6 +145,11 @@
     if (ok && CFG.lanes) { if (W.shape !== pic.shape) { W.shape = pic.shape; W.traffic = traffic(W.id, pic.shape, W.eye); }
       const lit = max(step(9, -2, alt), gray * 0.5, now.fog * 0.6), n = drive(W.traffic, T, lit, bend); if (n) { const u = [-0.6, -0.5, 0.65]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); use(prog('pod', SH.podV)); bind(4, pic.t.data || blank); set({ ...env, uData: 4, uPic: [l, b, pw, ph], uKey: mul3(L.sun, low), uTop: top, uFog: fog, uFogC: fogC, uShift: shift, uHi: u, uLit: lit }); gl.bindVertexArray(podVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); gl.disable(gl.BLEND); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); } }
 
+    // 언덕의 사람
+    const path = ok && CFG.walker && CFG.lanes[`${W.id}-${pic.shape}-walk`];
+    if (path) { const hi = W.hi || [0, 45], a = hi[0] * R, e = hi[1] * R, near = L.sun.map((v, i) => v * low * mix(gain[0][i], 1, night)); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+      CFG.walker(E, { q: path, T, dt: st.still ? 2 : dt, eye: W.eye, rect, from: W.from, rain: wx ? now.rain : 0, calm: calm.matches, tall, data: pic.t.data, uPic: [l, b, pw, ph], uShift: shift, uPix: env.uPix, key: near, top, amb: mul3(L.amb, mix(gain[1], 1, night)), sun: dir, hi: [sin(a) * cos(e), cos(a) * cos(e), sin(e)], fire: mul3(gain[3], gain[2]), lamp, slope: W.slope ? W.slope[pic.shape] : 0 }); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
+
     // 새와 꽃잎
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); use(prog('bit', SH.bitV)); bind(4, pic.t.data || blank);
     const dusk = step(-9, -2, alt) * step(14, 4, alt), day = step(-5, 1, alt);
